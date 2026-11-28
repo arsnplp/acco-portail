@@ -12,8 +12,8 @@ const FORMATS: { nom: string; detail: string; art: ArtKind }[] = [
   { nom: "Story", detail: "1080 × 1920", art: "create" }, { nom: "Texte de publication", detail: "Légende et idées", art: "strategy" },
 ];
 
-export function CreerForm() {
-  const [format, setFormat] = useState<string | null>(null);
+export function CreerForm({ formatInitial = null, titreInitial = "" }: { formatInitial?: string | null; titreInitial?: string }) {
+  const [format, setFormat] = useState<string | null>(FORMATS.some((f) => f.nom === formatInitial) ? formatInitial : null);
   const [state, action] = useActionState<CreationState, FormData>(demanderCreation, {});
   if (state.ok) return <div className="rounded-card border border-green/40 bg-green/10 p-4 text-sm text-green">{state.ok}</div>;
   return (
@@ -32,7 +32,7 @@ export function CreerForm() {
         <div className="rounded-card border border-border bg-surface p-4">
           <h2 className="text-lg font-bold text-title">Créer : {format}.</h2>
           <p className="mb-3 text-sm text-text">Votre univers de marque sera appliqué. Décrivez votre idée, votre équipe ACCO vous propose une création.</p>
-          <Field label="Titre du support"><Input name="titre" required placeholder="Ex. Collection de Noël" /></Field>
+          <Field label="Titre du support"><Input name="titre" required defaultValue={titreInitial} placeholder="Ex. Collection de Noël" /></Field>
           <div className="mt-3"><Field label="Décrivez votre idée"><Textarea name="idee" required placeholder="Message, style, offre, dates…" className="min-h-24" /></Field></div>
           <FormError message={state.error} />
           <SubmitButton className="mt-3 w-full" pendingLabel="Envoi…">Demander cette création</SubmitButton>

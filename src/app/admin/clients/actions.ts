@@ -348,6 +348,19 @@ export async function cancelSubscription(clientId: string, subId: string) {
   revalidatePath(`/admin/clients/${clientId}`);
 }
 
+/** Fiche client → Accès : crée le compte (ou le retrouve), le rattache au client, et envoie l'e-mail avec le lien de connexion si demandé. */
+export async function ajouterAcces(clientId: string, prev: ActionState, formData: FormData): Promise<ActionState & { ok?: string }> {
+  const r = await addMember(clientId, prev, formData);
+  if (r.error) return r;
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+  if (user && formData.get("inviter") === "on") {
+    try { await sendInvitation(clientId, user.id); } catch (e) { return { ok: `Accès créé, mais l’e-mail n’est pas parti : ${e instanceof Error ? e.message : "erreur"}. Réessayez avec « Envoyer le lien de connexion ».` }; }
+    return { ok: `Accès créé et lien de connexion envoyé à ${email}.` };
+  }
+  return { ok: `Accès créé pour ${email}. Pensez à envoyer le lien de connexion.` };
+}
+
 export async function sendInvitation(clientId: string, userId: string) {
   const admin = await requireTeam();
   await requireClientAcces(admin, clientId);

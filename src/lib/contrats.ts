@@ -62,7 +62,7 @@ function wrap(font: PDFFont, text: string, size: number, width: number) {
   return out;
 }
 /** Caractères hors WinAnsi (emoji, guillemets rares) remplacés : pdf-lib n'embarque que les polices standard. */
-const ascii = (s: string) => s.replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/…/g, "...").replace(/€/g, "EUR").replace(/[\u202f\u00a0]/g, " ").replace(/[^\x00-\xFF]/g, "?");
+const ascii = (s: string) => s.replace(/[\u202f\u00a0]/g, " ").replace(/[\u2010-\u2012\u2212]/g, "-").replace(/[\u2018\u2019\u201a]/g, "'").replace(/[\u201c\u201d\u201e]/g, '"').replace(/[^\x00-\xFF€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g, "?");
 
 export function clausesParDefaut(c: Contrat) {
   return [

@@ -151,7 +151,7 @@ export default async function AccueilPage() {
       )}
       <h2 className="mb-3 mt-8 text-xl font-bold text-title">Pour votre entreprise.</h2>
       <div className="grid gap-3">
-        <CarteImage image="season" couleur="bg-green" surtitre="Conseil de saison" titre="Préparez les fêtes." texte="Créez une publication pour présenter vos offres de fin d’année." href="/studio/creer" lien="Créer un visuel" />
+        <CarteImage image="season" couleur="bg-green" surtitre="Conseil de saison" titre="Préparez les fêtes." texte="Créez une publication pour présenter vos offres de fin d’année." href="/studio/creer?format=Publication&titre=Offres%20de%20fin%20d%E2%80%99ann%C3%A9e" lien="Créer un visuel" />
         <CarteImage image="journal" couleur="bg-blue" surtitre="Le journal ACCO" titre="Comment apparaître sur Google près de chez vous ?" texte="Un conseil à lire en 5 minutes." href="https://acco-lab.fr" lien="Découvrir le blog ACCO" externe />
       </div>
       <p className="mt-6 text-center text-xs text-muted"><Link href="/compte/recommandations" className="underline-offset-2 hover:underline">Recommander Acco</Link> · <Link href="/offres" className="underline-offset-2 hover:underline">Voir les offres</Link></p>
