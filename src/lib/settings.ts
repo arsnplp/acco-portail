@@ -30,6 +30,7 @@ export const FEATURES = {
   feature_gmail: { label: "Gmail : lecture des échanges avec les clients et envoi des emails depuis l’app", needs: [] as SecretKey[], defaut: true },
   feature_calendar: { label: "Google Agenda : RDV et échéances dans les agendas des membres", needs: [] as SecretKey[], defaut: true },
   feature_search_console: { label: "Google Search Console : chiffres SEO du portail (tâche quotidienne)", needs: [] as SecretKey[], defaut: true },
+  feature_invitation_auto: { label: "Espace client : créer l’accès et envoyer le lien de connexion automatiquement à la signature d’un contrat (sinon, manuel depuis la fiche client → Contacts)", needs: [] as SecretKey[], defaut: false },
   feature_financier: { label: "Stripe : abonnements, encaissements et impayés réels dans Pilotage → Finance (lecture seule)", needs: ["stripe_secret_key"] as SecretKey[], defaut: true },
 } as const;
 export type FeatureKey = keyof typeof FEATURES;

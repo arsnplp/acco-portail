@@ -339,9 +339,10 @@ export async function convertirEnClient(contratId: string): Promise<{ clientId: 
     await prisma.brief.upsert({ where: { siteId }, create: { siteId, etat: "EN_COURS" }, update: {} });
     await prisma.subscription.updateMany({ where: { contratId, siteId: null }, data: { siteId } });
   }
-  // Portail : compte du contact principal (sans email Supabase automatique), invitation envoyée (transactionnel).
-  const principal = await prisma.prospectContact.findFirst({ where: { clientId, email: { not: null } }, orderBy: [{ principal: "desc" }, { createdAt: "asc" }] });
-  const membres = await prisma.clientMembership.count({ where: { clientId } });
+  // Portail : compte du contact principal + e-mail d’invitation, SEULEMENT si l’automatisme est activé (Paramètres). Par défaut : manuel, fiche client → Contacts → Accès.
+  const { featureEnabled } = await import("@/lib/settings");
+  const principal = (await featureEnabled("feature_invitation_auto")) ? await prisma.prospectContact.findFirst({ where: { clientId, email: { not: null } }, orderBy: [{ principal: "desc" }, { createdAt: "asc" }] }) : null;
+  const membres = principal ? await prisma.clientMembership.count({ where: { clientId } }) : 1;
   if (principal?.email && membres === 0) {
     try {
       const userId = await ensureAuthUser(principal.email.toLowerCase(), { first_name: principal.prenom ?? undefined, last_name: principal.nom ?? undefined });
