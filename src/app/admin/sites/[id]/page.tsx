@@ -1,3 +1,4 @@
+import { PromptFormulaire } from "./prompt-formulaire";
 import { isGestionnaire, requireTeam } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -98,11 +99,7 @@ export default async function SiteAdminPage({ params }: { params: Promise<{ id: 
       <Card className="py-3">
         <code className="break-all text-sm text-text-strong">{site.siteKey}</code>
         <p className="mt-1 text-xs text-muted">Point d’entrée : <code>POST {process.env.NEXT_PUBLIC_APP_URL}/api/forms/{site.siteKey}</code></p>
-        <details className="mt-3">
-          <summary className="cursor-pointer text-xs font-medium text-title">Snippet à coller dans le site</summary>
-          <pre className="mt-2 max-h-72 overflow-auto rounded-sm border border-border bg-bg p-3 text-[11px] leading-relaxed text-text-strong">{snippet(site.siteKey, turnstileSiteKey)}</pre>
-          <p className="mt-2 text-xs text-muted">Version complète (HTML et React) dans le dossier <code>snippets/</code> du projet.</p>
-        </details>
+        <PromptFormulaire siteName={site.name} endpoint={`${process.env.NEXT_PUBLIC_APP_URL}/api/forms/${site.siteKey}`} snippet={snippet(site.siteKey, turnstileSiteKey)} turnstileSiteKey={turnstileSiteKey} />
       </Card>
 
       <SectionTitle icon={PuzzleIcon}>Modules actifs</SectionTitle>

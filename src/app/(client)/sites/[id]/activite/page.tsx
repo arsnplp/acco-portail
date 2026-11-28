@@ -10,7 +10,7 @@ import { timeAgo } from "@/lib/format";
 import { setContactStatus } from "./actions";
 import { CircleCheckIcon, InboxIcon } from "lucide-react";
 
-export const metadata = { title: "Activité" };
+export const metadata = { title: "Demandes" };
 
 export default async function ActivitePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
