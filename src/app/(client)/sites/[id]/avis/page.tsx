@@ -111,7 +111,7 @@ async function LockedAvis({ siteId }: { siteId: string }) {
           <h2 className="mt-4 text-lg">Vos avis Google, ici</h2>
           <p className="mt-2 text-sm text-text">Recevez plus d’avis grâce à la plaquette de comptoir NFC + QR, et répondez en un tap avec une réponse déjà rédigée.</p>
           {offer && <p className="mt-3 text-sm font-semibold text-title">{fmtPrice(promo?.price ?? offer.priceCents)}{offer.billing === "MENSUEL" ? " / mois" : ""}{offer.setupCents ? <span className="font-normal text-text"> + {fmtPrice(offer.setupCents)} la plaquette</span> : null}</p>}
-          {offer ? <DemandeAvis siteId={siteId} enCours={!!enCours} depuis={enCours ? fmtDateShort(enCours.createdAt) : null} /> : <Button href="/messages" className="mt-5 w-full">Nous écrire</Button>}
+          {offer ? <DemandeAvis siteId={siteId} enCours={!!enCours} depuis={enCours ? fmtDateShort(enCours.createdAt) : null} /> : <Button href="/accompagnement" className="mt-5 w-full">Contacter mon conseiller</Button>}
         </Card>
       </div>
     </div>

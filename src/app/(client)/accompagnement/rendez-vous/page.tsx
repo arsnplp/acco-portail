@@ -11,7 +11,7 @@ export default async function RendezVousPage() {
   await requireClientContext();
   const demain = addDays(1).toISOString().slice(0, 10);
   return (
-    <Page title={<><BackLink fallback="/accompagnement" label="Accompagnement" className="mb-3" />Prendre rendez-vous.</>} subtitle="Un moment avec votre conseiller pour faire le point, poser vos questions ou avancer sur un projet.">
+    <Page title={<><BackLink fallback="/accompagnement" label="Accompagnement" className="mb-3 !flex" />Prendre rendez-vous.</>} subtitle="Un moment avec votre conseiller pour faire le point, poser vos questions ou avancer sur un projet.">
       <RdvForm minDate={demain} />
     </Page>
   );

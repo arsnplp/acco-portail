@@ -43,7 +43,7 @@ export default async function DocumentsPage() {
 
       <SectionTitle icon={FileTextIcon}>Mes documents</SectionTitle>
       <DocumentSections documents={documents} emptyText="Vos contrats, factures et devis apparaîtront ici dès que l’équipe les dépose." />
-      <p className="mt-6 text-center text-xs text-muted">Il vous manque un document ? Demandez-le dans Messages.</p>
+      <p className="mt-6 text-center text-xs text-muted">Il vous manque un document ? Demandez-le à votre conseiller par e-mail.</p>
     </Page>
   );
 }

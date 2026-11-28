@@ -27,7 +27,7 @@ export function DifficulteForm({ sites, siteId }: { sites: { id: string; name: s
       </div>
       {sites.length > 1 && <Field label="Site concerné"><Select name="siteId" defaultValue={siteId ?? ""}><option value="">— Aucun en particulier</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
       {sites.length === 1 && <input type="hidden" name="siteId" value={sites[0].id} />}
-      <Textarea name="message" required maxLength={2000} placeholder="Dites-nous ce qui se passe, avec vos mots. Une capture d’écran peut être envoyée ensuite dans Messages." className="min-h-28 text-sm" />
+      <Textarea name="message" required maxLength={2000} placeholder="Dites-nous ce qui se passe, avec vos mots. Vous pourrez nous envoyer une capture d’écran par e-mail." className="min-h-28 text-sm" />
       <p className="text-xs text-text">Réponse {DELAI_REPONSE[type]}.</p>
       <FormError message={state.error} />
       <SubmitButton className="w-full" pendingLabel="Envoi…">Envoyer</SubmitButton>

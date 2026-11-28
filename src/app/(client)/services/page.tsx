@@ -49,7 +49,7 @@ async function Sites({ clientId }: { clientId: string }) {
 
 function EnPreparation({ k }: { k: ServiceKey }) {
   const I = ICONE[k];
-  return <Empty icon={I} title={`${SERVICES[k].court} : inclus`} text="Le suivi de ce service arrive bientôt dans votre espace. En attendant, votre équipe ACCO vous tient au courant dans Messages." action={<Link href="/messages" className="inline-flex h-9 items-center rounded-card border border-border px-3 text-sm text-title hover:border-text"><WrenchIcon size={14} className="mr-1.5" /> Écrire à l’équipe</Link>} />;
+  return <Empty icon={I} title={`${SERVICES[k].court} : inclus`} text="Le suivi de ce service arrive bientôt dans votre espace. En attendant, votre équipe ACCO vous tient au courant par e-mail." action={<Link href="/accompagnement" className="inline-flex h-9 items-center rounded-card border border-border px-3 text-sm text-title hover:border-text"><WrenchIcon size={14} className="mr-1.5" /> Mon conseiller</Link>} />;
 }
 
 async function Verrou({ k, clientId }: { k: ServiceKey; clientId: string }) {
@@ -62,7 +62,7 @@ async function Verrou({ k, clientId }: { k: ServiceKey; clientId: string }) {
       <h2 className="mt-3 text-lg font-semibold text-title">{s.court}</h2>
       <p className="mt-1 text-sm leading-relaxed text-text-strong">{s.benef}</p>
       {demande ? (
-        <p className="mt-4 rounded-lg border border-green/40 bg-green/10 p-3 text-sm text-green">Demande envoyée le {fmtDate(demande.createdAt)}. On revient vers vous très vite dans Messages.</p>
+        <p className="mt-4 rounded-lg border border-green/40 bg-green/10 p-3 text-sm text-green">Demande envoyée le {fmtDate(demande.createdAt)}. On revient vers vous très vite par e-mail.</p>
       ) : (
         <form action={demanderService.bind(null, k)} className="mt-4"><SubmitButton className="w-full" pendingLabel="Envoi…">{s.cta}</SubmitButton><p className="mt-2 text-center text-xs text-text">Sans engagement : on vous explique le fonctionnement et le tarif, vous décidez ensuite.</p></form>
       )}

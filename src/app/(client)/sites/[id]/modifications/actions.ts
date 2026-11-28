@@ -32,7 +32,7 @@ export async function createChangeRequest(siteId: string, _prev: ChangeFormState
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const { quota, used } = await changeQuota(site.id, client.id);
-  if (quota !== null && used >= quota) return { error: `Vous avez utilisé vos ${quota} demandes du mois. Écrivez-nous dans Messages si c’est urgent.` };
+  if (quota !== null && used >= quota) return { error: `Vous avez utilisé vos ${quota} demandes du mois. Écrivez-nous par e-mail si c’est urgent.` };
 
   const files = formData.getAll("files").filter((f): f is File => f instanceof File && f.size > 0).slice(0, 5);
   const uploaded: { storagePath: string; fileName: string; mimeType: string }[] = [];

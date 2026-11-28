@@ -32,7 +32,7 @@ export default async function BlogClientPage({ params }: { params: Promise<{ id:
             <li className="flex items-start gap-2"><UsersIcon size={16} className="mt-0.5 shrink-0 text-yellow" /> Vous rassurez vos clients : ils voient votre savoir-faire avant de vous appeler.</li>
           </ul>
           {demande ? (
-            <p className="mt-4 rounded-lg border border-green/40 bg-green/10 p-3 text-sm text-green">Demande envoyée le {fmtDate(demande.createdAt)}. On revient vers vous très vite dans Messages.</p>
+            <p className="mt-4 rounded-lg border border-green/40 bg-green/10 p-3 text-sm text-green">Demande envoyée le {fmtDate(demande.createdAt)}. On revient vers vous très vite par e-mail.</p>
           ) : (
             <form action={demanderBlog.bind(null, site.id)} className="mt-4"><SubmitButton className="w-full" pendingLabel="Envoi…">Je veux le blog sur mon site</SubmitButton><p className="mt-2 text-center text-xs text-text">Sans engagement : on vous explique le fonctionnement et le tarif, vous décidez ensuite.</p></form>
           )}

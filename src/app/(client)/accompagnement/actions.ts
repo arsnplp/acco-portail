@@ -7,6 +7,7 @@ import { requireClientContext } from "@/lib/auth";
 import { notifyAdmins, excerpt } from "@/lib/notify";
 import { logActivite } from "@/lib/activite";
 import { PRESTATIONS, type PrestationKey } from "@/lib/prestations";
+import { syncClientEmails } from "@/lib/gmail";
 
 export type RdvState = { error?: string; ok?: string };
 
@@ -31,7 +32,7 @@ export async function demanderRdv(_prev: RdvState, fd: FormData): Promise<RdvSta
   await logActivite({ kind: "demande_rdv", texte: `Rendez-vous demandé : ${quand}`, href: `/admin/messages/${client.id}`, userId: user.id, clientId: client.id });
   after(() => notifyAdmins({ pref: "messages", tag: `rdv-${client.id}`, href: `/admin/messages/${client.id}`, title: `Rendez-vous demandé · ${client.name}`, body: excerpt(`${quand} · ${motif}`) }));
   revalidatePath("/messages"); revalidatePath("/accompagnement"); revalidatePath("/admin/messages");
-  return { ok: `Demande envoyée. Votre conseiller vous confirme le créneau dans Messages, généralement dans la journée.` };
+  return { ok: `Demande envoyée. Votre conseiller vous confirme le créneau par e-mail ou par téléphone, généralement dans la journée.` };
 }
 
 /** Accompagnement → Nos services : « Demander un devis » sur une prestation, une seule demande par prestation. */
@@ -51,4 +52,11 @@ export async function demanderPrestation(key: PrestationKey) {
   await logActivite({ kind, texte: `Devis demandé : ${p.titre}`, href: `/admin/messages/${client.id}`, userId: user.id, clientId: client.id });
   after(() => notifyAdmins({ pref: "offers", tag: `${kind}-${client.id}`, href: `/admin/messages/${client.id}`, title: `Devis demandé · ${client.name}`, body: `${user.firstName ?? user.email} s’intéresse à « ${p.titre} ».` }));
   revalidatePath("/accompagnement/services"); revalidatePath("/messages"); revalidatePath("/admin/messages");
+}
+
+/** Accompagnement → Mes échanges → Actualiser : récupère les derniers e-mails échangés (Gmail) pour ce client. */
+export async function actualiserEchanges() {
+  const { client } = await requireClientContext();
+  await syncClientEmails(client.id).catch(() => null);
+  revalidatePath("/accompagnement/echanges");
 }

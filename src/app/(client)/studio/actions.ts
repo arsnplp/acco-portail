@@ -26,5 +26,5 @@ export async function demanderCreation(_prev: CreationState, fd: FormData): Prom
   await logActivite({ kind: "creation", texte: `Création demandée : ${format} · ${titre}`, href: `/admin/messages/${client.id}`, userId: user.id, clientId: client.id });
   after(() => notifyAdmins({ pref: "messages", tag: `creation-${client.id}`, href: `/admin/messages/${client.id}`, title: `Création demandée · ${client.name}`, body: excerpt(`${format} : ${titre}`) }));
   revalidatePath("/messages"); revalidatePath("/admin/messages");
-  return { ok: "Demande envoyée : votre équipe revient vers vous dans Messages avec une proposition." };
+  return { ok: "Demande envoyée : votre équipe revient vers vous par e-mail avec une proposition." };
 }

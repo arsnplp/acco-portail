@@ -48,7 +48,7 @@ export async function demanderModuleAvis(siteId: string, _prev: DemandeState): P
   const { site, client } = await requireClientSite(siteId);
   if (await hasModule(site.id, "AVIS")) return { ok: true };
   const offer = await prisma.offer.findFirst({ where: { module: "AVIS", isArchived: false }, orderBy: { order: "asc" } });
-  if (!offer) return { error: "Offre indisponible pour le moment, écrivez-nous dans Messages." };
+  if (!offer) return { error: "Offre indisponible pour le moment, écrivez-nous par e-mail." };
   const deja = await prisma.order.findFirst({ where: { clientId: client.id, offerId: offer.id, siteId: site.id, status: "A_TRAITER" } });
   if (!deja) {
     await prisma.order.create({ data: { clientId: client.id, offerId: offer.id, siteId: site.id, note: "Demandé depuis la page Avis" } });

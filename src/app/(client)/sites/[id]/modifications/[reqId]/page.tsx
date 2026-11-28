@@ -34,7 +34,7 @@ export default async function ChangeDetailPage({ params, searchParams }: { param
       {creee && (
         <Card className="mt-3 flex items-start gap-3 border-green/40">
           <CheckCircle2 className="text-green shrink-0" size={20} />
-          <p className="text-sm text-text-strong">Demande envoyée. L’équipe vous tient au courant ici et dans Messages.</p>
+          <p className="text-sm text-text-strong">Demande envoyée. L’équipe vous tient au courant ici et par e-mail.</p>
         </Card>
       )}
 

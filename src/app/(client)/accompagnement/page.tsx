@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarPlusIcon, ChevronRight, FileTextIcon, HistoryIcon, LifeBuoyIcon, LightbulbIcon, MessageCircleIcon, PencilLineIcon, UploadIcon } from "lucide-react";
+import { CalendarPlusIcon, ChevronRight, FileTextIcon, HistoryIcon, LifeBuoyIcon, LightbulbIcon, MailIcon, PencilLineIcon, UploadIcon } from "lucide-react";
 import { requireClientContext } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Page } from "@/components/page";
@@ -22,12 +22,12 @@ const Ligne = ({ href, icon: Icon, titre, texte, badge }: { href: string; icon: 
   </Card>
 );
 
-/** Accompagnement : le conseiller, l'abonnement, les demandes, le travail réalisé et toutes les prestations (remplace l'onglet Messages, maquette V3). */
+/** Accompagnement : le conseiller, l'abonnement, les demandes, le travail réalisé et toutes les prestations (remplace l'onglet Messages, maquette V3 ; plus de chat : les échanges sont les e-mails). */
 export default async function AccompagnementPage() {
   const { client } = await requireClientContext();
-  const [c, conv, souscrits, subs, contrats, sites, modifs, difficultes, rdv] = await Promise.all([
-    prisma.client.findUnique({ where: { id: client.id }, select: { commercial: { select: { firstName: true, lastName: true, avatarUrl: true } }, developpeur: { select: { firstName: true, lastName: true, avatarUrl: true } } } }),
-    prisma.conversation.findUnique({ where: { clientId: client.id }, select: { id: true, clientReadAt: true } }),
+  const [c, agence, souscrits, subs, contrats, sites, modifs, difficultes, rdv] = await Promise.all([
+    prisma.client.findUnique({ where: { id: client.id }, select: { commercial: { select: { firstName: true, lastName: true, avatarUrl: true, email: true } }, developpeur: { select: { firstName: true, lastName: true, avatarUrl: true, email: true } } } }),
+    prisma.setting.findUnique({ where: { key: "agence_email" } }),
     servicesSouscrits(client.id),
     prisma.subscription.findMany({ where: { clientId: client.id, status: "ACTIF" }, select: { id: true, label: true, offer: { select: { name: true } } } }),
     prisma.contrat.findMany({ where: { clientId: client.id, statut: "SIGNE" }, orderBy: { signeAt: "desc" }, take: 3, select: { id: true, titre: true, signeAt: true } }),
@@ -36,9 +36,9 @@ export default async function AccompagnementPage() {
     prisma.difficulte.count({ where: { clientId: client.id, statut: { not: "RESOLUE" } } }),
     prisma.rendezVous.findFirst({ where: { clientId: client.id, resultat: "PREVU", debut: { gte: new Date() } }, orderBy: { debut: "asc" }, select: { debut: true, titre: true, meetUrl: true } }),
   ]);
-  const unread = conv ? await prisma.message.count({ where: { conversationId: conv.id, author: { role: { not: "CLIENT" } }, createdAt: { gt: conv.clientReadAt ?? new Date(0) } } }) : 0;
   const conseiller = c?.commercial ?? c?.developpeur ?? null;
   const nom = conseiller ? `${conseiller.firstName ?? ""} ${conseiller.lastName ?? ""}`.trim() : "";
+  const email = conseiller?.email || agence?.value?.trim() || "contact@acco-lab.fr";
   const initiales = conseiller ? `${conseiller.firstName?.[0] ?? ""}${conseiller.lastName?.[0] ?? ""}`.toUpperCase() || "AC" : "AC";
   const inclus = (Object.keys(SERVICES) as ServiceKey[]).filter((k) => souscrits[k]).map((k) => SERVICES[k].label);
   const abonnements = subs.map((s) => s.offer?.name ?? s.label).filter(Boolean);
@@ -57,7 +57,7 @@ export default async function AccompagnementPage() {
         {rdv && <p className="mt-3 rounded-card border border-border bg-surface-2 px-3 py-2 text-sm text-title">Prochain rendez-vous : {fmtDateShort(rdv.debut)} à {new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(rdv.debut)}{rdv.titre ? ` · ${rdv.titre}` : ""}{rdv.meetUrl ? <> · <a href={rdv.meetUrl} target="_blank" rel="noreferrer" className="underline">Google Meet</a></> : null}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
           <Button href="/accompagnement/rendez-vous"><CalendarPlusIcon size={16} /> Prendre rendez-vous</Button>
-          <Button href="/messages" variant="secondary" className="relative"><MessageCircleIcon size={16} /> Nous écrire{unread ? <span className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-pink px-1.5 text-[11px] font-bold text-bg">{unread > 9 ? "9+" : unread}</span> : null}</Button>
+          <a href={`mailto:${email}`} className="inline-flex h-11 items-center gap-2 rounded-card border border-border px-4 text-sm font-semibold text-title hover:border-text"><MailIcon size={16} /> Nous écrire</a>
         </div>
       </Card>
 
@@ -77,7 +77,7 @@ export default async function AccompagnementPage() {
       <div className="mb-6 grid gap-2">
         {sites.length > 0 && <Ligne href={hrefModif} icon={PencilLineIcon} titre="Modifier mon site" texte="Transmettez votre besoin, nous nous occupons du reste." />}
         <Ligne href={modifs ? hrefSuiviModifs : "/difficultes"} icon={LifeBuoyIcon} titre="Mes demandes en cours" texte={demandes ? `${modifs ? `${modifs} modification${modifs > 1 ? "s" : ""}` : ""}${modifs && difficultes ? " · " : ""}${difficultes ? `${difficultes} difficulté${difficultes > 1 ? "s" : ""}` : ""} à suivre` : "Aucune demande en cours. Un souci ? Signalez-le ici."} badge={demandes ? <Badge tone="yellow">{demandes}</Badge> : undefined} />
-        <Ligne href="/messages" icon={MessageCircleIcon} titre="Mes échanges" texte="Le fil de vos conversations avec l’équipe." badge={unread ? <Badge tone="pink">{unread} nouveau{unread > 1 ? "x" : ""}</Badge> : undefined} />
+        <Ligne href="/accompagnement/echanges" icon={MailIcon} titre="Mes échanges" texte="Les e-mails échangés avec votre équipe." />
         <Ligne href="/compte/documents" icon={UploadIcon} titre="Transmettre un document" texte="Envoyez une ressource à votre conseiller." />
       </div>
 

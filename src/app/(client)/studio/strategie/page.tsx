@@ -39,7 +39,7 @@ export default async function StrategiePage() {
           <Card className="divide-y divide-border p-0">{conseils.slice(0, 4).map((c) => <div key={c.id} className="flex items-start justify-between gap-3 px-4 py-3"><div><p className="font-semibold text-title">{c.titre}</p><p className="mt-0.5 text-sm text-text">{c.texte}</p></div><span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold", PRIO_CONSEIL[c.priorite].cls)}>{PRIO_CONSEIL[c.priorite].label}</span></div>)}</Card>
         </section>
       )}
-      <Card className="mt-6"><h3 className="text-lg font-bold text-title">Un expert à vos côtés.</h3><p className="mt-1 text-sm text-text">Faites le point sur votre stratégie et vos opportunités avec votre équipe ACCO.</p><Link href="/messages" className="mt-3 inline-block text-sm font-semibold text-title underline underline-offset-4">Écrire à mon équipe ↗</Link></Card>
+      <Card className="mt-6"><h3 className="text-lg font-bold text-title">Un expert à vos côtés.</h3><p className="mt-1 text-sm text-text">Faites le point sur votre stratégie et vos opportunités avec votre équipe ACCO.</p><Link href="/accompagnement/rendez-vous" className="mt-3 inline-block text-sm font-semibold text-title underline underline-offset-4">Prendre rendez-vous ↗</Link></Card>
     </Page>
   );
 }

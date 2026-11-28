@@ -64,7 +64,7 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
           <SubmitButton size="lg" className="w-full" pendingLabel="Validation…">
             <FileCheck2 size={18} /> {site.projectStep === "VALIDER_MAQUETTE" ? "Valider la maquette" : "Valider cette version"}
           </SubmitButton>
-          <p className="mt-2 text-center text-xs text-muted">Une remarque ? Écrivez-nous dans Messages avant de valider.</p>
+          <p className="mt-2 text-center text-xs text-muted">Une remarque ? Écrivez-nous par e-mail avant de valider.</p>
         </form>
       )}
 

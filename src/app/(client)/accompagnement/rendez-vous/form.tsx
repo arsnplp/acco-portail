@@ -8,7 +8,7 @@ import { demanderRdv, type RdvState } from "../actions";
 
 const FORMATS: [string, string, string][] = [["visio", "Visioconférence", "Un lien Google Meet"], ["tel", "Téléphone", "On vous appelle"], ["presentiel", "En présentiel", "Selon disponibilité"]];
 
-/** Trois champs : date souhaitée, format, motif. La demande part dans Messages, le conseiller confirme le créneau. */
+/** Trois champs : date souhaitée, format, motif. La demande est transmise à l'équipe, le conseiller confirme le créneau par e-mail. */
 export function RdvForm({ minDate }: { minDate: string }) {
   const [state, action] = useActionState<RdvState, FormData>(demanderRdv, {});
   const [format, setFormat] = useState("visio");
