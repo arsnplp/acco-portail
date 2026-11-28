@@ -345,6 +345,7 @@ model Client {
   stripeAbonnements StripeAbonnement[]
   stripeFactures    StripeFacture[]
   difficultes       Difficulte[]
+  demandes          DemandeClient[]
 }
 
 model User {
@@ -402,6 +403,8 @@ model User {
   signalementsEnvoyes  Signalement[]           @relation("SignalementDe")
   signalementsRecus    Signalement[]           @relation("SignalementVers")
   difficultesTraitees  Difficulte[]            @relation("DifficulteTraitePar")
+  demandesFaites       DemandeClient[]         @relation("DemandeClientAuteur")
+  demandesTraitees     DemandeClient[]         @relation("DemandeClientTraitePar")
 }
 
 /// Contrat (plusieurs par client) : généré par l'app (PDF), signé par acceptation en ligne ou scan, archivé immuable.
@@ -1754,6 +1757,38 @@ model Echange {
   @@index([prospectId, date])
   @@index([clientId, date])
   @@index([auteurId, date])
+}
+
+enum DemandeClientStatut {
+  A_TRAITER
+  EN_COURS
+  TRAITEE
+}
+
+/// Demandes faites par un client depuis son espace (service, blog, création Studio, devis d'une prestation, rendez-vous) :
+/// la boîte de réception du commercial (Admin → Demandes), qui rappelle le client puis marque la demande traitée.
+model DemandeClient {
+  id             String               @id @default(cuid())
+  clientId       String
+  userId         String? // utilisateur client qui a fait la demande
+  siteId         String?
+  kind           String // service_google, service_ads, blog, creation, prestation_<clé>, rdv
+  titre          String
+  detail         String?
+  statut         DemandeClientStatut  @default(A_TRAITER)
+  note           String? // note interne de l'équipe (ce qui a été dit au téléphone…)
+  traiteParId    String?
+  prisEnChargeAt DateTime?
+  traiteAt       DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  client    Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user      User?  @relation("DemandeClientAuteur", fields: [userId], references: [id], onDelete: SetNull)
+  traitePar User?  @relation("DemandeClientTraitePar", fields: [traiteParId], references: [id], onDelete: SetNull)
+
+  @@index([statut, createdAt])
+  @@index([clientId, createdAt])
 }
 
 model RendezVous {

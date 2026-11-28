@@ -10,6 +10,7 @@ import { Field, Input, Textarea } from "@/components/ui/field";
 import { ARTICLE_STATUT } from "@/lib/labels";
 import { fmtDateShort } from "@/lib/format";
 import { commanderArticle, demanderBlog } from "../actions";
+import { demandeOuverte } from "@/lib/demandes-client";
 
 export const metadata = { title: "Blog" };
 
@@ -19,7 +20,7 @@ export default async function BlogClientPage({ params }: { params: Promise<{ id:
   const { site } = await requireClientSite(id);
   const [inclus, articles] = await Promise.all([blogInclus(site.id, site.clientId), prisma.article.findMany({ where: { siteId: site.id }, orderBy: [{ statut: "asc" }, { updatedAt: "desc" }] })]);
   if (!inclus) {
-    const demande = await prisma.activite.findFirst({ where: { siteId: site.id, kind: "demande_blog" }, select: { createdAt: true } });
+    const demande = await demandeOuverte(site.clientId, "blog", site.id);
     return (
       <div>
         <div className="rounded-card border border-border bg-surface p-5">

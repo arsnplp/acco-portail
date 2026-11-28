@@ -14,6 +14,7 @@ const ITEMS: Array<[string, string, "suivi" | "prospection"]> = [
   ["/admin/clients", "Clients", "suivi"],
   ["/admin/sites", "Sites", "suivi"],
   ["/admin/production", "Production", "suivi"],
+  ["/admin/demandes", "Demandes", "suivi"],
   ["/admin/modifications", "Modifications", "suivi"],
   ["/admin/validations", "Validations", "suivi"],
   ["/admin/taches", "Tâches", "suivi"],
@@ -27,7 +28,7 @@ const ITEMS: Array<[string, string, "suivi" | "prospection"]> = [
 ];
 /** Onglets des commerciaux (Bilel, Lucas, alternants) : seulement ce dont ils ont besoin, dans cet ordre. */
 const COMMERCIAL: Array<[string, string]> = [
-  ["/admin", "← Accueil"], ["/admin/suivi", "Tableau de bord"], ["/admin/taches", "Tâches"], ["/admin/clients", "Clients"], ["/admin/production", "Production"],
+  ["/admin", "← Accueil"], ["/admin/suivi", "Tableau de bord"], ["/admin/taches", "Tâches"], ["/admin/clients", "Clients"], ["/admin/demandes", "Demandes"], ["/admin/production", "Production"],
   ["/admin/contrats", "Contrats"], ["/admin/commandes", "Commandes"], ["/admin/recommandations", "Recommandations"], ["/admin/documents", "Documents"], ["/admin/validations", "Validations"],
 ];
 /** Paramètres de l'app : ouverts depuis l'avatar, hors des onglets du Suivi client. */

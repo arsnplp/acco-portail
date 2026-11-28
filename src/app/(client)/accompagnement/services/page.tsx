@@ -15,7 +15,7 @@ export const metadata = { title: "Nos services" };
 export default async function ServicesAccoPage() {
   const { client } = await requireClientContext();
   const [demandees, souscrits, blog] = await Promise.all([
-    prisma.activite.findMany({ where: { clientId: client.id, kind: { startsWith: "prestation_" } }, select: { kind: true } }),
+    prisma.demandeClient.findMany({ where: { clientId: client.id, kind: { startsWith: "prestation_" } }, select: { kind: true } }),
     servicesSouscrits(client.id),
     prisma.subscription.findMany({ where: { clientId: client.id, status: "ACTIF" }, select: { label: true, offer: { select: { name: true } } } }),
   ]);

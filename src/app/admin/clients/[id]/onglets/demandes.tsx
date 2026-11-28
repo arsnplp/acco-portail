@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { InboxIcon, LifeBuoyIcon, PencilRulerIcon, ShoppingCartIcon, WrenchIcon } from "lucide-react";
 import { DifficultesListe } from "@/components/admin/difficultes-liste";
+import { DemandesListe } from "@/components/admin/demandes-liste";
 import { prisma } from "@/lib/prisma";
 import { SectionTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,10 +18,13 @@ export async function DemandesOnglet({ clientId }: Ctx) {
     prisma.contactRequest.findMany({ where: { site: { clientId } }, orderBy: { createdAt: "desc" }, take: 30, include: { site: { select: { name: true } } } }),
     prisma.siteHistoryEntry.findMany({ where: { site: { clientId } }, orderBy: { happenedAt: "desc" }, take: 40, include: { site: { select: { name: true } } } }),
   ]);
+  const demandes = await prisma.demandeClient.findMany({ where: { clientId }, orderBy: [{ statut: "asc" }, { createdAt: "desc" }], take: 40, include: { client: { select: { id: true, name: true, logoMiniPath: true, phone: true, email: true } }, user: { select: { firstName: true, lastName: true, email: true } }, traitePar: { select: { firstName: true, email: true } } } });
   const difficultes = await prisma.difficulte.findMany({ where: { clientId }, orderBy: [{ statut: "asc" }, { createdAt: "desc" }], take: 30, include: { client: { select: { id: true, name: true, logoMiniPath: true } }, site: { select: { id: true, name: true } }, traitePar: { select: { firstName: true, email: true } } } });
   const ORDER = { A_TRAITER: ["À traiter", "yellow"], VALIDEE: ["Validée", "green"], REFUSEE: ["Refusée", "neutral"] } as const;
   return (
     <div className="space-y-6">
+      <SectionTitle icon={InboxIcon} action={<Link href="/admin/demandes" className="text-sm text-text hover:text-title">Toutes les demandes</Link>}>Demandes depuis l’espace client ({demandes.filter((d) => d.statut !== "TRAITEE").length} à traiter)</SectionTitle>
+      <DemandesListe items={demandes} avecClient={false} vide="Aucune demande faite par ce client depuis son espace." />
       <SectionTitle icon={LifeBuoyIcon}>Difficultés signalées ({difficultes.filter((d) => d.statut !== "RESOLUE").length} en cours)</SectionTitle>
       <DifficultesListe items={difficultes} avecClient={false} vide="Aucune difficulté signalée par ce client." />
       <SectionTitle icon={PencilRulerIcon} action={<Link href="/admin/modifications" className="text-sm text-text hover:text-title">Tableau des modifications</Link>}>Demandes de modification ({modifs.length})</SectionTitle>

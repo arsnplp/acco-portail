@@ -14,7 +14,7 @@ export const metadata = { title: "Accueil" };
 export default async function AdminHome() {
   const user = await requireTeam();
   const { start, end } = todayBounds();
-  const [changes, orders, referrals, docs, relances, rdv, mrr, validations] = await Promise.all([
+  const [changes, orders, referrals, docs, relances, rdv, mrr, validations, demandes] = await Promise.all([
     prisma.changeRequest.count({ where: { status: { not: "TERMINEE" } } }),
     prisma.order.count({ where: { status: "A_TRAITER" } }),
     prisma.referral.count({ where: { status: "ENVOYEE" } }),
@@ -23,8 +23,9 @@ export default async function AdminHome() {
     prisma.rendezVous.count({ where: { debut: { gte: start, lt: end }, resultat: "PREVU" } }),
     prisma.subscription.aggregate({ where: { status: "ACTIF", billing: "MENSUEL" }, _sum: { priceCents: true } }),
     enAttentePour(user.id),
+    prisma.demandeClient.count({ where: { statut: "A_TRAITER" } }),
   ]);
-  const aTraiter = changes + orders + referrals + docs;
+  const aTraiter = changes + orders + referrals + docs + demandes;
   const commercial = relances + rdv;
   const euros = Math.round((mrr._sum.priceCents ?? 0) / 100);
 
@@ -40,7 +41,7 @@ export default async function AdminHome() {
       stat: { value: commercial, label: commercial > 1 ? "relances et RDV aujourd’hui" : "relance ou RDV aujourd’hui" },
     }] : []),
     {
-      href: "/admin/suivi", name: "Suivi", text: "Clients, sites, production, modifications, messages",
+      href: "/admin/suivi", name: "Suivi", text: "Clients, sites, production, demandes, modifications",
       image: "/espaces/suivi-client.webp", accent: "#2f6df6",
       stat: { value: aTraiter, label: aTraiter > 1 ? "choses à traiter" : "chose à traiter" },
     },

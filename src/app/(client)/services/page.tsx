@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
 import { fmtDate } from "@/lib/format";
 import { SERVICES, servicesSouscrits, type ServiceKey } from "@/lib/services-client";
 import { demanderService } from "./actions";
+import { demandeOuverte } from "@/lib/demandes-client";
 
 export const metadata = { title: "Mes services" };
 const ICONE: Record<ServiceKey, LucideIcon> = { site: Globe, google: MapPinIcon, ads: MegaphoneIcon };
@@ -55,7 +56,7 @@ function EnPreparation({ k }: { k: ServiceKey }) {
 async function Verrou({ k, clientId }: { k: ServiceKey; clientId: string }) {
   const s = SERVICES[k];
   const I = ICONE[k];
-  const demande = await prisma.activite.findFirst({ where: { clientId, kind: s.kind }, select: { createdAt: true } });
+  const demande = await demandeOuverte(clientId, `service_${k}`);
   return (
     <div className="rounded-card border border-border bg-surface p-5">
       <div className="flex items-center gap-3"><span className="flex size-11 items-center justify-center rounded-full border border-border text-text"><I size={18} /></span><span className="flex size-7 items-center justify-center rounded-full bg-surface-2 text-text"><LockIcon size={13} /></span></div>
