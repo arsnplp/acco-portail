@@ -132,7 +132,7 @@ export default async function AccueilPage() {
       {notifications.length === 0 ? (
         <Empty icon={Inbox} title="Rien de nouveau" text="Les demandes de clients, avis, modifications terminées et récaps apparaîtront ici." />
       ) : (
-        <MoreList title="Quoi de neuf" limit={5} className="grid gap-3" items={notifications.map((n, i) => (
+        <MoreList title="Quoi de neuf" limit={4} className="grid gap-3" buttonClassName="mx-auto mt-1 inline-flex h-10 items-center justify-center rounded-full bg-surface px-5 text-[13px] font-bold text-title shadow-[0_2px_14px_rgba(17,17,17,0.05)]" items={notifications.map((n, i) => (
             <CarteActu key={n.id} href={n.href ?? undefined} icon={KIND_ICON[n.kind]} titre={n.title} texte={n.body} site={n.site?.name} date={dateCourte(n.createdAt)} index={i} nonLue={unreadIds.includes(n.id)} alerte={n.kind === "ALERTE_SITE"} />
           ))} />
       )}
