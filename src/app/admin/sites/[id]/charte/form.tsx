@@ -83,9 +83,8 @@ export function CharteSiteForm({ siteId, init }: { siteId: string; init: Charte 
         </div>
         <Textarea value={c.policesNote} onChange={(e) => maj("policesNote", e.target.value)} maxLength={600} placeholder="Graisses, tailles, où la télécharger (Google Fonts…)." className="mt-2 min-h-14 text-sm" />
       </S>
-      <S t="Univers photographique" aide="Une phrase d’intention, puis les types d’images utilisés.">
+      <S t="Univers photographique" aide="Une phrase d’intention ; les photos elles-mêmes se déposent dans « Fichiers » (Photos du site).">
         <Textarea value={c.photoTexte} onChange={(e) => maj("photoTexte", e.target.value)} maxLength={600} placeholder="ex. Des images lumineuses et naturelles, qui mettent en valeur le geste artisanal." className="mb-2 min-h-14 text-sm" />
-        <ListePuces items={c.photoPuces} onChange={(v) => maj("photoPuces", v)} placeholderTitre="ex. Compositions florales" placeholderTexte="ex. textures douces et couleurs naturelles" ajout="Ajouter un type d’image" />
       </S>
       <S t="Style (facultatif)">
         <div className="grid gap-3 sm:grid-cols-3">

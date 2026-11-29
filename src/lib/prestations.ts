@@ -5,7 +5,7 @@
 import type { ArtKind } from "@/app/(client)/studio/art";
 
 export type PrestationKey = "site" | "boutique" | "seo" | "geo" | "google" | "ads" | "meta" | "blog" | "brand" | "social" | "print" | "photo" | "strategy";
-export type Prestation = { titre: string; texte: string; art: ArtKind; couleur: "blue" | "pink" | "yellow" | "green" };
+export type Prestation = { titre: string; texte: string; art: ArtKind; couleur: "blue" | "pink" | "yellow" | "green"; /** cadrage du visuel /prestations/<clé>.jpg (position CSS) */ cadrage?: string };
 
 export const PRESTATIONS: Record<PrestationKey, Prestation> = {
   site: { titre: "Site internet", texte: "Un site vitrine clair, rapide et à votre image, hébergé et maintenu par nos soins.", art: "brand", couleur: "blue" },
@@ -19,8 +19,8 @@ export const PRESTATIONS: Record<PrestationKey, Prestation> = {
   brand: { titre: "Identité visuelle", texte: "Logo, couleurs, typographies : une identité cohérente et reconnaissable sur tous vos supports.", art: "brand", couleur: "yellow" },
   social: { titre: "Réseaux sociaux", texte: "Confiez-nous vos contenus et l’animation de vos réseaux, dans votre ton.", art: "social", couleur: "green" },
   print: { titre: "Création graphique et impression", texte: "Flyers, affiches, cartes de visite : des supports sur mesure, conçus par notre équipe.", art: "print", couleur: "yellow" },
-  photo: { titre: "Photo et vidéo", texte: "Des images professionnelles de votre activité, pour votre site et vos réseaux.", art: "photo", couleur: "green" },
-  strategy: { titre: "Accompagnement marketing", texte: "Faites le point avec un expert sur votre stratégie, vos clients et vos prochaines opportunités.", art: "strategy", couleur: "yellow" },
+  photo: { titre: "Photo et vidéo", texte: "Des images professionnelles de votre activité, qui font la différence.", art: "photo", couleur: "green" },
+  strategy: { titre: "Accompagnement marketing", texte: "Faites le point avec un expert sur votre stratégie digitale.", art: "strategy", couleur: "yellow" },
 };
 
 /** Classe Tailwind du point de couleur (écrite en clair pour que Tailwind la génère). */

@@ -13,6 +13,7 @@ import { fmtDate } from "@/lib/format";
 import { SERVICES, servicesSouscrits, type ServiceKey } from "@/lib/services-client";
 import { demanderService } from "./actions";
 import { demandeOuverte } from "@/lib/demandes-client";
+import { BandeauServices } from "@/components/client/accueil-da2";
 
 export const metadata = { title: "Mes services" };
 const ICONE: Record<ServiceKey, LucideIcon> = { site: Globe, google: MapPinIcon, ads: MegaphoneIcon };
@@ -24,9 +25,10 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
   const v: ServiceKey = sp.v === "google" || sp.v === "ads" ? sp.v : "site";
   const ok = await servicesSouscrits(client.id);
   return (
-    <Page title="Mes services">
-      <div className="-mt-2 mb-4 flex gap-1 rounded-full border border-border p-1">
-        {(Object.keys(SERVICES) as ServiceKey[]).map((k) => { const I = ICONE[k]; const on = v === k; return <Link key={k} href={k === "site" ? "/services" : `/services?v=${k}`} className={cn("flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm font-medium transition-colors", on ? "bg-title text-bg" : "text-text hover:text-title")}><I size={15} aria-hidden /> {SERVICES[k].label}{!ok[k] && k !== "site" && <LockIcon size={11} className={on ? "opacity-70" : "text-muted"} aria-label="Non inclus" />}</Link>; })}
+    <Page className="pt-2">
+      <BandeauServices />
+      <div className="mb-4 flex gap-1 rounded-full bg-surface p-1 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
+        {(Object.keys(SERVICES) as ServiceKey[]).map((k) => { const on = v === k; return <Link key={k} href={k === "site" ? "/services" : `/services?v=${k}`} className={cn("flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full py-2.5 text-[13px] font-bold transition-colors", on ? "bg-title text-bg" : "text-text hover:text-title")}>{SERVICES[k].label}{!ok[k] && k !== "site" && <LockIcon size={11} className={on ? "opacity-70" : "text-muted"} aria-label="Non inclus" />}</Link>; })}
       </div>
       {v === "site" ? <Sites clientId={client.id} /> : ok[v] ? <EnPreparation k={v} /> : <Verrou k={v} clientId={client.id} />}
     </Page>

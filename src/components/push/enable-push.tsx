@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Bell, BellOff, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CarteNotifications } from "@/components/client/accueil-da2";
 
 type State = "unsupported" | "denied" | "off" | "on" | "loading";
 
@@ -12,7 +13,7 @@ function b64ToUint8(b64: string) {
   return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
 }
 
-export function EnablePush({ compact = false, texte = "Soyez prévenu dès qu’un client vous écrit." }: { compact?: boolean; texte?: string }) {
+export function EnablePush({ compact = false, texte = "Soyez prévenu dès qu’un client vous écrit.", da2 = false }: { compact?: boolean; texte?: string; da2?: boolean }) {
   const [state, setState] = useState<State>("loading");
 
   useEffect(() => {
@@ -59,6 +60,14 @@ export function EnablePush({ compact = false, texte = "Soyez prévenu dès qu’
     setState("off");
   }
 
+  // Nouvelle DA : la carte noire de la maquette est toujours affichée, son texte et son bouton suivent l'état.
+  if (da2) {
+    const titre = "Soyez alerté quand un client vous écrit.";
+    if (state === "on") return <CarteNotifications titre={titre} texte="Les notifications sont activées sur cet appareil : vous ne manquerez aucune demande." note={<button type="button" onClick={disable} className="underline underline-offset-2">Désactiver sur cet appareil</button>} />;
+    if (state === "denied") return <CarteNotifications titre={titre} texte="Les notifications sont bloquées dans les réglages de votre navigateur. Autorisez-les pour ne manquer aucune demande." />;
+    if (state === "unsupported") return <CarteNotifications titre={titre} texte="Activez les notifications pour ne manquer aucune demande." note="Sur iPhone, ajoutez d’abord l’app à votre écran d’accueil (Partager → « Sur l’écran d’accueil »), puis revenez ici." />;
+    return <CarteNotifications titre={titre} texte="Activez les notifications pour ne manquer aucune demande." bouton={state === "loading" ? "Un instant…" : "Activer les notifications"} onClick={enable} disabled={state === "loading"} />;
+  }
   if (state === "unsupported") {
     return compact ? null : (
       <p className="text-xs text-muted">
@@ -86,7 +95,7 @@ export function EnablePush({ compact = false, texte = "Soyez prévenu dès qu’
     );
   }
   return (
-    <Button onClick={enable} disabled={state === "loading"} className="w-full">
+    <Button onClick={enable} disabled={state === "loading"} className="h-12 w-full whitespace-nowrap rounded-full bg-[#111111] px-4 text-[14px] font-bold text-white">
       <Bell size={16} /> {state === "loading" ? "…" : "Activer les notifications sur cet appareil"}
     </Button>
   );

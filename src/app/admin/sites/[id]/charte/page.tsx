@@ -38,6 +38,7 @@ export default async function CharteSitePage({ params }: { params: Promise<{ id:
           <div className="grid gap-3 rounded-card border border-border bg-surface p-4">
             <DepotPieceCharte siteId={id} kind="logo" label="Logo (toutes les versions : couleur, blanc, noir, icône)" accept="image/*,.pdf,.svg,.ai,.eps,.zip" />
             <DepotPieceCharte siteId={id} kind="police" label="Polices (fichiers)" accept=".ttf,.otf,.woff,.woff2,.zip,font/*" />
+            <DepotPieceCharte siteId={id} kind="photo" label="Photos du site (univers photographique, 3 à 6 images)" accept="image/*" />
             <DepotPieceCharte siteId={id} kind="autre" label="Autre (PDF de charte, icônes…)" accept="*/*" />
           </div>
           {pieces.length > 0 && <ul className="mt-3 grid gap-2">{pieces.map((p) => <li key={p.id} className="flex items-center gap-3 rounded-card border border-border bg-surface p-2"><span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-[10px] font-semibold uppercase text-text">{p.fileName.split(".").pop()?.slice(0, 4)}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-title">{p.fileName}</p><p className="text-[11px] text-text">{PIECE_KINDS[p.kind] ?? p.kind} · {Math.round(p.sizeBytes / 1024)} Ko</p></div>{p.url && <a href={p.url} target="_blank" rel="noreferrer" className="text-xs text-title underline-offset-2 hover:underline">Voir</a>}{p.action}</li>)}</ul>}

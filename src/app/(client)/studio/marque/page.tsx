@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { PaletteIcon } from "lucide-react";
 import { requireClientContext } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -15,6 +16,8 @@ export default async function MarquePage() {
   const { client } = await requireClientContext();
   const sites = await prisma.site.findMany({ where: { clientId: client.id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, charte: { select: { publieeAt: true } } } });
   const publiees = sites.filter((s) => s.charte?.publieeAt);
+  // Un seul site avec sa DA : on ouvre directement sa page, la liste ne sert qu’aux clients à plusieurs sites.
+  if (sites.length === 1 && publiees.length === 1) redirect(`/studio/marque/${publiees[0].id}`);
   return (
     <Page title="Mon univers de marque." subtitle="Les repères essentiels de votre identité et de votre communication.">
       <div className="-mt-4 mb-4"><BackLink fallback="/studio" label="Studio" /></div>

@@ -11,7 +11,7 @@ export type Charte = {
   couleurs: Couleur[]; // ex. Vert végétal #586B50 « boutons, titres »
   policeTitres: string; policeTextes: string; policesNote: string;
   photoTexte: string; // univers photographique : phrase d'intention
-  photoPuces: Puce[]; // ex. Compositions florales : textures douces et couleurs naturelles
+  photoPuces: Puce[]; // ancien format (texte) ; remplacé par des photos du site (ChartePiece kind « photo »)
   densite: string; formes: string; mode: string; // style (facultatif)
   // 03 esprit de marque
   espritTexte: string; // une marque chaleureuse, artisanale…
@@ -31,7 +31,7 @@ export const DENSITES: { key: string; label: string; aide: string }[] = [
 ];
 export const FORMES: { key: string; label: string; aide: string }[] = [{ key: "arrondi", label: "Arrondies", aide: "angles doux" }, { key: "droit", label: "Droites", aide: "angles nets" }];
 export const MODES: { key: string; label: string; aide: string }[] = [{ key: "clair", label: "Clair", aide: "fond clair, texte foncé" }, { key: "sombre", label: "Sombre", aide: "fond foncé, texte clair" }, { key: "les-deux", label: "Les deux", aide: "selon le réglage du visiteur" }];
-export const PIECE_KINDS: Record<string, string> = { logo: "Logo", police: "Police", autre: "Autre" };
+export const PIECE_KINDS: Record<string, string> = { logo: "Logo", police: "Police", photo: "Photo du site", autre: "Autre" };
 
 export const lab = (liste: { key: string; label: string }[], key: string) => liste.find((x) => x.key === key)?.label ?? "";
 const HEX = /^#[0-9a-fA-F]{6}$/;

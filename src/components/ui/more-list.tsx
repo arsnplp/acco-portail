@@ -14,10 +14,12 @@ type Props = {
   /** Libellés parallèles aux éléments : active une recherche dans la fenêtre. */
   labels?: string[];
   className?: string;
+  /** Classes du bouton « Voir plus » (par défaut : encadré discret). */
+  buttonClassName?: string;
 };
 
 /** Liste repliée : N premiers éléments, puis « Voir plus » qui ouvre tout dans une fenêtre (avec recherche si des libellés sont fournis). */
-export function MoreList({ items, limit = 3, title, labels, className = "grid gap-2" }: Props) {
+export function MoreList({ items, limit = 3, title, labels, className = "grid gap-2", buttonClassName = "rounded-card border border-border py-2.5 text-sm font-medium text-title hover:bg-surface" }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const rest = items.length - limit;
@@ -32,7 +34,7 @@ export function MoreList({ items, limit = 3, title, labels, className = "grid ga
       <div className={className}>
         {items.slice(0, limit)}
         {rest > 0 && (
-          <button type="button" onClick={() => setOpen(true)} className="rounded-card border border-border py-2.5 text-sm font-medium text-title hover:bg-surface">
+          <button type="button" onClick={() => setOpen(true)} className={buttonClassName}>
             Voir plus ({rest} autre{rest > 1 ? "s" : ""})
           </button>
         )}

@@ -1,30 +1,33 @@
 import Link from "next/link";
-import { Globe, Inbox, Star, Gift, Tag } from "lucide-react";
+import { Globe, Inbox, Star, Tag } from "lucide-react";
 import { requireClientContext } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Page } from "@/components/page";
 import { MoreList } from "@/components/ui/more-list";
-import { Card, SectionTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Empty } from "@/components/ui/empty";
-import { Badge, Dot } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { timeAgo, fmtPrice, fmtDateShort, addDays, weekIndex } from "@/lib/format";
+import { fmtPrice, fmtDateShort, addDays, weekIndex } from "@/lib/format";
 import { EnablePush } from "@/components/push/enable-push";
-import { BannierePhoto } from "@/components/client/banniere-photo";
 import { HeroStudio, CarteImage } from "@/components/client/vitrines";
+import { HeroAccueil, CarteParrainage, Raccourci, LigneSite, TitreDa2, CarteActu } from "@/components/client/accueil-da2";
 import { pendingReviewPrompt } from "@/lib/review-prompt";
 import { activePromo } from "@/lib/offers";
 import { PROJECT_STEPS } from "@/lib/labels";
 import { conseilsPourClient } from "@/lib/conseils";
 import { answerReviewPrompt } from "./actions";
 import type { NotificationKind } from "@prisma/client";
-import { BellIcon, GlobeIcon, HeartHandshakeIcon, LifeBuoyIcon, LightbulbIcon } from "lucide-react";
+import { BookOpen, UsersRound, MessageCircleQuestionMark, GlobeIcon, LifeBuoyIcon } from "lucide-react";
 import { InboxIcon, CircleCheckIcon, TrendingUpIcon, MessageSquareIcon, PartyPopperIcon, PuzzleIcon, GiftIcon, TriangleAlertIcon, FileTextIcon, UploadIcon, StarIcon, type LucideIcon } from "lucide-react";
 
 const KIND_ICON: Record<NotificationKind, LucideIcon> = {
   DEMANDE_CONTACT: InboxIcon, NOUVEL_AVIS: StarIcon, MODIFICATION_TERMINEE: CircleCheckIcon, RECAP_MENSUEL: TrendingUpIcon, MESSAGE_EQUIPE: MessageSquareIcon,
   SITE_EN_LIGNE: PartyPopperIcon, COMMANDE_VALIDEE: PuzzleIcon, RECOMPENSE_PARRAINAGE: GiftIcon, ALERTE_SITE: TriangleAlertIcon, DOCUMENT_DISPONIBLE: FileTextIcon, DOCUMENT_DEMANDE: UploadIcon, MAQUETTE_DISPONIBLE: GlobeIcon, DIFFICULTE: LifeBuoyIcon,
 };
+
+/** Date courte façon maquette : « 22 nov. » */
+const dateCourte = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short" }).format(d);
 
 export default async function AccueilPage() {
   const { user, client } = await requireClientContext();
@@ -57,65 +60,62 @@ export default async function AccueilPage() {
   const promo = offers.map((o) => ({ o, p: activePromo(o) })).filter(({ o, p }) => p && !subs.some((s) => s.offerId === o.id || (o.module !== "NONE" && s.module === o.module)))[0] ?? null;
   const week = weekIndex();
   const showReferral = !recentReferral && (!promo || week % 2 === 1);
-  const hour = new Date().getHours();
+  // Heure de Paris (le serveur de production est en UTC) : « Bonjour » jusqu’à 18 h, « Bonsoir » ensuite.
+  const hour = Number(new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "numeric", hour12: false }).format(new Date()));
 
   return (
-    <Page>
-      <BannierePhoto image="home" couleur="bg-blue" surtitre="Votre espace client" titre={`${hour < 18 ? "Bonjour" : "Bonsoir"}${user.firstName ? `, ${user.firstName}` : ""}.`} texte={`${client.name} · Votre activité évolue. Nous sommes à vos côtés.`} index="ACCO / Votre quotidien" />
-      <EnablePush compact />
+    <Page className="pt-0">
+      <HeroAccueil prenom={user.firstName} salutation={hour < 18 ? "Bonjour" : "Bonsoir"} />
+      <EnablePush da2 />
 
-      {prompt && reviewUrl?.value ? (
-        <Card className="mb-6 border-yellow/50">
+      {prompt && reviewUrl?.value && (
+        <Card className="mb-4 rounded-[22px] border-0 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
           <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-yellow"><Star size={18} /></span>
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#fdf0c2] text-[#8a6a00]"><Star size={18} /></span>
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-title">Content·e de votre site ?</p>
+              <p className="font-bold text-title">Content·e de votre site ?</p>
               <p className="mt-1 text-sm text-text">Un avis sur notre fiche Google nous aide énormément. Ça prend une minute, merci !</p>
               <div className="mt-3 flex gap-2">
-                <form action={answerReviewPrompt.bind(null, prompt.id, "click")}><SubmitButton size="sm" pendingLabel="…"><Star size={14} /> Laisser un avis</SubmitButton></form>
-                <form action={answerReviewPrompt.bind(null, prompt.id, "later")}><SubmitButton size="sm" variant="ghost" pendingLabel="…">Plus tard</SubmitButton></form>
+                <form action={answerReviewPrompt.bind(null, prompt.id, "click")}><SubmitButton size="sm" pendingLabel="…" className="rounded-full"><Star size={14} /> Laisser un avis</SubmitButton></form>
+                <form action={answerReviewPrompt.bind(null, prompt.id, "later")}><SubmitButton size="sm" variant="ghost" pendingLabel="…" className="rounded-full">Plus tard</SubmitButton></form>
               </div>
             </div>
           </div>
         </Card>
-      ) : showReferral ? (
-        <Card href="/compte/recommandations" className="mb-6 flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-green"><Gift size={18} /></span>
-          <div className="min-w-0"><p className="font-semibold text-title">Un commerçant autour de vous cherche un site ?</p><p className="text-sm text-text">Recommandez Acco et recevez une récompense à la signature.</p></div>
-        </Card>
-      ) : promo ? (
-        <Card href={`/offres#${promo.o.slug}`} className="mb-6 flex items-center gap-3 border-yellow/50">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-yellow"><Tag size={18} /></span>
+      )}
+
+      <CarteParrainage />
+
+      {promo && !showReferral && (
+        <Card href={`/offres#${promo.o.slug}`} className="mb-5 flex items-center gap-3 rounded-[22px] border-0 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#fdf0c2] text-[#8a6a00]"><Tag size={18} /></span>
           <div className="min-w-0">
-            <p className="font-semibold text-title">{promo.o.name} : {promo.p!.promo.label.toLowerCase()}</p>
+            <p className="font-bold text-title">{promo.o.name} : {promo.p!.promo.label.toLowerCase()}</p>
             <p className="text-sm text-text"><span className="line-through">{fmtPrice(promo.o.priceCents)}</span> {fmtPrice(promo.p!.price)}{promo.o.billing === "MENSUEL" ? " / mois" : ""} jusqu’au {fmtDateShort(promo.p!.promo.endsAt)}</p>
           </div>
         </Card>
-      ) : null}
+      )}
 
       {(aFaire.length > 0 || rdvs.length > 0) && (
         <>
-          <SectionTitle icon={CircleCheckIcon}>À faire et à venir</SectionTitle>
+          <TitreDa2>À faire et à venir</TitreDa2>
           <div className="grid gap-2">
-            {aFaire.map((a) => <Card key={a.href + a.texte} href={a.href} className="py-3 text-sm font-medium text-title">{a.texte}</Card>)}
-            {rdvs.map((r) => <Card key={r.id} className="py-3"><p className="text-sm font-medium text-title">Rendez-vous {fmtDateShort(r.debut)} à {new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(r.debut)}{r.titre ? ` · ${r.titre}` : ""}</p><p className="text-xs text-text">{r.lieu ?? ""}{r.meetUrl ? <> · <a href={r.meetUrl} target="_blank" rel="noreferrer" className="underline">Google Meet</a></> : null}</p></Card>)}
+            {aFaire.map((a) => <Card key={a.href + a.texte} href={a.href} className="rounded-[18px] border-0 py-3 text-sm font-semibold text-title shadow-[0_2px_14px_rgba(17,17,17,0.05)]">{a.texte}</Card>)}
+            {rdvs.map((r) => <Card key={r.id} className="rounded-[18px] border-0 py-3 shadow-[0_2px_14px_rgba(17,17,17,0.05)]"><p className="text-sm font-semibold text-title">Rendez-vous {fmtDateShort(r.debut)} à {new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(r.debut)}{r.titre ? ` · ${r.titre}` : ""}</p><p className="text-xs text-text">{r.lieu ?? ""}{r.meetUrl ? <> · <a href={r.meetUrl} target="_blank" rel="noreferrer" className="underline">Google Meet</a></> : null}</p></Card>)}
           </div>
         </>
       )}
 
-      <div className="mb-6 mt-5 grid grid-cols-3 gap-2">
-        <Link href="/conseils" className="flex flex-col items-center gap-1.5 rounded-card border border-border bg-surface px-2 py-3 text-center transition-colors hover:border-text"><LightbulbIcon size={20} strokeWidth={1.5} className="text-yellow" aria-hidden /><span className="text-xs font-semibold text-title">Conseils</span><span className="text-[11px] text-text">{nbConseils ? `${nbConseils} action${nbConseils > 1 ? "s" : ""}` : "à venir"}</span></Link>
-        <Link href="/accompagnement" className="flex flex-col items-center gap-1.5 rounded-card border border-border bg-surface px-2 py-3 text-center transition-colors hover:border-text"><HeartHandshakeIcon size={20} strokeWidth={1.5} className="text-blue" aria-hidden /><span className="text-xs font-semibold text-title">Mon conseiller</span><span className="text-[11px] text-text">votre équipe ACCO</span></Link>
-        <Link href="/difficultes" className="flex flex-col items-center gap-1.5 rounded-card border border-border bg-surface px-2 py-3 text-center transition-colors hover:border-text"><LifeBuoyIcon size={20} strokeWidth={1.5} className="text-pink" aria-hidden /><span className="text-xs font-semibold text-title">Un souci ?</span><span className="text-[11px] text-text">{difficultesOuvertes ? `${difficultesOuvertes} en cours` : "signaler"}</span></Link>
+      <div className="grid grid-cols-3 gap-2">
+        <Raccourci href="/conseils" icon={BookOpen} titre="Conseils" texte={nbConseils ? `${nbConseils} action${nbConseils > 1 ? "s" : ""} et bonnes pratiques.` : "Nos astuces et bonnes pratiques."} couleur="bg-blue" />
+        <Raccourci href="/accompagnement" icon={UsersRound} titre="Mon conseiller" texte="Échangez avec votre référent ACCO." couleur="bg-pink" />
+        <Raccourci href="/difficultes" icon={MessageCircleQuestionMark} titre="Un souci ?" texte={difficultesOuvertes ? `${difficultesOuvertes} en cours. Une question, un besoin d’aide ?` : "Une question, un besoin d’aide ?"} couleur="bg-green" />
       </div>
 
-      <SectionTitle icon={GlobeIcon}>Vos sites</SectionTitle>
+      <TitreDa2 lien="Voir tous mes sites" href="/services">Vos sites</TitreDa2>
       <div className="grid gap-3">
         {sites.map((s) => (
-          <Card key={s.id} href={`/sites/${s.id}`} className="flex items-center justify-between">
-            <div><p className="font-semibold text-title">{s.name}</p><p className="text-sm text-text">{s.status === "EN_CREATION" ? (PROJECT_STEPS.find((p) => p.key === s.projectStep)?.client ?? "En préparation") : s.url ?? "En préparation"}{demandes && s.status === "EN_LIGNE" ? ` · ${demandes} demande${demandes > 1 ? "s" : ""} en cours` : ""}</p></div>
-            {s.status === "EN_LIGNE" ? <Badge tone="green">En ligne</Badge> : <Badge tone="yellow">En création</Badge>}
-          </Card>
+          <LigneSite key={s.id} href={`/sites/${s.id}`} nom={s.name} tone={s.status === "EN_LIGNE" ? "green" : "yellow"} etat={s.status === "EN_LIGNE" ? (demandes ? `En ligne · ${demandes}` : "En ligne") : (PROJECT_STEPS.find((p) => p.key === s.projectStep)?.client ?? "En création")} />
         ))}
         {sites.length === 0 && <Empty icon={Globe} title="Aucun site pour le moment" />}
       </div>
@@ -124,32 +124,21 @@ export default async function AccueilPage() {
 
       {contrats.length > 0 && (
         <>
-          <SectionTitle icon={FileTextIcon}>Vos contrats</SectionTitle>
-          <div className="grid gap-2">{contrats.map((c) => <Card key={c.id} href="/compte/documents" className="flex items-center justify-between py-3"><div><p className="text-sm font-medium text-title">{c.titre}</p><p className="text-xs text-text">{c.reference}{c.signeAt ? ` · signé le ${fmtDateShort(c.signeAt)}` : ""}</p></div><Badge tone="green">Signé</Badge></Card>)}</div>
+          <TitreDa2>Vos contrats</TitreDa2>
+          <div className="grid gap-2">{contrats.map((c) => <Card key={c.id} href="/compte/documents" className="flex items-center justify-between rounded-[18px] border-0 py-3 shadow-[0_2px_14px_rgba(17,17,17,0.05)]"><div><p className="text-sm font-semibold text-title">{c.titre}</p><p className="text-xs text-text">{c.reference}{c.signeAt ? ` · signé le ${fmtDateShort(c.signeAt)}` : ""}</p></div><Badge tone="green">Signé</Badge></Card>)}</div>
         </>
       )}
 
-      <SectionTitle icon={BellIcon}>Quoi de neuf</SectionTitle>
+      <TitreDa2 id="quoi-de-neuf" grand>Quoi de neuf</TitreDa2>
       {notifications.length === 0 ? (
         <Empty icon={Inbox} title="Rien de nouveau" text="Les demandes de clients, avis, modifications terminées et récaps apparaîtront ici." />
       ) : (
-        <MoreList title="Quoi de neuf" limit={5} items={notifications.map((n) => (
-            <Card key={n.id} href={n.href ?? undefined} className="py-3">
-              <div className="flex items-start gap-3">
-                {(() => { const KindIcon = KIND_ICON[n.kind]; return <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2"><KindIcon size={15} strokeWidth={1.75} className={n.kind === "ALERTE_SITE" ? "text-pink" : "text-text-strong"} aria-hidden /></span>; })()}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="font-medium text-title">{n.title}</p>
-                    <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted">{unreadIds.includes(n.id) && <Dot tone="blue" />}{timeAgo(n.createdAt)}</span>
-                  </div>
-                  {n.body && <p className="mt-0.5 line-clamp-2 text-sm text-text">{n.body}</p>}
-                  {n.site && <p className="mt-1.5 text-xs text-muted">{n.site.name}</p>}
-                </div>
-              </div>
-            </Card>
+        <MoreList title="Quoi de neuf" limit={4} className="grid gap-3" buttonClassName="mx-auto mt-1 inline-flex h-10 items-center justify-center rounded-full bg-surface px-5 text-[13px] font-bold text-title shadow-[0_2px_14px_rgba(17,17,17,0.05)]" items={notifications.map((n, i) => (
+            <CarteActu key={n.id} href={n.href ?? undefined} icon={KIND_ICON[n.kind]} titre={n.title} texte={n.body} site={n.site?.name} date={dateCourte(n.createdAt)} index={i} nonLue={unreadIds.includes(n.id)} alerte={n.kind === "ALERTE_SITE"} />
           ))} />
       )}
-      <h2 className="mb-3 mt-8 text-xl font-bold text-title">Pour votre entreprise.</h2>
+
+      <TitreDa2>Pour votre entreprise.</TitreDa2>
       <div className="grid gap-3">
         <CarteImage image="season" couleur="bg-green" surtitre="Conseil de saison" titre="Préparez les fêtes." texte="Créez une publication pour présenter vos offres de fin d’année." href="/studio/creer?format=Publication&titre=Offres%20de%20fin%20d%E2%80%99ann%C3%A9e" lien="Créer un visuel" />
         <CarteImage image="journal" couleur="bg-blue" surtitre="Le journal ACCO" titre="Comment apparaître sur Google près de chez vous ?" texte="Un conseil à lire en 5 minutes." href="https://acco-lab.fr" lien="Découvrir le blog ACCO" externe />
