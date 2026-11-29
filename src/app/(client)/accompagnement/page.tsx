@@ -4,16 +4,17 @@ import { ArrowUpRightIcon, CalendarPlusIcon, FileTextIcon, HistoryIcon, LifeBuoy
 import { requireClientContext } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Page } from "@/components/page";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { fmtDateShort } from "@/lib/format";
 import { servicesSouscrits, SERVICES, type ServiceKey } from "@/lib/services-client";
 import { PRESTATIONS, PRESTATIONS_EN_AVANT, POINT } from "@/lib/prestations";
-import { Art } from "../studio/art";
 import { BannierePhoto } from "@/components/client/banniere-photo";
 import { CarteDa2, LigneDa2 } from "@/components/client/da2-ui";
 
 export const metadata = { title: "Accompagnement" };
+
+/** Visuels des prestations mises en avant. */
+const IMAGES_SERVICES: Partial<Record<string, string>> = { strategy: "/studio/offre-marketing.jpg", photo: "/studio/offre-photo.jpg" };
 
 const Ligne = ({ href, icon, titre, texte, badge }: { href: string; icon: React.ComponentProps<typeof LigneDa2>["icon"]; titre: string; texte: string; badge?: React.ReactNode }) => (
   <div className="relative">{badge && <span className="absolute right-12 top-1/2 z-10 -translate-y-1/2">{badge}</span>}<LigneDa2 href={href} icon={icon} titre={titre} texte={texte} /></div>
@@ -90,16 +91,29 @@ export default async function AccompagnementPage() {
         <Ligne href="/conseils" icon={LightbulbIcon} titre="Nos conseils" texte="Vos prochaines actions pour faire venir des clients." />
       </div>
 
-      <div className="mb-3 flex items-end justify-between gap-3"><h2 className="text-[28px] font-extrabold tracking-[-0.03em] text-title">Nos services.</h2><Link href="/accompagnement/services" className="text-sm text-text underline-offset-4 hover:underline">Tous nos services ↗</Link></div>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <h2 className="relative text-[28px] font-extrabold tracking-[-0.03em] text-title">Nos services.<span aria-hidden className="absolute -bottom-2 left-4 block h-[5px] w-[60px] rounded-full bg-yellow [transform:rotate(-4deg)]" /></h2>
+        <Link href="/accompagnement/services" className="mt-2 flex shrink-0 items-center gap-1 text-[14px] text-text">Tous nos services <ArrowUpRightIcon size={15} strokeWidth={2} /></Link>
+      </div>
       <div className="grid gap-3">
         {PRESTATIONS_EN_AVANT.map((k) => { const p = PRESTATIONS[k]; return (
-          <Link key={k} href={`/accompagnement/services#${k}`} className="flex items-center gap-4 rounded-card border border-border bg-surface p-4 transition-colors hover:border-text">
-            <Art kind={p.art} label="ACCO / Services" className="h-28 w-[36%] shrink-0" />
-            <div className="min-w-0"><p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[2px] text-text"><span className={`size-2 rounded-full ${POINT[p.couleur]}`} /> Aller plus loin</p><h3 className="mt-1 text-lg font-bold text-title">{p.titre}.</h3><p className="text-sm text-text">{p.texte}</p><p className="mt-2 text-sm font-semibold text-title underline underline-offset-4">Découvrir la prestation ↗</p></div>
-          </Link>
+          <CarteDa2 key={k} className="p-3">
+            <div className="flex items-stretch gap-3.5">
+              <span className="relative w-[36%] shrink-0 overflow-hidden rounded-[16px]">
+                <img src={IMAGES_SERVICES[k] ?? "/studio/offre-marketing.jpg"} alt="" className="size-full object-cover" loading="lazy" />
+                <span aria-hidden className={`absolute -bottom-7 -left-7 size-16 rounded-full ${p.couleur === "green" ? "bg-green" : p.couleur === "blue" ? "bg-blue" : p.couleur === "pink" ? "bg-pink" : "bg-yellow"}`} />
+              </span>
+              <div className="min-w-0 flex-1 py-1">
+                <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[2.4px] text-text"><span className={`size-2 rounded-full ${POINT[p.couleur]}`} /> Aller plus loin</p>
+                <h3 className="mt-1.5 text-[21px] font-extrabold leading-[1.15] tracking-[-0.02em] text-title">{p.titre}.</h3>
+                <p className="mt-1 text-[13.5px] leading-snug text-text">{p.texte}</p>
+                <Link href={`/accompagnement/services#${k}`} className="mt-3 inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#111111] px-4 text-[13px] font-bold text-white">Découvrir la prestation <ArrowUpRightIcon size={15} strokeWidth={2.4} /></Link>
+              </div>
+            </div>
+          </CarteDa2>
         ); })}
       </div>
-      <Button href="/accompagnement/services" variant="secondary" className="mt-3 w-full"><FileTextIcon size={16} /> Explorer tous les services</Button>
+      <Link href="/accompagnement/services" className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full border border-border bg-surface text-[16px] font-bold text-title"><FileTextIcon size={20} strokeWidth={2} /> Explorer tous les services</Link>
     </Page>
   );
 }
