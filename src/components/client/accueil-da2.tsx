@@ -53,7 +53,6 @@ export function CarteParrainage() {
   return (
     <Link href="/compte/recommandations" className="relative mb-2.5 block overflow-hidden rounded-[22px] bg-[var(--lavande)] p-3 text-title">
       <span aria-hidden className="absolute -bottom-20 -right-10 size-[200px] rounded-full bg-[var(--lavande-2)]" />
-      <span aria-hidden className="absolute right-5 top-4 flex gap-1.5 -rotate-[20deg]"><span className="h-5 w-[3px] rounded-full bg-pink" /><span className="mt-1.5 h-5 w-[3px] rounded-full bg-pink" /></span>
       <div className="relative flex gap-4">
         <span className="mt-0.5 flex w-[48px] shrink-0 items-start justify-center text-title"><Gift size={38} strokeWidth={1.4} /></span>
         <span className="w-px self-stretch bg-title/25" aria-hidden />
