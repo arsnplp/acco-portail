@@ -28,7 +28,7 @@ export default async function StudioPage() {
           <Link key={e.href} href={e.href} className="block rounded-[22px] bg-surface p-2.5 pb-4 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
             {e.image ? (
               <div className="relative overflow-hidden rounded-[16px]">
-                <img src={e.image} alt="" className="aspect-[2.45/1] w-full object-cover" loading={i === 0 ? "eager" : "lazy"} />
+                <img src={e.image} alt="" className={e.etiquetteDansImage ? "aspect-[3/1] w-full object-cover" : "aspect-[2.45/1] w-full object-cover"} loading={i === 0 ? "eager" : "lazy"} />
                 {!e.etiquetteDansImage && <span className="absolute left-3 top-2.5 text-[11px] font-semibold uppercase tracking-[3px] text-white drop-shadow">Studio / 0{i + 1}</span>}
               </div>
             ) : (
