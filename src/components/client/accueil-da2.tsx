@@ -128,3 +128,17 @@ export function CarteActu({ href, icon: Icon, titre, texte, site, date, index, n
   const cls = "relative block overflow-hidden rounded-[22px] bg-surface p-4 shadow-[0_2px_14px_rgba(17,17,17,0.05)]";
   return href ? <Link href={href} className={cls}>{corps}</Link> : <div className={cls}>{corps}</div>;
 }
+
+/** Bandeau noir de Mes services (référence fournie) : point rouge, « Vous êtes bon. Google doit le savoir. » surligné en rouge, texte, portrait détouré à droite. */
+export function BandeauServices() {
+  return (
+    <section className="relative mb-4 h-[196px] overflow-hidden rounded-[22px] bg-[#111111] text-white">
+      <img src="/bannieres/portrait-services.png" alt="" aria-hidden width={800} height={721} className="pointer-events-none absolute -right-6 top-3 w-[200px] select-none" />
+      <div className="relative max-w-[62%] p-4 pr-0">
+        <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[2.4px] text-white/90"><span className="size-2 rounded-full bg-pink" aria-hidden /> Votre visibilité</p>
+        <h1 className="mt-2 text-[24px] font-extrabold leading-[1.18] text-white!">Vous êtes<br />bon. <span className="bg-pink px-1.5 text-white [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">Google doit le savoir.</span></h1>
+        <p className="mt-3 text-[12px] leading-snug text-white/80">Vos résultats au premier coup d’œil. Les détails si vous les voulez.</p>
+      </div>
+    </section>
+  );
+}
