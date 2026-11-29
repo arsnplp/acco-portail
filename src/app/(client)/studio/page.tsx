@@ -41,7 +41,7 @@ export default async function StudioPage() {
         ))}
       </div>
       <section className="mt-8">
-        <div className="mb-3 flex items-end justify-between gap-3"><h2 className="text-[22px] font-extrabold text-title">Envie d’aller plus loin ?</h2><Link href="/offres" className="text-[14px] text-text underline underline-offset-4">Tous nos services ↗</Link></div>
+        <div className="mb-3 flex items-baseline justify-between gap-3"><h2 className="whitespace-nowrap text-[20px] font-extrabold text-title">Envie d’aller plus loin ?</h2><Link href="/offres" className="shrink-0 whitespace-nowrap text-[13px] text-text underline underline-offset-4">Tous nos services ↗</Link></div>
         <div className="grid gap-3">
           {offres.map((o, i) => (
             <Link key={o.id} href={`/offres#${o.slug}`} className="flex items-center gap-3.5 rounded-[22px] bg-surface p-3 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
