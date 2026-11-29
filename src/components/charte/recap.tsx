@@ -33,7 +33,7 @@ export function VoletsCharte({ base, volet }: { base: string; volet: VoletCharte
 
 /** Récapitulatif de la charte, en lecture : côté client (« Votre DA ») et en aperçu côté équipe. */
 export function RecapCharte({ c, pieces, volet = "identite" }: { c: Charte; pieces: PieceAffichee[]; volet?: VoletCharte }) {
-  const logos = pieces.filter((p) => p.kind === "logo"), autres = pieces.filter((p) => p.kind !== "logo");
+  const logos = pieces.filter((p) => p.kind === "logo"), photos = pieces.filter((p) => p.kind === "photo" && p.image && p.url), autres = pieces.filter((p) => p.kind !== "logo" && p.kind !== "photo");
   const logoPrincipal = logos.find((p) => p.image && p.url) ?? null;
   const style = [c.densite && ["Espacements", lab(DENSITES, c.densite)], c.formes && ["Formes", lab(FORMES, c.formes)], c.mode && ["Clair / sombre", lab(MODES, c.mode)]].filter(Boolean) as [string, string][];
 
@@ -111,10 +111,14 @@ export function RecapCharte({ c, pieces, volet = "identite" }: { c: Charte; piec
           {c.policesNote && <p className="mt-3 whitespace-pre-line text-[14px] text-title">{c.policesNote}</p>}
         </Bloc>
       )}
-      {(c.photoTexte || c.photoPuces.length > 0) && (
+      {(c.photoTexte || photos.length > 0) && (
         <Bloc icon={ImageIcon} t="Mon univers photographique">
           {c.photoTexte && <p className="text-[14px] leading-relaxed text-title">{c.photoTexte}</p>}
-          {c.photoPuces.length > 0 && <ul className="mt-3 grid gap-2">{c.photoPuces.map((p, i) => <li key={i} className="flex items-start gap-3 rounded-[16px] bg-surface-2 p-3"><span className="mt-0.5 size-6 shrink-0 rounded-full" style={{ background: c.couleurs[i % Math.max(1, c.couleurs.length)]?.hex ?? "#c7a19c" }} /><div><p className="text-[15px] font-bold text-title">{p.titre}</p>{p.texte && <p className="text-[14px] text-text">{p.texte}</p>}</div></li>)}</ul>}
+          {photos.length > 0 && (
+            <ul className={`grid gap-2 ${c.photoTexte ? "mt-3" : ""} ${photos.length === 1 ? "grid-cols-1" : photos.length <= 4 ? "grid-cols-2" : "grid-cols-3"}`}>
+              {photos.map((p, i) => <li key={p.id} className={`overflow-hidden rounded-[16px] bg-surface-2 ${photos.length === 1 ? "aspect-[16/10]" : photos.length === 3 && i === 0 ? "col-span-2 aspect-[16/9]" : "aspect-square"}`}><img src={p.url!} alt="" className="size-full object-cover" /></li>)}
+            </ul>
+          )}
         </Bloc>
       )}
       {style.length > 0 && <Bloc icon={LayoutIcon} t="Style"><ul className="divide-y divide-border text-[14px]">{style.map(([l, v]) => <li key={l} className="flex justify-between py-2"><span className="text-text">{l}</span><span className="font-bold text-title">{v}</span></li>)}</ul></Bloc>}
