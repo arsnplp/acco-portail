@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Copy, Share2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function ShareLink({ url, firstName }: { url: string; firstName: string }) {
   const [copied, setCopied] = useState(false);
   const text = `Bonjour ! Je vous recommande Acco, l’agence qui a fait mon site internet. Voici mon lien : ${url}`;
-  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  // Partage natif : faux côté serveur, décidé dans le navigateur (évite une différence d’hydratation).
+  const canShare = useSyncExternalStore(() => () => {}, () => typeof navigator.share === "function", () => false);
   async function copy() {
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* ignore */ }
   }

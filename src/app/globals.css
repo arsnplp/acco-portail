@@ -160,8 +160,10 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
   --pink: #ea3b3b;
   --yellow: #f6c90e;
   --green: #19c76a;
-  --violet: #7c5cff;
-  /* Teintes claires des couleurs ACCO (aucun violet). */
+  /* Pas de violet ni d’orange dans la nouvelle DA : les tons « violet » et « claude » retombent sur le bleu et le jaune ACCO. */
+  --violet: #2e6bff;
+  --claude: #f6c90e;
+  /* Teintes claires des couleurs ACCO. */
   --lavande: #dfe7ff;
   --lavande-2: #edf1ff;
 
