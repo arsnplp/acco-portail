@@ -95,7 +95,7 @@ export function EnablePush({ compact = false, texte = "Soyez prévenu dès qu’
     );
   }
   return (
-    <Button onClick={enable} disabled={state === "loading"} className="w-full">
+    <Button onClick={enable} disabled={state === "loading"} className="h-12 w-full whitespace-nowrap rounded-full bg-[#111111] px-4 text-[14px] font-bold text-white">
       <Bell size={16} /> {state === "loading" ? "…" : "Activer les notifications sur cet appareil"}
     </Button>
   );

@@ -1,18 +1,17 @@
-import { FileText, LogOut, Star, ChevronRight } from "lucide-react";
+import { LogOut, Star } from "lucide-react";
 import { requireClientContext, displayName } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Page } from "@/components/page";
 import { MoreList } from "@/components/ui/more-list";
-import { Card, SectionTitle } from "@/components/ui/card";
 import { LogoClient } from "@/components/ui/logo-client";
 import { LogoClientForm, OptOutForm } from "./forms";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { fmtPrice, fmtDate } from "@/lib/format";
 import { CompanyForm, ProfileForm, NotificationPrefsForm } from "./forms";
 import { switchClient } from "./actions";
 import { EnablePush } from "@/components/push/enable-push";
-import { ArrowLeftRightIcon, BellIcon, CreditCardIcon, FileTextIcon, HandshakeIcon, HistoryIcon, LifeBuoyIcon, LightbulbIcon, StarIcon, StoreIcon, UserIcon } from "lucide-react";
+import { EnTeteDa2, RubriqueDa2, CarteDa2, LigneDa2, PILULE } from "@/components/client/da2-ui";
+import { ArrowLeftRightIcon, BellIcon, ChartNoAxesColumnIcon, CreditCardIcon, FileTextIcon, FileMinusIcon, HandshakeIcon, HistoryIcon, LifeBuoyIcon, LightbulbIcon, MegaphoneIcon, StarIcon, StoreIcon, UserIcon } from "lucide-react";
 
 export const metadata = { title: "Mon compte" };
 
@@ -28,15 +27,17 @@ export default async function ComptePage() {
   ]);
 
   return (
-    <Page title="Mon compte" subtitle={displayName(user)}>
+    <Page>
+      <EnTeteDa2 titre="Mon compte" sousTitre={displayName(user)} />
+
       {user.memberships.length > 1 && (
         <>
-          <SectionTitle icon={ArrowLeftRightIcon}>Entreprise affichée</SectionTitle>
+          <RubriqueDa2 icon={ArrowLeftRightIcon}>Entreprise affichée</RubriqueDa2>
           <div className="grid gap-2">
             {user.memberships.map((m) => (
               <form key={m.clientId} action={switchClient.bind(null, m.clientId)}>
-                <button className={`flex w-full items-center justify-between rounded-card border px-4 py-3 text-left ${m.clientId === client.id ? "border-title" : "border-border"}`}>
-                  <span className="font-medium text-title">{m.client.name}</span>
+                <button className={`flex w-full items-center justify-between rounded-[22px] bg-surface px-4 py-3 text-left shadow-[0_2px_14px_rgba(17,17,17,0.05)] ${m.clientId === client.id ? "ring-2 ring-title" : ""}`}>
+                  <span className="font-bold text-title">{m.client.name}</span>
                   {m.clientId === client.id && <Badge tone="green">Affichée</Badge>}
                 </button>
               </form>
@@ -45,64 +46,66 @@ export default async function ComptePage() {
         </>
       )}
 
-      <SectionTitle icon={StoreIcon}>Entreprise</SectionTitle>
-      <div className="mb-3 flex items-center gap-3 rounded-card border border-border bg-surface p-3">
-        <LogoClient id={client.id} name={client.name} logo={client.logoMiniPath} size={56} />
-        <LogoClientForm editable={isOwner} hasLogo={!!client.logoMiniPath} />
-      </div>
+      <RubriqueDa2 icon={StoreIcon}>Entreprise</RubriqueDa2>
+      <CarteDa2 className="mb-3 p-3.5">
+        <div className="flex items-center gap-4">
+          <LogoClient id={client.id} name={client.name} logo={client.logoMiniPath} size={56} />
+          <span className="h-14 w-px bg-border" aria-hidden />
+          <LogoClientForm editable={isOwner} hasLogo={!!client.logoMiniPath} />
+        </div>
+      </CarteDa2>
       <CompanyForm client={{ name: client.name, address: client.address, phone: client.phone, email: client.email }} editable={isOwner} />
 
-      <SectionTitle icon={HistoryIcon}>Suivi</SectionTitle>
-      <div className="grid gap-2">
-        <Card href="/historique" className="flex items-center justify-between py-3"><div className="flex items-center gap-3"><HistoryIcon size={20} strokeWidth={1.5} className="text-text" /><div><p className="font-medium text-title">Historique</p><p className="text-xs text-text">Tout ce que nous avons fait pour vous, mois par mois</p></div></div><ChevronRight size={18} className="text-text" /></Card>
-        <Card href="/conseils" className="flex items-center justify-between py-3"><div className="flex items-center gap-3"><LightbulbIcon size={20} strokeWidth={1.5} className="text-text" /><div><p className="font-medium text-title">Conseils</p><p className="text-xs text-text">Vos prochaines actions pour faire venir des clients</p></div></div><ChevronRight size={18} className="text-text" /></Card>
-        <Card href="/difficultes" className="flex items-center justify-between py-3"><div className="flex items-center gap-3"><LifeBuoyIcon size={20} strokeWidth={1.5} className="text-text" /><div><p className="font-medium text-title">Signaler une difficulté</p><p className="text-xs text-text">Un problème ? On le suit jusqu’à la résolution</p></div></div><ChevronRight size={18} className="text-text" /></Card>
+      <RubriqueDa2 icon={HistoryIcon}>Suivi</RubriqueDa2>
+      <div className="grid gap-3">
+        <LigneDa2 href="/historique" icon={ChartNoAxesColumnIcon} titre="Historique" texte="Tout ce que nous avons fait pour vous, mois par mois" />
+        <LigneDa2 href="/conseils" icon={LightbulbIcon} titre="Conseils" texte="Vos prochaines actions pour faire venir des clients" />
+        <LigneDa2 href="/difficultes" icon={LifeBuoyIcon} titre="Signaler une difficulté" texte="Un problème ? On le suit jusqu’à la résolution" />
       </div>
 
-      <SectionTitle icon={FileTextIcon}>Documents</SectionTitle>
-      <Card href="/compte/documents" className="flex items-center justify-between py-3">
-        <div className="flex items-center gap-3"><FileText size={20} strokeWidth={1.5} className="text-text" /><div><p className="font-medium text-title">Contrats, devis et documents signés</p><p className="text-xs text-text">{docCount} document{docCount > 1 ? "s" : ""}</p></div></div>
-        <ChevronRight size={18} className="text-text" />
-      </Card>
+      <RubriqueDa2 icon={FileTextIcon}>Documents</RubriqueDa2>
+      <LigneDa2 href="/compte/documents" icon={FileMinusIcon} titre="Contrats, devis et documents signés" texte={`${docCount} document${docCount > 1 ? "s" : ""}`} teinte="bleu" coin="bleu" />
 
-      <SectionTitle icon={CreditCardIcon}>Abonnements et modules</SectionTitle>
-      <div className="grid gap-2">
-        <MoreList title="Abonnements" limit={3} className="grid gap-2" items={subs.map((s) => (
-          <Card key={s.id} className="flex items-center justify-between gap-3 py-3">
-            <div>
-              <p className="font-medium text-title">{s.label}</p>
-              <p className="text-xs text-text">{s.site?.name ? `${s.site.name} · ` : ""}{fmtPrice(s.priceCents)}{s.billing === "MENSUEL" ? " / mois" : ""}{s.commitmentEndsAt ? ` · engagé jusqu’au ${fmtDate(s.commitmentEndsAt)}` : ""}</p>
+      <RubriqueDa2 icon={CreditCardIcon}>Abonnements et modules</RubriqueDa2>
+      {subs.length === 0 ? (
+        <CarteDa2 coin="bleu" className="bg-transparent p-4 shadow-none"><p className="text-[16px] text-text">Aucun abonnement actif.</p></CarteDa2>
+      ) : (
+        <MoreList title="Abonnements" limit={3} className="grid gap-3" items={subs.map((s) => (
+          <CarteDa2 key={s.id} coin="bleu" className="p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[17px] font-extrabold text-title">{s.label}</p>
+                <p className="text-[13px] text-text">{s.site?.name ? `${s.site.name} · ` : ""}{fmtPrice(s.priceCents)}{s.billing === "MENSUEL" ? " / mois" : ""}{s.commitmentEndsAt ? ` · engagé jusqu’au ${fmtDate(s.commitmentEndsAt)}` : ""}</p>
+              </div>
+              <Badge tone="green">Actif</Badge>
             </div>
-            <Badge tone="green">Actif</Badge>
-          </Card>
+          </CarteDa2>
         ))} />
-        {subs.length === 0 && <p className="text-sm text-text">Aucun abonnement actif.</p>}
-      </div>
+      )}
 
-      <SectionTitle icon={HandshakeIcon}>Recommandations</SectionTitle>
-      <Card href="/compte/recommandations" className="flex items-center justify-between py-3">
-        <div><p className="font-medium text-title">Recommander Acco</p><p className="text-xs text-text">Votre lien à partager, vos recommandations et leur avancement.</p></div>
-        <ChevronRight size={18} className="text-text" />
-      </Card>
+      <RubriqueDa2 icon={HandshakeIcon}>Recommandations</RubriqueDa2>
+      <LigneDa2 href="/compte/recommandations" icon={MegaphoneIcon} titre="Recommander Acco" texte="Votre lien à partager, vos recommandations et leur avancement." teinte="jaune" coin="jaune" />
 
-      <SectionTitle icon={StarIcon}>Noter Acco</SectionTitle>
-      <Card className="flex items-center justify-between gap-3 py-3">
-        <p className="text-sm text-text">Un avis sur Google nous aide énormément. Merci !</p>
-        <Button variant="secondary" size="sm" href={reviewUrl?.value ?? "#"}><Star size={14} /> Laisser un avis</Button>
-      </Card>
+      <RubriqueDa2 icon={StarIcon}>Noter Acco</RubriqueDa2>
+      <CarteDa2 coin="vert" className="p-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 text-[15px] leading-snug text-text">Un avis sur Google nous aide énormément. Merci !</p>
+          <a href={reviewUrl?.value ?? "#"} target="_blank" rel="noreferrer" className={`${PILULE} h-10 shrink-0 px-3.5 text-[14px]`}><Star size={16} strokeWidth={2} /> Laisser un avis</a>
+        </div>
+      </CarteDa2>
 
-      <SectionTitle icon={UserIcon}>Vous</SectionTitle>
+      <RubriqueDa2 icon={UserIcon}>Vous</RubriqueDa2>
       <ProfileForm user={{ firstName: user.firstName, lastName: user.lastName, email: user.email }} />
 
-      <SectionTitle icon={BellIcon}>Notifications</SectionTitle>
-      <Card className="mb-3"><EnablePush /></Card>
+      <RubriqueDa2 icon={BellIcon}>Notifications</RubriqueDa2>
+      <CarteDa2 className="mb-3 p-3"><EnablePush /></CarteDa2>
       <NotificationPrefsForm prefs={prefs} />
       <OptOutForm optOut={!!optOut} />
 
-      <div className="mt-10 grid gap-2">
-        <Button variant="secondary" href="/nouveau-mot-de-passe" className="w-full">Changer mon mot de passe</Button>
+      <div className="mt-10 grid gap-3">
+        <a href="/nouveau-mot-de-passe" className={`${PILULE} w-full`}>Changer mon mot de passe</a>
         <form action="/auth/deconnexion" method="post">
-          <Button variant="secondary" type="submit" className="w-full"><LogOut size={18} strokeWidth={1.75} /> Se déconnecter</Button>
+          <button type="submit" className={`${PILULE} w-full`}><LogOut size={18} strokeWidth={1.9} /> Se déconnecter</button>
         </form>
       </div>
     </Page>

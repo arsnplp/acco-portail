@@ -150,7 +150,7 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
   --bg: #f3efea;
   --surface: #ffffff;
   --surface-2: #ece7e1;
-  --border: #e6e0d9;
+  --border: #ebe6e0;
   --title: #111111;
   --text: #605b56;
   --text-strong: #2a2826;
@@ -161,8 +161,9 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
   --yellow: #f6c90e;
   --green: #19c76a;
   --violet: #7c5cff;
-  --lavande: #e8defb;
-  --lavande-2: #f1ebfd;
+  /* Teintes claires des couleurs ACCO (aucun violet). */
+  --lavande: #dfe7ff;
+  --lavande-2: #edf1ff;
 
   --radius: 22px;
   --radius-sm: 14px;
