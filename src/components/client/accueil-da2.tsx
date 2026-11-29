@@ -94,11 +94,37 @@ export function LigneSite({ href, nom, etat, tone }: { href: string; nom: string
 }
 
 /** Titre de rubrique de la nouvelle DA, avec un lien à droite si besoin. */
-export function TitreDa2({ children, lien, href, id }: { children: React.ReactNode; lien?: string; href?: string; id?: string }) {
+export function TitreDa2({ children, lien, href, id, grand }: { children: React.ReactNode; lien?: string; href?: string; id?: string; grand?: boolean }) {
   return (
-    <div id={id} className="mb-2 mt-3 flex items-baseline justify-between gap-3 scroll-mt-24">
-      <h2 className="text-[22px] font-extrabold text-title">{children}</h2>
+    <div id={id} className={cn("mb-2 mt-3 flex items-baseline justify-between gap-3 scroll-mt-24", grand && "mb-4 mt-6")}>
+      <h2 className={cn("font-extrabold text-title", grand ? "text-[34px] leading-none tracking-[-0.03em]" : "text-[22px]")}>{children}</h2>
       {lien && href && <Link href={href} className="flex shrink-0 items-center gap-1.5 text-[12.5px] font-semibold text-title">{lien} <ArrowRight size={14} strokeWidth={2.4} /></Link>}
     </div>
   );
+}
+
+const COINS = ["bg-yellow", "bg-blue", "bg-pink", "bg-green"] as const;
+
+/** Carte « Quoi de neuf » (maquette) : icône dans un rond beige, trait vertical, titre, texte, site, date en haut à droite, quart de cercle coloré en bas à droite. */
+export function CarteActu({ href, icon: Icon, titre, texte, site, date, index, nonLue, alerte }: { href?: string; icon: LucideIcon; titre: string; texte?: string | null; site?: string | null; date: string; index: number; nonLue?: boolean; alerte?: boolean }) {
+  const coin = COINS[index % COINS.length];
+  const corps = (
+    <>
+      <span aria-hidden className={cn("absolute -bottom-9 -right-9 size-[92px] rounded-full", coin)} />
+      <div className="relative flex gap-2.5">
+        <span className={cn("mt-0.5 flex size-[38px] shrink-0 items-center justify-center rounded-full bg-[#ece6df]", alerte ? "text-pink" : "text-title")}><Icon size={18} strokeWidth={1.9} /></span>
+        <span className="w-px shrink-0 self-stretch bg-border" aria-hidden />
+        <div className="min-w-0 flex-1 pr-2">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-[16px] font-extrabold leading-[1.2] text-title">{titre}</p>
+            <span className="mt-0.5 flex shrink-0 items-center gap-1.5 text-[11.5px] text-text">{nonLue && <span className="size-1.5 rounded-full bg-blue" aria-hidden />}{date}</span>
+          </div>
+          {texte && <p className="mt-1.5 text-[13px] leading-snug text-text-strong">{texte}</p>}
+          {site && <p className="mt-1.5 text-[12px] text-muted">{site}</p>}
+        </div>
+      </div>
+    </>
+  );
+  const cls = "relative block overflow-hidden rounded-[22px] bg-surface p-4 shadow-[0_2px_14px_rgba(17,17,17,0.05)]";
+  return href ? <Link href={href} className={cls}>{corps}</Link> : <div className={cls}>{corps}</div>;
 }

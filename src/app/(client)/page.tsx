@@ -6,12 +6,12 @@ import { Page } from "@/components/page";
 import { MoreList } from "@/components/ui/more-list";
 import { Card } from "@/components/ui/card";
 import { Empty } from "@/components/ui/empty";
-import { Badge, Dot } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { timeAgo, fmtPrice, fmtDateShort, addDays, weekIndex } from "@/lib/format";
+import { fmtPrice, fmtDateShort, addDays, weekIndex } from "@/lib/format";
 import { EnablePush } from "@/components/push/enable-push";
 import { HeroStudio, CarteImage } from "@/components/client/vitrines";
-import { HeroAccueil, CarteParrainage, Raccourci, LigneSite, TitreDa2 } from "@/components/client/accueil-da2";
+import { HeroAccueil, CarteParrainage, Raccourci, LigneSite, TitreDa2, CarteActu } from "@/components/client/accueil-da2";
 import { pendingReviewPrompt } from "@/lib/review-prompt";
 import { activePromo } from "@/lib/offers";
 import { PROJECT_STEPS } from "@/lib/labels";
@@ -25,6 +25,9 @@ const KIND_ICON: Record<NotificationKind, LucideIcon> = {
   DEMANDE_CONTACT: InboxIcon, NOUVEL_AVIS: StarIcon, MODIFICATION_TERMINEE: CircleCheckIcon, RECAP_MENSUEL: TrendingUpIcon, MESSAGE_EQUIPE: MessageSquareIcon,
   SITE_EN_LIGNE: PartyPopperIcon, COMMANDE_VALIDEE: PuzzleIcon, RECOMPENSE_PARRAINAGE: GiftIcon, ALERTE_SITE: TriangleAlertIcon, DOCUMENT_DISPONIBLE: FileTextIcon, DOCUMENT_DEMANDE: UploadIcon, MAQUETTE_DISPONIBLE: GlobeIcon, DIFFICULTE: LifeBuoyIcon,
 };
+
+/** Date courte façon maquette : « 22 nov. » */
+const dateCourte = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short" }).format(d);
 
 export default async function AccueilPage() {
   const { user, client } = await requireClientContext();
@@ -125,24 +128,12 @@ export default async function AccueilPage() {
         </>
       )}
 
-      <TitreDa2 id="quoi-de-neuf">Quoi de neuf</TitreDa2>
+      <TitreDa2 id="quoi-de-neuf" grand>Quoi de neuf</TitreDa2>
       {notifications.length === 0 ? (
         <Empty icon={Inbox} title="Rien de nouveau" text="Les demandes de clients, avis, modifications terminées et récaps apparaîtront ici." />
       ) : (
-        <MoreList title="Quoi de neuf" limit={5} items={notifications.map((n) => (
-            <Card key={n.id} href={n.href ?? undefined} className="rounded-[18px] border-0 py-3 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
-              <div className="flex items-start gap-3">
-                {(() => { const KindIcon = KIND_ICON[n.kind]; return <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2"><KindIcon size={16} strokeWidth={1.9} className={n.kind === "ALERTE_SITE" ? "text-pink" : "text-title"} aria-hidden /></span>; })()}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="font-bold text-title">{n.title}</p>
-                    <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted">{unreadIds.includes(n.id) && <Dot tone="blue" />}{timeAgo(n.createdAt)}</span>
-                  </div>
-                  {n.body && <p className="mt-0.5 line-clamp-2 text-sm text-text">{n.body}</p>}
-                  {n.site && <p className="mt-1.5 text-xs text-muted">{n.site.name}</p>}
-                </div>
-              </div>
-            </Card>
+        <MoreList title="Quoi de neuf" limit={5} className="grid gap-3" items={notifications.map((n, i) => (
+            <CarteActu key={n.id} href={n.href ?? undefined} icon={KIND_ICON[n.kind]} titre={n.title} texte={n.body} site={n.site?.name} date={dateCourte(n.createdAt)} index={i} nonLue={unreadIds.includes(n.id)} alerte={n.kind === "ALERTE_SITE"} />
           ))} />
       )}
 
