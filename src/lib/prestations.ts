@@ -5,7 +5,7 @@
 import type { ArtKind } from "@/app/(client)/studio/art";
 
 export type PrestationKey = "site" | "boutique" | "seo" | "geo" | "google" | "ads" | "meta" | "blog" | "brand" | "social" | "print" | "photo" | "strategy";
-export type Prestation = { titre: string; texte: string; art: ArtKind; couleur: "blue" | "pink" | "yellow" | "green" };
+export type Prestation = { titre: string; texte: string; art: ArtKind; couleur: "blue" | "pink" | "yellow" | "green"; /** cadrage du visuel /prestations/<clé>.jpg (position CSS) */ cadrage?: string };
 
 export const PRESTATIONS: Record<PrestationKey, Prestation> = {
   site: { titre: "Site internet", texte: "Un site vitrine clair, rapide et à votre image, hébergé et maintenu par nos soins.", art: "brand", couleur: "blue" },
