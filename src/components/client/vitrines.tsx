@@ -9,7 +9,7 @@ export function HeroStudio() {
       <div aria-hidden className="absolute -right-[85px] top-20 h-[140px] w-[500px] -rotate-[28deg] rounded-full border border-white/20" />
       <div className="relative z-10 max-w-[85%]">
         <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[2.4px] text-[#a9a9b4]"><span className="size-2 rounded-full bg-yellow" /> Studio ACCO</p>
-        <h2 className="my-3 text-[34px] font-bold leading-[1.1] tracking-[-0.02em]">De l’idée à la création.</h2>
+        <h2 className="my-3 text-[34px] font-bold leading-[1.1] tracking-[-0.02em] text-white!">De l’idée à la création.</h2>
         <p className="max-w-[300px] text-sm leading-relaxed text-[#b5b5bf]">Des supports qui vous ressemblent, conçus dans votre univers de marque.</p>
         <Link href="/studio" className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#0a0a0b] transition-transform hover:-translate-y-px">Ouvrir le Studio →</Link>
       </div>

@@ -142,3 +142,43 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 input[data-vide]:not(:focus)::-webkit-datetime-edit {
   opacity: 0;
 }
+
+/* ─── Nouvelle DA (branche nouvelle-da) : palette claire de la maquette mobile validée ───
+   Appliquée par le wrapper .da2 de l'espace client : tous les composants qui lisent les tokens
+   (bg, surface, title, text, blue, pink, yellow, green) passent automatiquement en crème. */
+.da2 {
+  --bg: #f3efea;
+  --surface: #ffffff;
+  --surface-2: #ece7e1;
+  --border: #e6e0d9;
+  --title: #111111;
+  --text: #605b56;
+  --text-strong: #2a2826;
+  --muted: #9b958e;
+
+  --blue: #2e6bff;
+  --pink: #ea3b3b;
+  --yellow: #f6c90e;
+  --green: #19c76a;
+  --violet: #7c5cff;
+  --lavande: #e8defb;
+  --lavande-2: #f1ebfd;
+
+  --radius: 22px;
+  --radius-sm: 14px;
+  --nav-h: 80px;
+
+  color-scheme: light;
+  background: var(--bg);
+  color: var(--text-strong);
+  font-family: var(--font-poppins), var(--font-inter), system-ui, sans-serif;
+}
+.da2 .brand-logo { filter: invert(1); }
+.da2 h1, .da2 h2, .da2 h3 { letter-spacing: -0.03em; }
+/* Portrait du bandeau d'accueil : fondu sur les bords pour poser la photo sur la pastille rouge. */
+.da2-portrait {
+  -webkit-mask-image: radial-gradient(ellipse 72% 88% at 56% 62%, #000 58%, transparent 82%);
+  mask-image: radial-gradient(ellipse 72% 88% at 56% 62%, #000 58%, transparent 82%);
+}
+/* Trait quatre couleurs sous le logo et sous l'onglet actif. */
+.da2-rainbow { background: linear-gradient(90deg, #2e6bff 0 25%, #ea3b3b 25% 50%, #f6c90e 50% 75%, #19c76a 75% 100%); }
