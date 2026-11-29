@@ -65,15 +65,15 @@ export default async function AccueilPage() {
       <EnablePush da2 />
 
       {prompt && reviewUrl?.value && (
-        <Card className="mb-4 rounded-[22px] border-0 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
+        <Card className="mb-4 border border-border">
           <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#fdf0c2] text-[#8a6a00]"><Star size={18} /></span>
+            <span className="flex size-10 shrink-0 items-center justify-center bg-[#fdf0c2] text-[#8a6a00]"><Star size={18} /></span>
             <div className="min-w-0 flex-1">
               <p className="font-bold text-title">Content·e de votre site ?</p>
               <p className="mt-1 text-sm text-text">Un avis sur notre fiche Google nous aide énormément. Ça prend une minute, merci !</p>
               <div className="mt-3 flex gap-2">
-                <form action={answerReviewPrompt.bind(null, prompt.id, "click")}><SubmitButton size="sm" pendingLabel="…" className="rounded-full"><Star size={14} /> Laisser un avis</SubmitButton></form>
-                <form action={answerReviewPrompt.bind(null, prompt.id, "later")}><SubmitButton size="sm" variant="ghost" pendingLabel="…" className="rounded-full">Plus tard</SubmitButton></form>
+                <form action={answerReviewPrompt.bind(null, prompt.id, "click")}><SubmitButton size="sm" pendingLabel="…" className=""><Star size={14} /> Laisser un avis</SubmitButton></form>
+                <form action={answerReviewPrompt.bind(null, prompt.id, "later")}><SubmitButton size="sm" variant="ghost" pendingLabel="…" className="">Plus tard</SubmitButton></form>
               </div>
             </div>
           </div>
@@ -83,8 +83,8 @@ export default async function AccueilPage() {
       <CarteParrainage />
 
       {promo && !showReferral && (
-        <Card href={`/offres#${promo.o.slug}`} className="mb-5 flex items-center gap-3 rounded-[22px] border-0 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#fdf0c2] text-[#8a6a00]"><Tag size={18} /></span>
+        <Card href={`/offres#${promo.o.slug}`} className="mb-5 flex items-center gap-3 border border-border">
+          <span className="flex size-10 shrink-0 items-center justify-center bg-[#fdf0c2] text-[#8a6a00]"><Tag size={18} /></span>
           <div className="min-w-0">
             <p className="font-bold text-title">{promo.o.name} : {promo.p!.promo.label.toLowerCase()}</p>
             <p className="text-sm text-text"><span className="line-through">{fmtPrice(promo.o.priceCents)}</span> {fmtPrice(promo.p!.price)}{promo.o.billing === "MENSUEL" ? " / mois" : ""} jusqu’au {fmtDateShort(promo.p!.promo.endsAt)}</p>
@@ -96,8 +96,8 @@ export default async function AccueilPage() {
         <>
           <TitreDa2>À faire et à venir</TitreDa2>
           <div className="grid gap-2">
-            {aFaire.map((a) => <Card key={a.href + a.texte} href={a.href} className="rounded-[18px] border-0 py-3 text-sm font-semibold text-title shadow-[0_2px_14px_rgba(17,17,17,0.05)]">{a.texte}</Card>)}
-            {rdvs.map((r) => <Card key={r.id} className="rounded-[18px] border-0 py-3 shadow-[0_2px_14px_rgba(17,17,17,0.05)]"><p className="text-sm font-semibold text-title">Rendez-vous {fmtDateShort(r.debut)} à {new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(r.debut)}{r.titre ? ` · ${r.titre}` : ""}</p><p className="text-xs text-text">{r.lieu ?? ""}{r.meetUrl ? <> · <a href={r.meetUrl} target="_blank" rel="noreferrer" className="underline">Google Meet</a></> : null}</p></Card>)}
+            {aFaire.map((a) => <Card key={a.href + a.texte} href={a.href} className=" border-0 py-3 text-sm font-semibold text-title border border-border">{a.texte}</Card>)}
+            {rdvs.map((r) => <Card key={r.id} className=" border-0 py-3 border border-border"><p className="text-sm font-semibold text-title">Rendez-vous {fmtDateShort(r.debut)} à {new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(r.debut)}{r.titre ? ` · ${r.titre}` : ""}</p><p className="text-xs text-text">{r.lieu ?? ""}{r.meetUrl ? <> · <a href={r.meetUrl} target="_blank" rel="noreferrer" className="underline">Google Meet</a></> : null}</p></Card>)}
           </div>
         </>
       )}
@@ -121,7 +121,7 @@ export default async function AccueilPage() {
       {contrats.length > 0 && (
         <>
           <TitreDa2>Vos contrats</TitreDa2>
-          <div className="grid gap-2">{contrats.map((c) => <Card key={c.id} href="/compte/documents" className="flex items-center justify-between rounded-[18px] border-0 py-3 shadow-[0_2px_14px_rgba(17,17,17,0.05)]"><div><p className="text-sm font-semibold text-title">{c.titre}</p><p className="text-xs text-text">{c.reference}{c.signeAt ? ` · signé le ${fmtDateShort(c.signeAt)}` : ""}</p></div><Badge tone="green">Signé</Badge></Card>)}</div>
+          <div className="grid gap-2">{contrats.map((c) => <Card key={c.id} href="/compte/documents" className="flex items-center justify-between border-0 py-3 border border-border"><div><p className="text-sm font-semibold text-title">{c.titre}</p><p className="text-xs text-text">{c.reference}{c.signeAt ? ` · signé le ${fmtDateShort(c.signeAt)}` : ""}</p></div><Badge tone="green">Signé</Badge></Card>)}</div>
         </>
       )}
 
@@ -130,9 +130,9 @@ export default async function AccueilPage() {
         <Empty icon={Inbox} title="Rien de nouveau" text="Les demandes de clients, avis, modifications terminées et récaps apparaîtront ici." />
       ) : (
         <MoreList title="Quoi de neuf" limit={5} items={notifications.map((n) => (
-            <Card key={n.id} href={n.href ?? undefined} className="rounded-[18px] border-0 py-3 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
+            <Card key={n.id} href={n.href ?? undefined} className=" border-0 py-3 border border-border">
               <div className="flex items-start gap-3">
-                {(() => { const KindIcon = KIND_ICON[n.kind]; return <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2"><KindIcon size={16} strokeWidth={1.9} className={n.kind === "ALERTE_SITE" ? "text-pink" : "text-title"} aria-hidden /></span>; })()}
+                {(() => { const KindIcon = KIND_ICON[n.kind]; return <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center bg-surface-2"><KindIcon size={16} strokeWidth={1.9} className={n.kind === "ALERTE_SITE" ? "text-pink" : "text-title"} aria-hidden /></span>; })()}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-3">
                     <p className="font-bold text-title">{n.title}</p>

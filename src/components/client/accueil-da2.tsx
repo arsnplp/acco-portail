@@ -11,8 +11,8 @@ export function HeroAccueil({ prenom, salutation = "Bonjour" }: { prenom?: strin
       <div className="relative min-h-[300px] max-w-[60%] pb-2">
         <p className="flex items-center gap-3 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[3px] text-title"><span className="h-px w-8 bg-title" aria-hidden /> Votre espace Acco</p>
         <h1 className="mt-5 text-[50px] font-extrabold leading-[0.98] text-title">{salutation}<br />{prenom ? `${prenom} !` : "!"}</h1>
-        <p className="mt-6 whitespace-nowrap text-[21px] leading-[1.25] text-text-strong">Vous êtes bon.<br /><span className="font-bold text-title">Faites-le savoir.</span></p>
-        <Link href="/compte" className="relative mt-5 inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[var(--lavande)] px-4 py-2.5 text-[15px] font-semibold text-title"><UserRound size={18} strokeWidth={2} /> Mon espace client</Link>
+        <p className="mt-6 whitespace-nowrap font-title text-[21px] font-semibold leading-[1.35] text-text-strong">Vous êtes bon.<br /><span className="bg-yellow px-1.5 font-bold text-title [box-decoration-break:clone]">Faites-le savoir.</span></p>
+        <Link href="/compte" className="relative mt-5 inline-flex items-center gap-2 whitespace-nowrap bg-[var(--lavande)] px-4 py-2.5 text-[15px] font-semibold text-title"><UserRound size={18} strokeWidth={2} /> Mon espace client</Link>
       </div>
     </section>
   );
@@ -21,7 +21,7 @@ export function HeroAccueil({ prenom, salutation = "Bonjour" }: { prenom?: strin
 /** Carte noire « Soyez alerté » : cloche, titre, texte, bouton jaune. Les états (activé, bloqué, non pris en charge) changent le texte et le bouton. */
 export function CarteNotifications({ titre, texte, bouton, onClick, disabled, note }: { titre: string; texte: string; bouton?: string; onClick?: () => void; disabled?: boolean; note?: React.ReactNode }) {
   return (
-    <section className="relative mb-4 overflow-hidden rounded-[26px] bg-[#111111] p-5 text-white">
+    <section className="relative mb-4 overflow-hidden bg-[#111111] p-5 text-white">
       <span aria-hidden className="absolute -right-9 -top-12 size-[88px] rounded-full bg-yellow" />
       <div className="relative z-10 flex gap-4">
         <span className="relative mt-1 flex w-[62px] shrink-0 items-start justify-center">
@@ -37,7 +37,7 @@ export function CarteNotifications({ titre, texte, bouton, onClick, disabled, no
           <h2 className="pr-4 text-[20px] font-extrabold leading-[1.15] text-white!">{titre}</h2>
           <p className="mt-1.5 text-[13px] leading-snug text-white/70">{texte}</p>
           {bouton && (
-            <button type="button" onClick={onClick} disabled={disabled} className="mt-4 inline-flex h-12 items-center gap-2 rounded-full bg-yellow px-5 text-[15px] font-bold text-[#111111] transition-transform active:scale-[0.98] disabled:opacity-60">
+            <button type="button" onClick={onClick} disabled={disabled} className="mt-4 inline-flex h-12 items-center gap-2 bg-yellow px-5 text-[15px] font-bold text-[#111111] transition-transform active:scale-[0.98] disabled:opacity-60">
               {bouton} <ArrowRight size={18} strokeWidth={2.4} />
             </button>
           )}
@@ -51,7 +51,7 @@ export function CarteNotifications({ titre, texte, bouton, onClick, disabled, no
 /** Carte lavande « Un commerçant autour de vous cherche un site ? » : cadeau, deux traits rouges, bouton blanc Je recommande. */
 export function CarteParrainage() {
   return (
-    <Link href="/compte/recommandations" className="relative mb-5 block overflow-hidden rounded-[26px] bg-[var(--lavande)] p-5 text-title">
+    <Link href="/compte/recommandations" className="relative mb-5 block overflow-hidden bg-[var(--lavande)] p-5 text-title">
       <span aria-hidden className="absolute -bottom-20 -right-10 size-[200px] rounded-full bg-[var(--lavande-2)]" />
       <span aria-hidden className="absolute right-6 top-5 flex gap-2 -rotate-[20deg]"><span className="h-6 w-1 rounded-full bg-pink" /><span className="mt-2 h-6 w-1 rounded-full bg-pink" /></span>
       <div className="relative flex gap-4">
@@ -60,7 +60,7 @@ export function CarteParrainage() {
         <div className="min-w-0 flex-1 pr-6">
           <h2 className="text-[21px] font-extrabold leading-[1.15]">Un commerçant autour de vous cherche un site ?</h2>
           <p className="mt-1.5 text-[13px] leading-snug text-text">Recommandez ACCO et recevez une récompense à la signature !</p>
-          <span className="mt-4 inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-full bg-white px-5 text-[15px] font-bold text-title shadow-[0_2px_10px_rgba(17,17,17,0.08)]">Je recommande <ArrowRight size={18} strokeWidth={2.4} /></span>
+          <span className="mt-4 inline-flex h-12 items-center gap-2 whitespace-nowrap bg-white px-5 text-[15px] font-bold text-title shadow-[0_2px_10px_rgba(17,17,17,0.08)]">Je recommande <ArrowRight size={18} strokeWidth={2.4} /></span>
         </div>
       </div>
     </Link>
@@ -70,12 +70,12 @@ export function CarteParrainage() {
 /** Raccourci du quotidien : carte blanche, quart de cercle coloré en haut à droite, icône, titre, sous-titre, flèche. */
 export function Raccourci({ href, icon: Icon, titre, texte, couleur }: { href: string; icon: LucideIcon; titre: string; texte: string; couleur: "bg-blue" | "bg-pink" | "bg-green" | "bg-yellow" }) {
   return (
-    <Link href={href} className="relative flex min-h-[176px] flex-col overflow-hidden rounded-[22px] bg-surface p-3.5 text-title shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
+    <Link href={href} className="relative flex min-h-[176px] flex-col overflow-hidden bg-surface p-3.5 text-title border border-border">
       <span aria-hidden className={cn("absolute -right-7 -top-7 size-[66px] rounded-full", couleur)} />
       <Icon size={30} strokeWidth={1.6} className="relative" />
-      <p className="relative mt-5 text-[16px] font-extrabold leading-tight">{titre}</p>
+      <p className="relative mt-5 font-title text-[16px] font-extrabold leading-tight">{titre}</p>
       <p className="relative mt-1 text-[11px] leading-snug text-text">{texte}</p>
-      <span className="absolute bottom-3 right-3 flex size-7 items-center justify-center rounded-full bg-surface-2 text-title"><ArrowRight size={14} strokeWidth={2.4} /></span>
+      <span className="absolute bottom-3 right-3 flex size-7 items-center justify-center bg-surface-2 text-title"><ArrowRight size={14} strokeWidth={2.4} /></span>
     </Link>
   );
 }
@@ -83,11 +83,11 @@ export function Raccourci({ href, icon: Icon, titre, texte, couleur }: { href: s
 /** Ligne « Vos sites » : ordinateur, nom du site, état en pastille, chevron. */
 export function LigneSite({ href, nom, etat, tone }: { href: string; nom: string; etat: string; tone: "green" | "yellow" }) {
   return (
-    <Link href={href} className="flex items-center gap-3 rounded-[22px] bg-surface px-4 py-4 text-title shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
+    <Link href={href} className="flex items-center gap-3 bg-surface px-4 py-4 text-title border border-border">
       <Laptop size={26} strokeWidth={1.6} className="shrink-0" />
-      <span className="min-w-0 flex-1 truncate text-[18px] font-extrabold">{nom}</span>
+      <span className="min-w-0 flex-1 truncate font-title text-[18px] font-extrabold">{nom}</span>
       <span className="h-8 w-px bg-border" aria-hidden />
-      <span className={cn("flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-[14px] font-bold", tone === "green" ? "bg-[#d9f5e3] text-[#0c7a3f]" : "bg-[#fdf0c2] text-[#8a6a00]")}><span className={cn("size-2 rounded-full", tone === "green" ? "bg-green" : "bg-yellow")} /> {etat}</span>
+      <span className={cn("flex shrink-0 items-center gap-2 px-3.5 py-2 text-[14px] font-bold", tone === "green" ? "bg-[#d9f5e3] text-[#0c7a3f]" : "bg-[#fdf0c2] text-[#8a6a00]")}><span className={cn("size-2 rounded-full", tone === "green" ? "bg-green" : "bg-yellow")} /> {etat}</span>
       <ChevronRight size={22} strokeWidth={2.2} className="shrink-0" />
     </Link>
   );

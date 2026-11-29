@@ -143,35 +143,38 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
   opacity: 0;
 }
 
-/* ─── Nouvelle DA (branche nouvelle-da) : palette claire de la maquette mobile validée ───
+/* ─── Nouvelle DA (branche nouvelle-da) : charte graphique ACCO V.02 + maquette mobile validée ───
    Appliquée par le wrapper .da2 de l'espace client : tous les composants qui lisent les tokens
    (bg, surface, title, text, blue, pink, yellow, green) passent automatiquement en crème. */
 .da2 {
-  --bg: #f3efea;
+  /* Charte graphique ACCO V.02 : noir, blanc, bleu, rouge, jaune, vert. */
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #ece7e1;
-  --border: #e6e0d9;
-  --title: #111111;
-  --text: #605b56;
-  --text-strong: #2a2826;
-  --muted: #9b958e;
+  --surface-2: #f3f3f3;
+  --border: #000000;
+  --title: #000000;
+  --text: #555555;
+  --text-strong: #111111;
+  --muted: #8a8a8a;
 
-  --blue: #2e6bff;
-  --pink: #ea3b3b;
-  --yellow: #f6c90e;
-  --green: #19c76a;
-  --violet: #7c5cff;
-  --lavande: #e8defb;
-  --lavande-2: #f1ebfd;
+  --blue: #6b8cff;
+  --pink: #ef4444;
+  --yellow: #eab308;
+  --green: #22c55e;
+  --violet: #6b8cff;
+  --lavande: #e4ebff;
+  --lavande-2: #eef2ff;
 
-  --radius: 22px;
-  --radius-sm: 14px;
+  /* Charte : angles droits partout. */
+  --radius: 0px;
+  --radius-sm: 0px;
   --nav-h: 80px;
 
   color-scheme: light;
   background: var(--bg);
   color: var(--text-strong);
-  font-family: var(--font-poppins), var(--font-inter), system-ui, sans-serif;
+  /* Charte : Inter pour les textes courants, Poppins pour les titres (règle h1-h3 globale). */
+  font-family: var(--font-inter), system-ui, sans-serif;
 }
 .da2 .brand-logo { filter: invert(1); }
 .da2 h1, .da2 h2, .da2 h3 { letter-spacing: -0.03em; }
