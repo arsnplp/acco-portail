@@ -166,7 +166,7 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
 
   --radius: 22px;
   --radius-sm: 14px;
-  --nav-h: 80px;
+  --nav-h: 68px;
 
   color-scheme: light;
   background: var(--bg);

@@ -60,7 +60,7 @@ export default async function AccueilPage() {
   const hour = new Date().getHours();
 
   return (
-    <Page className="pt-2">
+    <Page className="pt-0">
       <HeroAccueil prenom={user.firstName} salutation={hour < 18 ? "Bonjour" : "Bonsoir"} />
       <EnablePush da2 />
 
@@ -102,7 +102,7 @@ export default async function AccueilPage() {
         </>
       )}
 
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-3 gap-2">
         <Raccourci href="/conseils" icon={BookOpen} titre="Conseils" texte={nbConseils ? `${nbConseils} action${nbConseils > 1 ? "s" : ""} et bonnes pratiques.` : "Nos astuces et bonnes pratiques."} couleur="bg-blue" />
         <Raccourci href="/accompagnement" icon={UsersRound} titre="Mon conseiller" texte="Échangez avec votre référent ACCO." couleur="bg-pink" />
         <Raccourci href="/difficultes" icon={MessageCircleQuestionMark} titre="Un souci ?" texte={difficultesOuvertes ? `${difficultesOuvertes} en cours. Une question, un besoin d’aide ?` : "Une question, un besoin d’aide ?"} couleur="bg-green" />
