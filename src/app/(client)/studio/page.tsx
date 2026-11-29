@@ -7,11 +7,11 @@ import { Art, type ArtKind } from "./art";
 
 export const metadata = { title: "Studio" };
 
-const ENTREES: { kind: ArtKind; titre: string; texte: string; href: string; image?: string }[] = [
+const ENTREES: { kind: ArtKind; titre: string; texte: string; href: string; image?: string; etiquetteDansImage?: boolean }[] = [
   { kind: "brand", titre: "Mon univers de marque", texte: "Votre identité visuelle, votre logo et votre ton.", href: "/studio/marque", image: "/studio/marque.jpg" },
   { kind: "create", titre: "Créer", texte: "Flyers, affiches et publications à votre image.", href: "/studio/creer", image: "/studio/creer.jpg" },
-  { kind: "library", titre: "Ma bibliothèque", texte: "Photos, ressources et créations enregistrées.", href: "/studio/bibliotheque" },
-  { kind: "strategy", titre: "Ma stratégie", texte: "Votre clientèle, votre positionnement et vos idées marketing.", href: "/studio/strategie" },
+  { kind: "library", titre: "Ma bibliothèque", texte: "Photos, ressources et créations enregistrées.", href: "/studio/bibliotheque", image: "/studio/bibliotheque.jpg", etiquetteDansImage: true },
+  { kind: "strategy", titre: "Ma stratégie", texte: "Votre clientèle, votre positionnement et vos idées marketing.", href: "/studio/strategie", image: "/studio/strategie.jpg", etiquetteDansImage: true },
 ];
 
 /** Studio ACCO : la marque, la création, la bibliothèque et la stratégie du client (maquette V3). */
@@ -29,7 +29,7 @@ export default async function StudioPage() {
             {e.image ? (
               <div className="relative overflow-hidden rounded-[16px]">
                 <img src={e.image} alt="" className="aspect-[2.45/1] w-full object-cover" loading={i === 0 ? "eager" : "lazy"} />
-                <span className="absolute left-3 top-2.5 text-[11px] font-semibold uppercase tracking-[3px] text-white drop-shadow">Studio / 0{i + 1}</span>
+                {!e.etiquetteDansImage && <span className="absolute left-3 top-2.5 text-[11px] font-semibold uppercase tracking-[3px] text-white drop-shadow">Studio / 0{i + 1}</span>}
               </div>
             ) : (
               <Art kind={e.kind} label={`Studio / 0${i + 1}`} />
