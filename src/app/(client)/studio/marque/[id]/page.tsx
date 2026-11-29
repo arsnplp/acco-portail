@@ -20,7 +20,7 @@ export default async function DaStudioPage({ params, searchParams }: { params: P
   return (
     <Page className="pt-2">
       <div className="relative -mx-4 overflow-hidden px-4 pb-1">
-        <span aria-hidden className="absolute -right-16 top-[150px] size-[150px] rounded-full bg-yellow" />
+        <span aria-hidden className="absolute -right-20 top-[168px] size-[150px] rounded-full bg-yellow" />
         <span aria-hidden className="absolute right-[42px] top-[112px] h-6 w-[4px] -rotate-[28deg] rounded-full bg-yellow" />
         <span aria-hidden className="absolute right-[20px] top-[126px] h-6 w-[4px] -rotate-[62deg] rounded-full bg-yellow" />
         <h1 className="relative text-[28px] font-extrabold leading-tight tracking-[-0.03em] text-title">Mon univers de marque.</h1>

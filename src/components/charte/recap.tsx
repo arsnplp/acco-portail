@@ -25,7 +25,7 @@ export function VoletsCharte({ base, volet }: { base: string; volet: VoletCharte
   return (
     <div className="mb-4 border-b border-border">
       <ul className="flex gap-1">
-        {items.map(([k, l]) => <li key={k} className="min-w-0"><Link href={k === "identite" ? base : `${base}?v=${k}`} className={cn("-mb-px block whitespace-nowrap border-b-[3px] px-2 py-2.5 text-[13.5px]", volet === k ? "border-blue font-bold text-title" : "border-transparent font-medium text-text")}>{l}</Link></li>)}
+        {items.map(([k, l]) => <li key={k} className="min-w-0"><Link href={k === "identite" ? base : `${base}?v=${k}`} className={cn("-mb-px block whitespace-nowrap border-b-[3px] px-1 py-2.5 text-[12px] tracking-[-0.01em]", volet === k ? "border-blue font-bold text-title" : "border-transparent font-medium text-text")}>{l}</Link></li>)}
       </ul>
     </div>
   );
@@ -70,7 +70,7 @@ export function RecapCharte({ c, pieces, volet = "identite" }: { c: Charte; piec
       {(logoPrincipal || logos.length > 0) && (
         <section className="rounded-[22px] bg-surface p-3.5 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
           <div className="flex items-center gap-4">
-            <div className="relative flex h-[150px] w-[38%] shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-[#dfe7ff]">
+            <div className="relative flex h-[150px] w-[34%] shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-[#dfe7ff]">
               <span aria-hidden className="absolute left-[18%] top-[14%] h-5 w-[3px] -rotate-[30deg] rounded-full bg-yellow" />
               <span aria-hidden className="absolute left-[10%] top-[26%] h-5 w-[3px] -rotate-[60deg] rounded-full bg-yellow" />
               <span aria-hidden className="absolute right-[12%] top-[22%] size-[62%] rotate-6 rounded-[14px] bg-[#f3efea]" />
@@ -82,7 +82,7 @@ export function RecapCharte({ c, pieces, volet = "identite" }: { c: Charte; piec
               <h2 className="text-[20px] font-extrabold tracking-[-0.02em] text-title">Mon logo</h2>
               <p className="mt-1 text-[13px] leading-snug text-text">Votre logo officiel, prêt à être utilisé sur vos supports de communication.</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {logos.map((p) => <a key={p.id} href={p.url ?? "#"} target="_blank" rel="noreferrer" className="inline-flex h-10 max-w-full items-center gap-1.5 rounded-full bg-[#111111] px-3.5 text-[12.5px] font-bold text-white"><DownloadIcon size={14} strokeWidth={2.2} className="shrink-0" /> {logos.length > 1 ? p.fileName : "Télécharger mon logo"}</a>)}
+                {logos.map((p) => <a key={p.id} href={p.url ?? "#"} target="_blank" rel="noreferrer" className="inline-flex h-10 max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-[#111111] px-3 text-[12px] font-bold text-white"><DownloadIcon size={14} strokeWidth={2.2} className="shrink-0" /> {logos.length > 1 ? p.fileName : "Télécharger mon logo"}</a>)}
               </div>
               {logos.length === 1 && <p className="mt-2 text-[12px] text-text">{logos[0].fileName.split(".").pop()?.toUpperCase()} · {Math.round(logos[0].sizeBytes / 1024)} Ko</p>}
             </div>
