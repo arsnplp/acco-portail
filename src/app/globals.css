@@ -175,10 +175,5 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
 }
 .da2 .brand-logo { filter: invert(1); }
 .da2 h1, .da2 h2, .da2 h3 { letter-spacing: -0.03em; }
-/* Portrait du bandeau d'accueil : fondu sur les bords pour poser la photo sur la pastille rouge. */
-.da2-portrait {
-  -webkit-mask-image: radial-gradient(ellipse 72% 88% at 56% 62%, #000 58%, transparent 82%);
-  mask-image: radial-gradient(ellipse 72% 88% at 56% 62%, #000 58%, transparent 82%);
-}
 /* Trait quatre couleurs sous le logo et sous l'onglet actif. */
 .da2-rainbow { background: linear-gradient(90deg, #2e6bff 0 25%, #ea3b3b 25% 50%, #f6c90e 50% 75%, #19c76a 75% 100%); }

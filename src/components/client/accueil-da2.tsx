@@ -3,20 +3,16 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight, Gift, Laptop, UserRound, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-/** Portrait du bandeau : photo de démonstration en attendant les portraits ACCO (humains, authentiques). */
-const PORTRAIT = "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=560&q=80";
-
-/** Bandeau d'accueil (maquette validée) : surtitre, « Bonjour Prénom ! », accroche, pastille Mon espace client et portrait sur pastille rouge. */
+/** Bandeau d'accueil (maquette validée) : surtitre, « Bonjour Prénom ! », accroche, pastille Mon espace client et portrait détouré sur pastille rouge. */
 export function HeroAccueil({ prenom, salutation = "Bonjour" }: { prenom?: string | null; salutation?: string }) {
   return (
-    <section className="relative -mx-4 mb-5 overflow-hidden px-4 pt-3">
-      <div aria-hidden className="absolute -right-10 top-[88px] size-[236px] rounded-full bg-pink" />
-      <img src={PORTRAIT} alt="" aria-hidden className="da2-portrait absolute -right-3 top-1 h-[316px] w-[196px] object-cover object-[50%_18%]" />
-      <div className="relative min-h-[300px] max-w-[62%]">
-        <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[3px] text-title"><span className="h-px w-8 bg-title" aria-hidden /> Votre espace Acco</p>
-        <h1 className="mt-4 text-[46px] font-extrabold leading-[0.98] text-title">{salutation}<br />{prenom ? `${prenom} !` : "!"}</h1>
-        <p className="mt-5 whitespace-nowrap text-[21px] leading-[1.25] text-text-strong">Vous êtes bon.<br /><span className="font-bold text-title">Faites-le savoir.</span></p>
-        <Link href="/compte" className="relative mt-5 inline-flex whitespace-nowrap items-center gap-2 rounded-full bg-[var(--lavande)] px-4 py-2.5 text-[15px] font-semibold text-title"><UserRound size={18} strokeWidth={2} /> Mon espace client</Link>
+    <section className="relative -mx-4 mb-5 overflow-hidden px-4 pt-4">
+      <img src="/bannieres/portrait-accueil.png" alt="" aria-hidden width={1122} height={1402} className="pointer-events-none absolute -right-4 bottom-1 w-[240px] select-none" />
+      <div className="relative min-h-[300px] max-w-[60%] pb-2">
+        <p className="flex items-center gap-3 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[3px] text-title"><span className="h-px w-8 bg-title" aria-hidden /> Votre espace Acco</p>
+        <h1 className="mt-5 text-[50px] font-extrabold leading-[0.98] text-title">{salutation}<br />{prenom ? `${prenom} !` : "!"}</h1>
+        <p className="mt-6 whitespace-nowrap text-[21px] leading-[1.25] text-text-strong">Vous êtes bon.<br /><span className="font-bold text-title">Faites-le savoir.</span></p>
+        <Link href="/compte" className="relative mt-5 inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[var(--lavande)] px-4 py-2.5 text-[15px] font-semibold text-title"><UserRound size={18} strokeWidth={2} /> Mon espace client</Link>
       </div>
     </section>
   );
