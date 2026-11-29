@@ -180,3 +180,9 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
 .da2 h1, .da2 h2, .da2 h3 { letter-spacing: -0.03em; }
 /* Trait quatre couleurs sous le logo et sous l'onglet actif. */
 .da2-rainbow { background: linear-gradient(90deg, #2e6bff 0 25%, #ea3b3b 25% 50%, #f6c90e 50% 75%, #19c76a 75% 100%); }
+
+/* Accueil : la carte noire des notifications sort vers la gauche, les tuiles de chiffres arrivent. */
+@keyframes da2-sortie { to { transform: translateX(-110%); opacity: 0; } }
+@keyframes da2-entree { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+.da2-sortie { animation: da2-sortie .45s cubic-bezier(.4,0,.6,1) forwards; }
+.da2-entree { animation: da2-entree .45s cubic-bezier(.2,.8,.2,1) both; }

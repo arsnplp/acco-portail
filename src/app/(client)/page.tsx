@@ -11,7 +11,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { fmtPrice, fmtDateShort, addDays, weekIndex } from "@/lib/format";
 import { EnablePush } from "@/components/push/enable-push";
 import { HeroStudio, CarteImage } from "@/components/client/vitrines";
-import { HeroAccueil, CarteParrainage, Raccourci, LigneSite, TitreDa2, CarteActu } from "@/components/client/accueil-da2";
+import { HeroAccueil, CarteParrainage, Raccourci, LigneSite, TitreDa2, CarteActu, type StatsAccueil } from "@/components/client/accueil-da2";
 import { pendingReviewPrompt } from "@/lib/review-prompt";
 import { activePromo } from "@/lib/offers";
 import { PROJECT_STEPS } from "@/lib/labels";
@@ -62,11 +62,14 @@ export default async function AccueilPage() {
   const showReferral = !recentReferral && (!promo || week % 2 === 1);
   // Heure de Paris (le serveur de production est en UTC) : « Bonjour » jusqu’à 18 h, « Bonsoir » ensuite.
   const hour = Number(new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "numeric", hour12: false }).format(new Date()));
+  // Chiffres du site principal (affichés à la place de la carte notifications une fois celles-ci activées) :
+  // visites et apparitions Google du dernier mois connu, avis des 30 derniers jours, chacun comparé à la période précédente.
+  const statsAccueil = await chiffresAccueil(sites[0]?.id ?? null);
 
   return (
     <Page className="pt-0">
       <HeroAccueil prenom={user.firstName} salutation={hour < 18 ? "Bonjour" : "Bonsoir"} />
-      <EnablePush da2 />
+      <EnablePush da2 stats={statsAccueil} />
 
       {prompt && reviewUrl?.value && (
         <Card className="mb-4 rounded-[22px] border-0 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
@@ -146,4 +149,18 @@ export default async function AccueilPage() {
       <p className="mt-6 text-center text-xs text-muted"><Link href="/compte/recommandations" className="underline-offset-2 hover:underline">Recommander Acco</Link> · <Link href="/offres" className="underline-offset-2 hover:underline">Voir les offres</Link></p>
     </Page>
   );
+}
+
+const evol = (cur: number, prev: number | null | undefined) => (prev == null || prev === 0 ? null : Math.round(((cur - prev) / prev) * 100));
+
+async function chiffresAccueil(siteId: string | null): Promise<StatsAccueil | null> {
+  if (!siteId) return null;
+  const [stats, avis30, avis60] = await Promise.all([
+    prisma.searchStatsMonthly.findMany({ where: { siteId }, orderBy: [{ year: "desc" }, { month: "desc" }], take: 2 }),
+    prisma.review.count({ where: { siteId, publishedAt: { gte: addDays(-30) } } }),
+    prisma.review.count({ where: { siteId, publishedAt: { gte: addDays(-60), lt: addDays(-30) } } }),
+  ]);
+  const [cur, prev] = stats;
+  if (!cur) return null;
+  return { visites: cur.clicks, impressions: cur.impressions, avis: avis30, dVisites: evol(cur.clicks, prev?.clicks), dImpressions: evol(cur.impressions, prev?.impressions), dAvis: avis30 - avis60 === 0 && avis60 === 0 ? null : avis30 - avis60, hrefResultats: `/sites/${siteId}/resultats`, hrefAvis: `/sites/${siteId}/avis` };
 }

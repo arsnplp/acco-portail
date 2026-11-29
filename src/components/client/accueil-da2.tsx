@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Gift, Laptop, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowRight, Star, TrendingUp, ChevronRight, Gift, Laptop, UserRound, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /** Bandeau d'accueil (maquette validée) : surtitre, « Bonjour Prénom ! », accroche, pastille Mon espace client et portrait détouré sur pastille rouge. */
@@ -139,5 +139,42 @@ export function BandeauServices() {
         <p className="mt-3 text-[12px] leading-snug text-white/80">Vos résultats au premier coup d’œil. Les détails si vous les voulez.</p>
       </div>
     </section>
+  );
+}
+
+/** Chiffres de l'accueil (nouvelle DA), affichés quand les notifications sont déjà activées, à la place de la carte noire. */
+export type StatsAccueil = { visites: number; impressions: number; avis: number; dVisites: number | null; dImpressions: number | null; dAvis: number | null; hrefResultats: string; hrefAvis: string };
+
+const nb = (n: number) => n.toLocaleString("fr-FR");
+const pct = (d: number | null) => (d === null ? null : `${d >= 0 ? "+" : "−"}${Math.abs(d)} %`);
+
+function GoogleG() {
+  return (
+    <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden>
+      <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.8-2.1 5.1-4.4 6.7v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.2Z" />
+      <path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.5 2.1-5.8 0-10.7-3.9-12.4-9.2H4.3v5.7C7.9 40.9 15.4 46 24 46Z" />
+      <path fill="#FBBC05" d="M11.6 28c-.5-1.3-.7-2.7-.7-4s.3-2.8.7-4v-5.7H4.3A22 22 0 0 0 2 24c0 3.6.9 6.9 2.3 9.7L11.6 28Z" />
+      <path fill="#EA4335" d="M24 10.8c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3C35 4.3 30 2 24 2 15.4 2 7.9 7.1 4.3 14.3l7.3 5.7c1.7-5.3 6.6-9.2 12.4-9.2Z" />
+    </svg>
+  );
+}
+
+export function TuilesStats({ stats, anime }: { stats: StatsAccueil; anime?: boolean }) {
+  const tuiles: { href: string; icone: React.ReactNode; valeur: string; label: string; delta: string | null }[] = [
+    { href: stats.hrefResultats, icone: <TrendingUp size={32} strokeWidth={2.6} className="text-blue" />, valeur: nb(stats.visites), label: "Visites site", delta: pct(stats.dVisites) },
+    { href: stats.hrefResultats, icone: <GoogleG />, valeur: nb(stats.impressions), label: "Impressions", delta: pct(stats.dImpressions) },
+    { href: stats.hrefAvis, icone: <Star size={32} strokeWidth={0} fill="#f6c90e" />, valeur: nb(stats.avis), label: "Nouveaux avis", delta: stats.dAvis === null ? null : `${stats.dAvis >= 0 ? "+" : "−"}${Math.abs(stats.dAvis)}` },
+  ];
+  return (
+    <div className={cn("mb-2.5 grid grid-cols-3 gap-2.5", anime && "da2-entree")}>
+      {tuiles.map((t, i) => (
+        <Link key={i} href={t.href} className="flex flex-col items-center rounded-[22px] bg-surface px-2 pb-3 pt-3.5 text-center shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
+          <span className="flex h-9 items-center justify-center">{t.icone}</span>
+          <span className="mt-2 text-[24px] font-extrabold leading-none tracking-[-0.03em] text-title">{t.valeur}</span>
+          <span className="mt-1 text-[12px] leading-tight text-text">{t.label}</span>
+          {t.delta && <span className="mt-2 rounded-full bg-[#d3f4e0] px-2.5 py-0.5 text-[12px] font-bold text-[#0c7a3f]">{t.delta}</span>}
+        </Link>
+      ))}
+    </div>
   );
 }
