@@ -56,7 +56,7 @@ export function RecapCharte({ c, pieces, volet = "identite" }: { c: Charte; piec
         )}
         {c.conseils.length > 0 && (
           <Bloc icon={LightbulbIcon} t="Mes conseils ACCO">
-            <ol className="grid gap-2">{c.conseils.map((p, i) => <li key={i} className="flex gap-3 rounded-[16px] bg-surface-2 p-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#dfe7ff] text-[12px] font-bold text-title">{String(i + 1).padStart(2, "0")}</span><div><p className="text-[15px] font-bold text-title">{p.titre}</p>{p.texte && <p className="mt-0.5 text-[14px] text-text">{p.texte}</p>}</div></li>)}</ol>
+            <ol className="grid gap-2">{c.conseils.map((p, i) => <li key={i} className="flex gap-3 rounded-[16px] bg-surface-2 p-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#d3f4e0] text-[12px] font-bold text-title">{String(i + 1).padStart(2, "0")}</span><div><p className="text-[15px] font-bold text-title">{p.titre}</p>{p.texte && <p className="mt-0.5 text-[14px] text-text">{p.texte}</p>}</div></li>)}</ol>
           </Bloc>
         )}
         {c.note && <Bloc icon={InfoIcon} t="Bon à savoir"><p className="whitespace-pre-line text-[14px] text-title">{c.note}</p></Bloc>}
@@ -70,7 +70,7 @@ export function RecapCharte({ c, pieces, volet = "identite" }: { c: Charte; piec
       {(logoPrincipal || logos.length > 0) && (
         <section className="rounded-[22px] bg-surface p-3.5 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
           <div className="flex items-center gap-4">
-            <div className="relative flex h-[150px] w-[34%] shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-[#dfe7ff]">
+            <div className="relative flex h-[150px] w-[34%] shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-[#d3f4e0]">
               <span aria-hidden className="absolute left-[18%] top-[14%] h-5 w-[3px] -rotate-[30deg] rounded-full bg-yellow" />
               <span aria-hidden className="absolute left-[10%] top-[26%] h-5 w-[3px] -rotate-[60deg] rounded-full bg-yellow" />
               <span aria-hidden className="absolute right-[12%] top-[22%] size-[62%] rotate-6 rounded-[14px] bg-[#f3efea]" />

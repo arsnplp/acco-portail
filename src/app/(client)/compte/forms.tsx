@@ -17,7 +17,7 @@ export function CompanyForm({ client, editable }: { client: { name: string; addr
   return (
     <details className="relative overflow-hidden rounded-[22px] bg-surface shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
       <summary className="relative flex cursor-pointer list-none items-start justify-between gap-3 overflow-hidden p-4 [&::-webkit-details-marker]:hidden">
-        <span aria-hidden className="pointer-events-none absolute -bottom-10 -right-10 size-[96px] rounded-full bg-[#dfe7ff]" /><span className="relative min-w-0"><span className="block text-[20px] font-extrabold text-title">{client.name}</span><span className="mt-0.5 block text-[14px] text-text">{client.address ?? "Adresse non renseignée"} · {client.phone ?? "téléphone non renseigné"}</span><span className="mt-2 flex items-center gap-2 text-[13px] text-text"><Pencil size={15} strokeWidth={1.8} /> Toucher pour modifier</span></span><ChevronRight size={20} strokeWidth={2.2} className="relative mt-1 shrink-0 text-title" /></summary>
+        <span aria-hidden className="pointer-events-none absolute -bottom-10 -right-10 size-[96px] rounded-full bg-[#d3f4e0]" /><span className="relative min-w-0"><span className="block text-[20px] font-extrabold text-title">{client.name}</span><span className="mt-0.5 block text-[14px] text-text">{client.address ?? "Adresse non renseignée"} · {client.phone ?? "téléphone non renseigné"}</span><span className="mt-2 flex items-center gap-2 text-[13px] text-text"><Pencil size={15} strokeWidth={1.8} /> Toucher pour modifier</span></span><ChevronRight size={20} strokeWidth={2.2} className="relative mt-1 shrink-0 text-title" /></summary>
       <form action={action} className="relative space-y-3 border-t border-border p-4">
         <Field label="Nom de l’entreprise"><Input name="name" defaultValue={client.name} required /></Field>
         <Field label="Adresse"><Input name="address" defaultValue={client.address ?? ""} /></Field>
@@ -36,7 +36,7 @@ export function ProfileForm({ user }: { user: { firstName: string | null; lastNa
   const [state, action] = useActionState<ActionState, FormData>(updateProfile, {});
   return (
     <form action={action} className="relative space-y-3 overflow-hidden rounded-[22px] bg-surface p-4 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
-      <span aria-hidden className="pointer-events-none absolute -bottom-10 -right-10 size-[96px] rounded-full bg-[#dfe7ff]" />
+      <span aria-hidden className="pointer-events-none absolute -bottom-10 -right-10 size-[96px] rounded-full bg-[#d3f4e0]" />
       <div className="relative grid grid-cols-2 gap-3">
         <Field label="Prénom"><Input name="firstName" defaultValue={user.firstName ?? ""} required /></Field>
         <Field label="Nom"><Input name="lastName" defaultValue={user.lastName ?? ""} /></Field>

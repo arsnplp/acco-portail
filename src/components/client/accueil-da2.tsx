@@ -48,7 +48,7 @@ export function CarteNotifications({ titre, texte, bouton, onClick, disabled, no
   );
 }
 
-/** Carte lavande « Un commerçant autour de vous cherche un site ? » : cadeau, deux traits rouges, bouton blanc Je recommande. */
+/** Carte vert clair « Un commerçant autour de vous cherche un site ? » : cadeau, deux traits rouges, bouton blanc Je recommande. */
 export function CarteParrainage() {
   return (
     <Link href="/compte/recommandations" className="relative mb-2.5 block overflow-hidden rounded-[22px] bg-[var(--lavande)] p-3 text-title">

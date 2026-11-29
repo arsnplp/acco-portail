@@ -164,8 +164,8 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
   --violet: #2e6bff;
   --claude: #f6c90e;
   /* Teintes claires des couleurs ACCO. */
-  --lavande: #dfe7ff;
-  --lavande-2: #edf1ff;
+  --lavande: #d3f4e0; /* vert clair ACCO (aucun bleu lavande dans la DA) */
+  --lavande-2: #e6f9ee;
 
   --radius: 22px;
   --radius-sm: 14px;

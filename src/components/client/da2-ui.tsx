@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 
 /** Teintes de la nouvelle DA (couleurs ACCO uniquement : bleu, rouge, jaune, vert). */
 export const TEINTES = {
-  bleu: "bg-[#dfe7ff]",
+  bleu: "bg-[#d3f4e0]",
   jaune: "bg-[#fdefb4]",
   vert: "bg-[#d3f4e0]",
   rouge: "bg-[#fde0dd]",
