@@ -21,8 +21,6 @@ export default async function DaStudioPage({ params, searchParams }: { params: P
     <Page className="pt-2">
       <div className="relative -mx-4 overflow-hidden px-4 pb-1">
         <span aria-hidden className="absolute -right-20 top-[168px] size-[150px] rounded-full bg-yellow" />
-        <span aria-hidden className="absolute right-[42px] top-[112px] h-6 w-[4px] -rotate-[28deg] rounded-full bg-yellow" />
-        <span aria-hidden className="absolute right-[20px] top-[126px] h-6 w-[4px] -rotate-[62deg] rounded-full bg-yellow" />
         <h1 className="relative text-[28px] font-extrabold leading-tight tracking-[-0.03em] text-title">Mon univers de marque.</h1>
         <p className="relative mt-2 max-w-[80%] text-[15px] leading-snug text-text">Votre identité, votre façon de communiquer et les conseils de votre équipe ACCO.</p>
         <div className="relative mb-3 mt-3"><BackLink fallback="/studio" label="Studio" /></div>
