@@ -1,15 +1,14 @@
 /* Service worker Acco : notifications push + ouverture de l'app. */
 const CACHE = "acco-v2";
 const PRECACHE = ["/offline.html", "/icons/icon-192.png", "/brand/acco-wordmark-600.png"];
-// En développement (localhost), ce service worker se désinstalle lui-même et vide ses caches (sans recharger la page) :
-// sinon il servait d'anciens fichiers JS/CSS « cache d'abord » et masquait les modifications en cours.
+// En développement (localhost), ce service worker ne met rien en cache (sinon il servait d'anciens fichiers JS/CSS
+// « cache d'abord » et masquait les modifications en cours) mais reste installé pour que les notifications push fonctionnent.
 const DEV = self.location.hostname === "localhost" || self.location.hostname === "127.0.0.1";
 
 self.addEventListener("install", (e) => { if (!DEV) e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => e.waitUntil(
   caches.keys().then((keys) => Promise.all(keys.filter((k) => DEV || k !== CACHE).map((k) => caches.delete(k))))
-    .then(() => self.clients.claim())
-    .then(() => (DEV ? self.registration.unregister() : undefined)),
+    .then(() => self.clients.claim()),
 ));
 
 // Navigation : réseau d'abord, page hors-ligne en secours. Statique : cache d'abord.

@@ -7,6 +7,9 @@ import { CarteNotifications, TuilesStats, type StatsAccueil } from "@/components
 
 type State = "unsupported" | "denied" | "off" | "on" | "loading";
 
+/** Une promesse qui échoue au bout de `ms` : le bouton ne reste jamais bloqué sur « Un instant… ». */
+const avecDelai = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error("delai")), ms))]);
+
 function b64ToUint8(b64: string) {
   const pad = "=".repeat((4 - (b64.length % 4)) % 4);
   const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
@@ -38,18 +41,20 @@ export function EnablePush({ compact = false, texte = "Soyez prévenu dès qu’
     return () => { cancelled = true; };
   }, []);
 
+  const [echec, setEchec] = useState(false);
   async function enable() {
-    setState("loading");
+    setState("loading"); setEchec(false);
     try {
       const perm = await Notification.requestPermission();
       if (perm !== "granted") return setState(perm === "denied" ? "denied" : "off");
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToUint8(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!) });
-      const res = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
-      if (res.ok && da2 && stats) { setSortie(true); setArrivee(true); await new Promise((r) => setTimeout(r, 450)); }
-      setState(res.ok ? "on" : "off");
+      const reg = await avecDelai(navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready), 10_000);
+      const sub = await avecDelai(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToUint8(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!) }), 15_000);
+      const res = await avecDelai(fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub.toJSON()) }), 15_000);
+      if (!res.ok) throw new Error("api");
+      if (da2 && stats) { setSortie(true); setArrivee(true); await new Promise((r) => setTimeout(r, 450)); }
+      setState("on");
     } catch {
-      setState("off");
+      setEchec(true); setState("off");
     }
   }
 
@@ -71,7 +76,7 @@ export function EnablePush({ compact = false, texte = "Soyez prévenu dès qu’
     if (state === "on") return <CarteNotifications titre={titre} texte="Les notifications sont activées sur cet appareil : vous ne manquerez aucune demande." note={<button type="button" onClick={disable} className="underline underline-offset-2">Désactiver sur cet appareil</button>} />;
     if (state === "denied") return <CarteNotifications titre={titre} texte="Les notifications sont bloquées dans les réglages de votre navigateur. Autorisez-les pour ne manquer aucune demande." />;
     if (state === "unsupported") return <CarteNotifications titre={titre} texte="Activez les notifications pour ne manquer aucune demande." note="Sur iPhone, ajoutez d’abord l’app à votre écran d’accueil (Partager → « Sur l’écran d’accueil »), puis revenez ici." />;
-    return <div className={sortie ? "da2-sortie" : undefined}><CarteNotifications titre={titre} texte="Activez les notifications pour ne manquer aucune demande." bouton={state === "loading" ? "Un instant…" : "Activer les notifications"} onClick={enable} disabled={state === "loading"} /></div>;
+    return <div className={sortie ? "da2-sortie" : undefined}><CarteNotifications titre={titre} texte="Activez les notifications pour ne manquer aucune demande." bouton={state === "loading" ? "Un instant…" : "Activer les notifications"} onClick={enable} disabled={state === "loading"} note={echec ? "L’activation n’a pas abouti. Réessayez, ou vérifiez que les notifications sont autorisées pour ce site." : undefined} /></div>;
   }
   if (state === "unsupported") {
     return compact ? null : (
