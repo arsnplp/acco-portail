@@ -23,11 +23,7 @@ export default async function DifficultesPage({ searchParams }: { searchParams: 
   return (
     <Page className="pt-2">
       <div className="relative -mx-4 mb-4 overflow-hidden px-4 pt-6">
-        <h1 className="relative whitespace-nowrap text-[29px] font-extrabold leading-[1.15] tracking-[-0.03em] text-title">Signaler <span className="relative inline-block rounded-full bg-yellow px-2.5">une difficulté
-          <span aria-hidden className="absolute -right-4 -top-5 h-6 w-[4px] -rotate-[20deg] rounded-full bg-green" />
-          <span aria-hidden className="absolute -right-8 -top-3 h-6 w-[4px] -rotate-[50deg] rounded-full bg-green" />
-          <span aria-hidden className="absolute -right-11 top-2 h-[4px] w-6 -rotate-[8deg] rounded-full bg-green" />
-        </span></h1>
+        <h1 className="relative whitespace-nowrap text-[29px] font-extrabold leading-[1.15] tracking-[-0.03em] text-title">Signaler <span className="rounded-full bg-yellow px-2.5">une difficulté</span></h1>
         <p className="relative mt-3 text-[15px] leading-snug text-text">Un problème, une question urgente ? Dites-le nous ici : c’est suivi jusqu’à la résolution.</p>
         <div className="relative mt-4"><BackLink fallback="/accompagnement" label="Accompagnement" /></div>
       </div>
