@@ -23,9 +23,8 @@ const Ligne = ({ href, icon, titre, texte, badge }: { href: string; icon: React.
 /** Accompagnement : le conseiller, l'abonnement, les demandes, le travail réalisé et toutes les prestations (remplace l'onglet Messages, maquette V3 ; plus de chat : les échanges sont les e-mails). */
 export default async function AccompagnementPage() {
   const { client } = await requireClientContext();
-  const [c, agence, souscrits, subs, contrats, sites, modifs, difficultes, rdv] = await Promise.all([
+  const [c, souscrits, subs, contrats, sites, modifs, difficultes, rdv] = await Promise.all([
     prisma.client.findUnique({ where: { id: client.id }, select: { commercial: { select: { firstName: true, lastName: true, avatarUrl: true, email: true } }, developpeur: { select: { firstName: true, lastName: true, avatarUrl: true, email: true } } } }),
-    prisma.setting.findUnique({ where: { key: "agence_email" } }),
     servicesSouscrits(client.id),
     prisma.subscription.findMany({ where: { clientId: client.id, status: "ACTIF" }, select: { id: true, label: true, offer: { select: { name: true } } } }),
     prisma.contrat.findMany({ where: { clientId: client.id, statut: "SIGNE" }, orderBy: { signeAt: "desc" }, take: 3, select: { id: true, titre: true, signeAt: true } }),
@@ -36,7 +35,8 @@ export default async function AccompagnementPage() {
   ]);
   const conseiller = c?.commercial ?? c?.developpeur ?? null;
   const nom = conseiller ? `${conseiller.firstName ?? ""} ${conseiller.lastName ?? ""}`.trim() : "";
-  const email = conseiller?.email || agence?.value?.trim() || "contact@acco-lab.fr";
+  /** « Nous écrire » : toujours vers Bilel. */
+  const email = "bilel@acco-lab.fr";
   const inclus = (Object.keys(SERVICES) as ServiceKey[]).filter((k) => souscrits[k]).map((k) => SERVICES[k].label);
   const abonnements = subs.map((s) => s.offer?.name ?? s.label).filter(Boolean);
   const hrefModif = sites.length === 1 ? `/sites/${sites[0].id}/modifications/nouvelle` : "/services";
