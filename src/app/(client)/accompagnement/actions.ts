@@ -30,7 +30,7 @@ export async function demanderPrestation(key: PrestationKey) {
   const p = PRESTATIONS[key];
   if (!p) return;
   await creerDemandeClient({ clientId: client.id, userId: user.id, kind: `prestation_${key}`, titre: `Devis : ${p.titre}`, detail: `${user.firstName ?? user.email} souhaite un devis pour « ${p.titre} » : fonctionnement et tarif.` });
-  revalidatePath("/accompagnement/services"); revalidatePath("/admin/demandes");
+  revalidatePath("/accompagnement/services"); revalidatePath("/accompagnement"); revalidatePath("/admin/demandes");
 }
 
 /** Accompagnement → Mes échanges → Actualiser : récupère les derniers e-mails échangés (Gmail) pour ce client. */

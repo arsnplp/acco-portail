@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import { ArrowUpRightIcon, CalendarPlusIcon, FileTextIcon, HistoryIcon, LifeBuoyIcon, LightbulbIcon, MailIcon, PencilLineIcon, UploadIcon } from "lucide-react";
+import { ArrowRightIcon, ArrowUpRightIcon, CalendarPlusIcon, CheckIcon, FileTextIcon, HistoryIcon, LifeBuoyIcon, LightbulbIcon, MailIcon, PencilLineIcon, UploadIcon } from "lucide-react";
 import { requireClientContext } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Page } from "@/components/page";
@@ -10,6 +10,8 @@ import { servicesSouscrits, SERVICES, type ServiceKey } from "@/lib/services-cli
 import { PRESTATIONS, PRESTATIONS_EN_AVANT, POINT } from "@/lib/prestations";
 import { BannierePhoto } from "@/components/client/banniere-photo";
 import { CarteDa2, LigneDa2 } from "@/components/client/da2-ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { demanderPrestation } from "./actions";
 
 export const metadata = { title: "Accompagnement" };
 
@@ -23,7 +25,7 @@ const Ligne = ({ href, icon, titre, texte, badge }: { href: string; icon: React.
 /** Accompagnement : le conseiller, l'abonnement, les demandes, le travail réalisé et toutes les prestations (remplace l'onglet Messages, maquette V3 ; plus de chat : les échanges sont les e-mails). */
 export default async function AccompagnementPage() {
   const { client } = await requireClientContext();
-  const [c, souscrits, subs, contrats, sites, modifs, difficultes, rdv] = await Promise.all([
+  const [c, souscrits, subs, contrats, sites, modifs, difficultes, rdv, demandees] = await Promise.all([
     prisma.client.findUnique({ where: { id: client.id }, select: { commercial: { select: { firstName: true, lastName: true, avatarUrl: true, email: true } }, developpeur: { select: { firstName: true, lastName: true, avatarUrl: true, email: true } } } }),
     servicesSouscrits(client.id),
     prisma.subscription.findMany({ where: { clientId: client.id, status: "ACTIF" }, select: { id: true, label: true, offer: { select: { name: true } } } }),
@@ -32,7 +34,9 @@ export default async function AccompagnementPage() {
     prisma.changeRequest.count({ where: { site: { clientId: client.id }, status: { not: "TERMINEE" } } }),
     prisma.difficulte.count({ where: { clientId: client.id, statut: { not: "RESOLUE" } } }),
     prisma.rendezVous.findFirst({ where: { clientId: client.id, resultat: "PREVU", debut: { gte: new Date() } }, orderBy: { debut: "asc" }, select: { debut: true, titre: true, meetUrl: true } }),
+    prisma.demandeClient.findMany({ where: { clientId: client.id, kind: { startsWith: "prestation_" } }, select: { kind: true } }),
   ]);
+  const devisDemandes = new Set(demandees.map((d) => d.kind.replace("prestation_", "")));
   const conseiller = c?.commercial ?? c?.developpeur ?? null;
   const nom = conseiller ? `${conseiller.firstName ?? ""} ${conseiller.lastName ?? ""}`.trim() : "";
   /** « Nous écrire » : toujours vers Bilel. */
@@ -107,7 +111,9 @@ export default async function AccompagnementPage() {
                 <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[2.4px] text-text"><span className={`size-2 rounded-full ${POINT[p.couleur]}`} /> Aller plus loin</p>
                 <h3 className="mt-1.5 text-[21px] font-extrabold leading-[1.15] tracking-[-0.02em] text-title">{p.titre}.</h3>
                 <p className="mt-1 text-[13.5px] leading-snug text-text">{p.texte}</p>
-                <Link href={`/accompagnement/services#${k}`} className="mt-3 inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#111111] px-4 text-[13px] font-bold text-white">Découvrir la prestation <ArrowUpRightIcon size={15} strokeWidth={2.4} /></Link>
+                {devisDemandes.has(k)
+                  ? <p className="mt-3 flex items-center gap-1.5 text-[13px] font-bold text-green"><CheckIcon size={15} strokeWidth={2.5} /> Devis demandé, réponse par e-mail</p>
+                  : <form action={demanderPrestation.bind(null, k)} className="mt-3"><SubmitButton pendingLabel="Envoi…" className="h-10 rounded-full! bg-[#111111] px-4 text-[13px] font-bold text-white">Demander un devis <ArrowRightIcon size={15} strokeWidth={2.4} /></SubmitButton></form>}
               </div>
             </div>
           </CarteDa2>
