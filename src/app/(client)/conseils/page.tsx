@@ -7,16 +7,14 @@ import { Page } from "@/components/page";
 import { SectionTitle } from "@/components/ui/card";
 import { Empty } from "@/components/ui/empty";
 import { cn } from "@/lib/cn";
-import { iaAutorisee } from "@/lib/ia";
 import { conseilsPourClient, PRIO_CONSEIL } from "@/lib/conseils";
-import { ConseilsIaButton } from "./bouton";
 
 export const metadata = { title: "Conseils" };
 
 /** Conseils au global (pas par site) : ce que le client peut faire lui-même pour développer son activité. */
 export default async function ConseilsPage() {
   const { client } = await requireClientContext();
-  const [conseils, ia, sites] = await Promise.all([conseilsPourClient(client.id), iaAutorisee("conseils"), prisma.site.count({ where: { clientId: client.id } })]);
+  const [conseils, sites] = await Promise.all([conseilsPourClient(client.id), prisma.site.count({ where: { clientId: client.id } })]);
   return (
     <Page title="Conseils" subtitle="Des actions simples, à votre portée, pour faire venir plus de clients.">
       <div className="-mt-4 mb-4"><BackLink fallback="/accompagnement" label="Accompagnement" /></div>
@@ -26,7 +24,6 @@ export default async function ConseilsPage() {
         <>
           <SectionTitle icon={SparklesIcon}>Vos prochaines actions</SectionTitle>
           <p className="-mt-2 mb-3 text-sm text-text">Réseaux sociaux, fiche Google, avis, bouche-à-oreille : ce que vous pouvez mener vous-même. Ce que nous faisons pour vous n’apparaît pas ici.</p>
-          {ia.ok && <div className="mb-3"><ConseilsIaButton /></div>}
           <div className="grid gap-3">
             {conseils.map((c) => {
               const p = PRIO_CONSEIL[c.priorite];
