@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/ui/back-link";
 import { LifeBuoyIcon } from "lucide-react";
 import { requireClientContext } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -21,6 +22,7 @@ export default async function DifficultesPage({ searchParams }: { searchParams: 
   const ouvertes = liste.filter((d) => d.statut !== "RESOLUE"), closes = liste.filter((d) => d.statut === "RESOLUE");
   return (
     <Page title="Signaler une difficulté" subtitle="Un problème, une question urgente ? Dites-le nous ici : c’est suivi jusqu’à la résolution.">
+      <div className="-mt-4 mb-4"><BackLink fallback="/accompagnement" label="Accompagnement" /></div>
       <DifficulteForm sites={sites} siteId={site} />
       {ouvertes.length > 0 && (
         <>

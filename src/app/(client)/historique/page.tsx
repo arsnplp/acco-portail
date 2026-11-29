@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/ui/back-link";
 import Link from "next/link";
 import { HistoryIcon, GlobeIcon, WrenchIcon, NewspaperIcon, FileSignatureIcon, FileTextIcon, CalendarCheckIcon, PuzzleIcon, LifeBuoyIcon, PhoneIcon, type LucideIcon } from "lucide-react";
 import { requireClientContext } from "@/lib/auth";
@@ -22,6 +23,7 @@ export default async function HistoriquePage() {
   }
   return (
     <Page title="Historique" subtitle={`Tout ce que nous avons fait pour ${client.name}, du plus récent au plus ancien.`}>
+      <div className="-mt-4 mb-4"><BackLink fallback="/accompagnement" label="Accompagnement" /></div>
       {evenements.length === 0 ? <Empty icon={HistoryIcon} title="Rien pour l’instant" text="Chaque étape, modification, article, document ou rendez-vous apparaîtra ici." /> : groupes.map((g) => (
         <section key={g.mois} className="mb-6">
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-text">{g.mois} <span className="font-normal normal-case tracking-normal">· {g.items.length} action{g.items.length > 1 ? "s" : ""}</span></h2>

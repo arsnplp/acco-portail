@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/ui/back-link";
 import { ExternalLinkIcon, LightbulbIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { requireClientContext } from "@/lib/auth";
@@ -18,6 +19,7 @@ export default async function ConseilsPage() {
   const [conseils, ia, sites] = await Promise.all([conseilsPourClient(client.id), iaAutorisee("conseils"), prisma.site.count({ where: { clientId: client.id } })]);
   return (
     <Page title="Conseils" subtitle="Des actions simples, à votre portée, pour faire venir plus de clients.">
+      <div className="-mt-4 mb-4"><BackLink fallback="/accompagnement" label="Accompagnement" /></div>
       {conseils.length === 0 ? (
         <Empty icon={LightbulbIcon} title={sites ? "Rien à signaler" : "Vos conseils arrivent"} text={sites ? "Votre présence en ligne est bien en place. On vous dit dès qu’il y a quelque chose à faire." : "Dès que votre premier site ou votre fiche Google sera en place, vos conseils personnalisés apparaîtront ici."} />
       ) : (

@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/ui/back-link";
 import { MoreList } from "@/components/ui/more-list";
 import { Tag } from "lucide-react";
 import { requireClientContext } from "@/lib/auth";
@@ -33,6 +34,7 @@ export default async function OffresPage() {
 
   return (
     <Page title="Services" subtitle="Ce que nous pouvons faire de plus pour votre activité. Un clic, et votre interlocuteur vous rappelle : rien n’est facturé sans votre accord.">
+      <div className="-mt-4 mb-4"><BackLink fallback="/accompagnement/services" label="Nos services" /></div>
       {cards.length === 0 && <Empty icon={Tag} title="Aucune offre pour le moment" />}
       {promoCards.length > 0 && (
         <>
