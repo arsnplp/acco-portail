@@ -9,14 +9,14 @@ export function HeaderDa2({ avatarUrl, nonLues = 0 }: { avatarUrl?: string | nul
   return (
     <header className="sticky top-0 z-30 bg-bg/92 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       <div className="mx-auto grid h-[68px] max-w-lg grid-cols-[1fr_auto_1fr] items-center px-4">
-        <Link href="/compte" aria-label="Mon compte" className="flex size-11 items-center justify-center bg-surface-2 text-title">
-          {avatarUrl ? <span className="size-7 overflow-hidden"><img src={avatarUrl} alt="" className="size-full object-cover" /></span> : <UserRound size={22} strokeWidth={1.8} />}
+        <Link href="/compte" aria-label="Mon compte" className="flex size-11 items-center justify-center rounded-[14px] bg-surface-2 text-title">
+          {avatarUrl ? <span className="size-7 overflow-hidden rounded-full"><img src={avatarUrl} alt="" className="size-full object-cover" /></span> : <UserRound size={22} strokeWidth={1.8} />}
         </Link>
         <Link href="/" aria-label="Accueil" className="flex flex-col items-center gap-1">
           <Image src="/brand/acco-wordmark-600.png" alt="Acco" width={600} height={134} priority className="brand-logo h-[22px] w-auto select-none" draggable={false} />
           <span className="da2-rainbow h-[3px] w-[72px] rounded-full" aria-hidden />
         </Link>
-        <Link href="/#quoi-de-neuf" aria-label="Quoi de neuf" className="relative ml-auto flex size-11 items-center justify-center bg-surface-2 text-title">
+        <Link href="/#quoi-de-neuf" aria-label="Quoi de neuf" className="relative ml-auto flex size-11 items-center justify-center rounded-[14px] bg-surface-2 text-title">
           <Bell size={21} strokeWidth={1.8} />
           {nonLues > 0 && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-pink ring-2 ring-surface-2" aria-hidden />}
         </Link>

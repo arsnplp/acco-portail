@@ -18,14 +18,14 @@ const NAV: Item[] = [
 export function BottomNavDa2() {
   const pathname = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 backdrop-blur" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} aria-label="Navigation principale">
+    <nav className="fixed inset-x-0 bottom-0 z-40 bg-surface/95 shadow-[0_-8px_30px_rgba(17,17,17,0.06)] backdrop-blur" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} aria-label="Navigation principale">
       <ul className="mx-auto grid max-w-lg gap-1 px-2 pt-2 pb-2" style={{ height: "var(--nav-h)", gridTemplateColumns: "1fr 1.1fr 1fr 1.35fr" }}>
         {NAV.map(({ href, label, icon: Icon, aussi }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href) || (aussi ?? []).some((a) => pathname.startsWith(a));
           return (
             <li key={href}>
               <Link href={href} aria-current={active ? "page" : undefined}
-                className={cn("relative flex h-full flex-col items-center justify-center gap-1 overflow-hidden text-[10px] font-semibold leading-none tracking-tight transition-colors", active ? "bg-title text-bg" : "text-title")}>
+                className={cn("relative flex h-full flex-col items-center justify-center gap-1 overflow-hidden rounded-[18px] text-[10px] font-semibold leading-none tracking-tight transition-colors", active ? "bg-title text-bg" : "text-title")}>
                 <Icon size={22} strokeWidth={active ? 2 : 1.7} />
                 <span className="max-w-full px-0.5 whitespace-nowrap">{label}</span>
                 {active && <span className="da2-rainbow absolute inset-x-0 bottom-0 h-[3px]" aria-hidden />}
