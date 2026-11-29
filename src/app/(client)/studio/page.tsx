@@ -41,12 +41,12 @@ export default async function StudioPage() {
         ))}
       </div>
       <section className="mt-8">
-        <div className="mb-3 flex items-end justify-between gap-3"><h2 className="text-[22px] font-extrabold text-title">Envie d’aller plus loin ?</h2><Link href="/offres" className="text-sm text-text underline-offset-4 hover:underline">Tous nos services ↗</Link></div>
+        <div className="mb-3 flex items-end justify-between gap-3"><h2 className="text-[22px] font-extrabold text-title">Envie d’aller plus loin ?</h2><Link href="/offres" className="text-[14px] text-text underline underline-offset-4">Tous nos services ↗</Link></div>
         <div className="grid gap-3">
           {offres.map((o, i) => (
-            <Link key={o.id} href={`/offres#${o.slug}`} className="flex items-center gap-4 rounded-[22px] bg-surface p-4 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
-              <Art kind={i === 0 ? "print" : "social"} label="ACCO / Services" className="h-28 w-[36%] shrink-0" />
-              <div className="min-w-0"><p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[2px] text-text"><span className="size-2 rounded-full bg-green" /> Aller plus loin</p><h3 className="mt-1 text-lg font-bold text-title">{o.name}.</h3><p className="text-sm text-text">{o.benefit}</p><p className="mt-2 text-sm font-semibold text-title underline underline-offset-4">Découvrir la prestation ↗</p></div>
+            <Link key={o.id} href={`/offres#${o.slug}`} className="flex items-center gap-3.5 rounded-[22px] bg-surface p-3 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
+              <img src={/fiche/i.test(o.name) ? "/studio/offre-fiche.jpg" : /avis|plaquette/i.test(o.name) ? "/studio/offre-plaquette.jpg" : i === 0 ? "/studio/offre-plaquette.jpg" : "/studio/offre-fiche.jpg"} alt="" className="aspect-square w-[38%] shrink-0 rounded-[16px] object-cover" loading="lazy" />
+              <div className="min-w-0 py-1"><p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[2.4px] text-title"><span className="size-2 rounded-full bg-green" aria-hidden /> Aller plus loin</p><h3 className="mt-1.5 text-[19px] font-extrabold leading-tight tracking-[-0.02em] text-title">{o.name}.</h3><p className="mt-1 text-[13px] leading-snug text-text">{o.benefit}</p><p className="mt-2.5 text-[14px] font-bold text-title"><span className="border-b-2 border-title pb-0.5">Découvrir la prestation ↗</span></p></div>
             </Link>
           ))}
         </div>
