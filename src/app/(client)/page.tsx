@@ -60,7 +60,8 @@ export default async function AccueilPage() {
   const promo = offers.map((o) => ({ o, p: activePromo(o) })).filter(({ o, p }) => p && !subs.some((s) => s.offerId === o.id || (o.module !== "NONE" && s.module === o.module)))[0] ?? null;
   const week = weekIndex();
   const showReferral = !recentReferral && (!promo || week % 2 === 1);
-  const hour = new Date().getHours();
+  // Heure de Paris (le serveur de production est en UTC) : « Bonjour » jusqu’à 18 h, « Bonsoir » ensuite.
+  const hour = Number(new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "numeric", hour12: false }).format(new Date()));
 
   return (
     <Page className="pt-0">
