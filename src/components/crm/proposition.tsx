@@ -18,6 +18,9 @@ type Props = {
   redigerAction: (societe: string, notes: string, precisions: string) => Promise<Resultat<Brouillon>>;
 };
 
+const AUTRE = "Autre";
+const A_CONFIRMER = "À confirmer";
+
 const champ = "mt-2 w-full rounded-card border border-border bg-bg p-3 text-sm text-title";
 const bouton = "rounded-card bg-title px-4 py-2 text-sm font-semibold text-bg disabled:opacity-50";
 
@@ -25,15 +28,32 @@ export function Proposition({ societe, notesInitiales = "", analyserAction, redi
   const id = useId();
   const [notes, setNotes] = useState(notesInitiales);
   const [questions, setQuestions] = useState<Question[] | null>(null);
-  const [reponses, setReponses] = useState<Record<number, { choix: string; autre?: string }>>({});
+  const [reponses, setReponses] = useState<Record<number, { choix: string[]; autre?: string }>>({});
   const [brouillon, setBrouillon] = useState<Brouillon | null>(null);
+  const [afficherBrouillon, setAfficherBrouillon] = useState(false);
   const [message, setMessage] = useState("");
   const [pending, transition] = useTransition();
   const resultatRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    if (brouillon && message === "Brouillon généré.") resultatRef.current?.focus();
-  }, [brouillon, message]);
+    if (afficherBrouillon) {
+      resultatRef.current?.scrollIntoView({ block: "start" });
+      resultatRef.current?.focus({ preventScroll: true });
+    }
+  }, [afficherBrouillon]);
+
+  function basculerChoix(index: number, option: string, coche: boolean) {
+    setReponses((actuelles) => {
+      const reponse = actuelles[index];
+      const precedents = reponse?.choix ?? [];
+      const choix = !coche
+        ? precedents.filter((valeur) => valeur !== option)
+        : option === A_CONFIRMER
+          ? [A_CONFIRMER]
+          : [...precedents.filter((valeur) => valeur !== A_CONFIRMER), option];
+      return { ...actuelles, [index]: { ...reponse, choix } };
+    });
+  }
 
   function analyser() {
     setMessage("");
@@ -50,14 +70,15 @@ export function Proposition({ societe, notesInitiales = "", analyserAction, redi
   }
 
   function rediger() {
-    if (Object.values(reponses).some((r) => r.choix === "Autre" && !r.autre?.trim())) {
+    if (Object.values(reponses).some((r) => r.choix.includes(AUTRE) && !r.autre?.trim())) {
       setMessage("Ajoute une réponse dans le champ Autre, ou choisis À confirmer.");
       return;
     }
     const precisions = (questions ?? []).flatMap(({ question }, index) => {
       const reponse = reponses[index];
-      const valeur = reponse?.choix === "Autre" ? reponse.autre?.trim() : reponse?.choix;
-      return valeur && valeur !== "À confirmer" ? [`${question} ${valeur}`] : [];
+      const valeurs = reponse?.choix.filter((option) => option !== A_CONFIRMER)
+        .map((option) => option === AUTRE ? reponse.autre?.trim() : option).filter(Boolean);
+      return valeurs?.length ? [`${question} ${valeurs.join(" · ")}`] : [];
     }).join("\n");
     setMessage("");
     transition(async () => {
@@ -65,6 +86,7 @@ export function Proposition({ societe, notesInitiales = "", analyserAction, redi
         const resultat = await redigerAction(societe, notes, precisions);
         if ("error" in resultat) return setMessage(resultat.error);
         setBrouillon(resultat.data);
+        setAfficherBrouillon(true);
         setMessage("Brouillon généré.");
       } catch {
         setMessage("Génération indisponible. Réessaie dans un instant.");
@@ -75,7 +97,7 @@ export function Proposition({ societe, notesInitiales = "", analyserAction, redi
   return (
     <details open={notesInitiales ? true : undefined} className="rounded-card border border-border bg-surface p-4">
       <summary className="cursor-pointer font-semibold text-title">Créer une proposition commerciale</summary>
-      <fieldset disabled={pending} className="mt-4 space-y-4">
+      {!afficherBrouillon && <fieldset disabled={pending} className="mt-4 space-y-4">
         <label className="block text-sm font-medium">
           Compte rendu du rendez-vous
           <textarea className={champ} rows={5} value={notes} maxLength={12000} onChange={(event) => {
@@ -88,29 +110,33 @@ export function Proposition({ societe, notesInitiales = "", analyserAction, redi
         {questions?.map(({ question, choix }, index) => (
           <fieldset key={question + index} className="space-y-2 border-t border-border pt-3">
             <legend className="text-sm font-semibold text-title">{question}</legend>
-            {[...new Set([...choix, "Autre", "À confirmer"])].map((option) => (
+            {[...new Set([...choix, AUTRE, A_CONFIRMER])].map((option) => (
               <label key={option} className="flex items-center gap-2 text-sm">
-                <input type="radio" name={`${id}-${index}`} checked={reponses[index]?.choix === option} onChange={() => setReponses({ ...reponses, [index]: { ...reponses[index], choix: option } })} />
+                <input type="checkbox" name={`${id}-${index}`} checked={reponses[index]?.choix.includes(option) ?? false} onChange={(event) => basculerChoix(index, option, event.target.checked)} />
                 {option}
               </label>
             ))}
-            {reponses[index]?.choix === "Autre" && (
-              <textarea aria-label={`Autre réponse — ${question}`} className={champ} placeholder="Écris ou dicte ta réponse" maxLength={1000} value={reponses[index]?.autre ?? ""} onChange={(event) => setReponses({ ...reponses, [index]: { choix: "Autre", autre: event.target.value } })} />
+            {reponses[index]?.choix.includes(AUTRE) && (
+              <textarea aria-label={`Autre réponse — ${question}`} className={champ} placeholder="Écris ou dicte ta réponse" maxLength={1000} value={reponses[index]?.autre ?? ""} onChange={(event) => setReponses({ ...reponses, [index]: { ...reponses[index], autre: event.target.value } })} />
             )}
           </fieldset>
         ))}
         {questions !== null && <button type="button" className={bouton} onClick={rediger}>Générer le brouillon</button>}
-        {brouillon && <h2 tabIndex={-1} ref={resultatRef} className="text-lg font-semibold text-title">Brouillon de la proposition</h2>}
-        {brouillon && Object.entries(titres).map(([section, titre]) => (
-          <label key={section} className="block text-sm font-medium">
-            {titre}
-            <textarea className={champ} rows={6} value={brouillon[section as keyof Brouillon]} onChange={(event) => {
-              setMessage("");
-              setBrouillon({ ...brouillon, [section]: event.target.value });
-            }} />
-          </label>
-        ))}
-      </fieldset>
+      </fieldset>}
+      {afficherBrouillon && brouillon && (
+        <section className="mt-4 space-y-4" aria-labelledby={`${id}-brouillon`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id={`${id}-brouillon`} tabIndex={-1} ref={resultatRef} className="scroll-mt-6 text-lg font-semibold text-title">Brouillon de la proposition</h2>
+            <button type="button" className={bouton} onClick={() => { setAfficherBrouillon(false); setMessage(""); }}>Modifier les réponses</button>
+          </div>
+          {Object.entries(titres).map(([section, titre]) => (
+            <label key={section} className="block text-sm font-medium">
+              {titre}
+              <textarea className={champ} rows={6} value={brouillon[section as keyof Brouillon]} onChange={(event) => setBrouillon({ ...brouillon, [section]: event.target.value })} />
+            </label>
+          ))}
+        </section>
+      )}
       <p className="mt-2 text-sm text-text" role="status">{pending ? "En cours…" : message}</p>
     </details>
   );
