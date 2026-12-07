@@ -5,8 +5,9 @@
 import { prisma } from "@/lib/prisma";
 import { featureEnabled, getSecret } from "@/lib/settings";
 
-export type FonctionIA = "recap" | "avis_reponse" | "conseils" | "enrichissement" | "leads" | "synthese_client" | "brouillon_email" | "resume_cr" | "blog" | "resume_appel";
+export type FonctionIA = "recap" | "avis_reponse" | "conseils" | "enrichissement" | "leads" | "synthese_client" | "brouillon_email" | "resume_cr" | "blog" | "resume_appel" | "proposition_commerciale";
 export const FONCTION_LABEL: Record<FonctionIA, string> = {
+  proposition_commerciale: "Propositions commerciales",
   recap: "Récap mensuel rédigé", avis_reponse: "Réponse proposée aux avis", conseils: "Conseils business du portail", enrichissement: "Générer les infos (recherche web)",
   leads: "Coffre à leads (recherche web)", synthese_client: "Synthèse de fiche client", brouillon_email: "Brouillons d’emails", resume_cr: "Résumé de compte rendu", blog: "Articles de blog (rédaction SEO, sujets proposés)",
   resume_appel: "Résumé des appels Aircall quand Aircall n’en fournit pas (à partir de la transcription, modèle léger)",

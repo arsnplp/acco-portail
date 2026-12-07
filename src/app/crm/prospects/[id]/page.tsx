@@ -21,6 +21,9 @@ import { BoutonAppel } from "@/components/crm/bouton-appel";
 import { SignalerButton, SignalementsBanner } from "@/components/crm/signalement";
 import { LiensPaiementButton } from "@/components/crm/liens-paiement";
 
+import { Proposition } from "@/components/crm/proposition";
+import { analyserCompteRendu, redigerProposition } from "./proposition-actions";
+
 export const metadata = { title: "Fiche prospect" };
 
 export default async function ProspectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
@@ -131,6 +134,7 @@ export default async function ProspectPage({ params, searchParams }: { params: P
           />
         </div>
         <div className="space-y-6">
+          <Proposition societe={p.societe} analyserAction={analyserCompteRendu} redigerAction={redigerProposition} />
           <RdvList items={p.rendezVous.map((x) => ({ id: x.id, debut: x.debut.toISOString(), lieu: x.lieu, resultat: x.resultat, report: !!x.reportDeId }))} />
           <Contacts prospectId={p.id} contacts={p.contacts.map((c) => ({ id: c.id, prenom: c.prenom, nom: c.nom, fonction: c.fonction, email: c.email, telephone: c.telephone, principal: c.principal }))} />
           <ProspectForm

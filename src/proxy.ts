@@ -7,6 +7,8 @@ export async function proxy(request: NextRequest) {
   request.headers.set("x-pathname", request.nextUrl.pathname);
   let response = NextResponse.next({ request });
 
+  if (process.env.NODE_ENV === "development" && request.nextUrl.pathname === "/demo-proposition") return response;
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
