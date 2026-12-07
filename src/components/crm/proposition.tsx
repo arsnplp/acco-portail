@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 type Question = { question: string; choix: string[] };
 const titres = {
@@ -29,6 +29,11 @@ export function Proposition({ societe, notesInitiales = "", analyserAction, redi
   const [brouillon, setBrouillon] = useState<Brouillon | null>(null);
   const [message, setMessage] = useState("");
   const [pending, transition] = useTransition();
+  const resultatRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (brouillon && message === "Brouillon généré.") resultatRef.current?.focus();
+  }, [brouillon, message]);
 
   function analyser() {
     setMessage("");
@@ -45,6 +50,10 @@ export function Proposition({ societe, notesInitiales = "", analyserAction, redi
   }
 
   function rediger() {
+    if (Object.values(reponses).some((r) => r.choix === "Autre" && !r.autre?.trim())) {
+      setMessage("Ajoute une réponse dans le champ Autre, ou choisis À confirmer.");
+      return;
+    }
     const precisions = (questions ?? []).flatMap(({ question }, index) => {
       const reponse = reponses[index];
       const valeur = reponse?.choix === "Autre" ? reponse.autre?.trim() : reponse?.choix;
@@ -56,6 +65,7 @@ export function Proposition({ societe, notesInitiales = "", analyserAction, redi
         const resultat = await redigerAction(societe, notes, precisions);
         if ("error" in resultat) return setMessage(resultat.error);
         setBrouillon(resultat.data);
+        setMessage("Brouillon généré.");
       } catch {
         setMessage("Génération indisponible. Réessaie dans un instant.");
       }
@@ -89,11 +99,15 @@ export function Proposition({ societe, notesInitiales = "", analyserAction, redi
             )}
           </fieldset>
         ))}
-        {questions !== null && <button type="button" className={bouton} onClick={rediger} disabled={Object.values(reponses).some((r) => r.choix === "Autre" && !r.autre?.trim())}>Générer le brouillon</button>}
+        {questions !== null && <button type="button" className={bouton} onClick={rediger}>Générer le brouillon</button>}
+        {brouillon && <h2 tabIndex={-1} ref={resultatRef} className="text-lg font-semibold text-title">Brouillon de la proposition</h2>}
         {brouillon && Object.entries(titres).map(([section, titre]) => (
           <label key={section} className="block text-sm font-medium">
             {titre}
-            <textarea className={champ} rows={6} value={brouillon[section as keyof Brouillon]} onChange={(event) => setBrouillon({ ...brouillon, [section]: event.target.value })} />
+            <textarea className={champ} rows={6} value={brouillon[section as keyof Brouillon]} onChange={(event) => {
+              setMessage("");
+              setBrouillon({ ...brouillon, [section]: event.target.value });
+            }} />
           </label>
         ))}
       </fieldset>
