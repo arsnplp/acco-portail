@@ -9,7 +9,8 @@ import { cn } from "@/lib/cn";
 import { PROJECT_STEPS } from "@/lib/labels";
 import { fmtDay, initialsOf, relanceInfo } from "@/lib/crm";
 import { livrerSite, moveSiteEtape } from "../sites/actions";
-import { PackageCheckIcon, TriangleAlertIcon } from "lucide-react";
+import { PackageCheckIcon, SendIcon, TriangleAlertIcon } from "lucide-react";
+import { Dialog } from "@/components/ui/dialog";
 import { LogoClient } from "@/components/ui/logo-client";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { multi } from "@/lib/filtres";
@@ -27,6 +28,7 @@ export function ProductionBoard({ initial, devs, meId, initialDev }: { initial: 
   // Choix multiples : « me » = mes projets, « none » = sans développeur, sinon des identifiants ; vide = tous.
   const [who, setWho] = useState<string[]>(multi(initialDev).filter((x) => x !== "all"));
   const [dragging, setDragging] = useState<SiteCard | null>(null);
+  const [livraison, setLivraison] = useState<SiteCard | null>(null);
   const [, start] = useTransition();
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 300, tolerance: 8 } }));
   const visible = useMemo(() => cards.filter((c) => who.length === 0 || who.some((w) => (w === "me" ? c.developpeurId === meId : w === "none" ? !c.developpeurId : c.developpeurId === w))), [cards, who, meId]);
@@ -37,19 +39,33 @@ export function ProductionBoard({ initial, devs, meId, initialDev }: { initial: 
     const to = e.over?.id as ProjectStep | "LIVRE" | undefined;
     if (!card || !to || to === card.etape) return;
     const avant = cards;
-    if (to === "LIVRE") {
-      if (!confirm(`Livrer ${card.name} ? Le site passe en ligne, le client est prévenu, la carte sort du tableau.`)) return;
-      setCards((cs) => cs.filter((c) => c.id !== card.id));
-      start(async () => { const r = await livrerSite(card.id); if (r?.error) { alert(r.error); setCards(avant); } router.refresh(); });
-      return;
-    }
+    if (to === "LIVRE") { setLivraison(card); return; } // fenêtre : livrer, et envoyer ou non le mail « Site en ligne »
     const step = PROJECT_STEPS.find((p) => p.key === to)!;
     setCards((cs) => cs.map((c) => (c.id === card.id ? { ...c, etape: to, deadlineLabel: step.deadline === "deadlineV1" ? "V1" : step.deadline === "deadlineV2" ? "V2" : "Livraison", depuis: new Date().toISOString() } : c)));
     start(async () => { const r = await moveSiteEtape(card.id, to); if (r?.error) { alert(r.error); setCards(avant); } router.refresh(); });
   }
 
+  function livrer(card: SiteCard, envoyerMail: boolean) {
+    const avant = cards;
+    setLivraison(null);
+    setCards((cs) => cs.filter((c) => c.id !== card.id));
+    start(async () => { const r = await livrerSite(card.id, envoyerMail); if (r?.error) { alert(r.error); setCards(avant); } router.refresh(); });
+  }
+
   return (
     <div className="mt-4">
+      {livraison && (
+        <Dialog title={`Livrer ${livraison.name} ?`} onClose={() => setLivraison(null)}>
+          <p className="text-sm text-text-strong">Le site de <span className="font-semibold text-title">{livraison.client}</span> passe en ligne : son espace client l’affiche « En ligne », il reçoit une notification, et la carte sort du tableau.</p>
+          <p className="mt-2 text-sm text-text">Voulez-vous lui envoyer maintenant le mail « Site en ligne » ? <a href="/admin/mails/apercu?type=site_pret" target="_blank" rel="noopener" className="underline hover:text-title">Voir le mail</a></p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={() => livrer(livraison, true)} className="inline-flex h-10 items-center gap-1.5 rounded-card bg-title px-4 text-sm font-semibold text-bg"><SendIcon size={14} aria-hidden /> Livrer et envoyer le mail</button>
+            <button type="button" onClick={() => livrer(livraison, false)} className="inline-flex h-10 items-center rounded-card border border-border px-4 text-sm text-title">Livrer sans envoyer le mail</button>
+            <button type="button" onClick={() => setLivraison(null)} className="inline-flex h-10 items-center px-2 text-sm text-text hover:text-title">Annuler</button>
+          </div>
+          <p className="mt-3 text-xs text-muted">« Livrer sans envoyer le mail » : le mail reste dans une tâche « Envoyer le mail », à envoyer plus tard en un clic.</p>
+        </Dialog>
+      )}
       <MultiSelect size="md" label="Tous les développeurs" value={who} onChange={setWho} className="mb-3 w-full sm:w-64"
         options={[{ value: "me", label: "Mes projets" }, ...devs.filter((d) => d.id !== meId).map((d) => ({ value: d.id, label: d.name })), { value: "none", label: "Sans développeur" }]} />
       <DndContext sensors={sensors} onDragStart={(e: DragStartEvent) => setDragging(cards.find((c) => c.id === e.active.id) ?? null)} onDragEnd={onEnd} onDragCancel={() => setDragging(null)}>

@@ -262,8 +262,8 @@ export async function deleteArticle(id: string) {
   revalidatePath(`/admin/sites/${a.siteId}`);
 }
 
-/** Kanban Production, zone « Livré » : le site passe en ligne (historique, notification au client, demande d'avis, tâches récurrentes) et sort du tableau. Go-live autorisé par Arsène requis. */
-export async function livrerSite(siteId: string): Promise<{ error?: string }> {
+/** Kanban Production, zone « Livré » : le site passe en ligne (historique, notification au client, demande d'avis, tâches récurrentes) et sort du tableau. Go-live autorisé par Arsène requis. `envoyerMail` : choix fait dans la fenêtre de confirmation (mail « Site en ligne » tout de suite, ou en tâche). */
+export async function livrerSite(siteId: string, envoyerMail = false): Promise<{ error?: string }> {
   const me = await requireTeam();
   await requireSiteAcces(me, siteId);
   const site = await prisma.site.findUnique({ where: { id: siteId } });
@@ -276,7 +276,8 @@ export async function livrerSite(siteId: string): Promise<{ error?: string }> {
     await tx.notification.create({ data: { clientId: site.clientId, siteId, kind: "SITE_EN_LIGNE", title: "Votre site est en ligne", body: site.name, href: `/sites/${siteId}` } });
   });
   await maybeCreateReviewPrompt(site.clientId, "SITE_EN_LIGNE");
-  await declencherMailEtape("site_pret", { clientId: site.clientId, siteId, objetId: siteId, userId: me.id });
+  // La fenêtre de la zone « Livré » a demandé : envoyer le mail « Site en ligne » maintenant, ou le garder en tâche à envoyer plus tard.
+  await declencherMailEtape("site_pret", { clientId: site.clientId, siteId, objetId: siteId, userId: me.id }, envoyerMail ? { confirme: true } : { attendre: true });
   await logActivite({ kind: "site_statut", texte: `${site.name} livré : en ligne`, href: `/admin/sites/${siteId}`, userId: me.id, clientId: site.clientId, siteId });
   await tachesRecurrentesLivraison(siteId, me.id);
   revalidatePath("/admin/production");

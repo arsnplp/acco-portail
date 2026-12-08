@@ -100,14 +100,15 @@ export async function envoyerMailEtape(type: MailReglable, ctx: ContexteMail): P
  * Appelée à chaque étape. Mail en automatique : il part, et une tâche « faite » en garde la trace.
  * Sinon (ou si l'envoi automatique échoue) : une tâche « Envoyer le mail » attend un clic. Ne lève jamais : l'étape n'est jamais bloquée par un mail.
  */
-export async function declencherMailEtape(type: MailReglable, ctx: ContexteMail, opts: { confirme?: boolean } = {}): Promise<"envoye" | "a_envoyer" | "deja" | "erreur"> {
+export async function declencherMailEtape(type: MailReglable, ctx: ContexteMail, opts: { confirme?: boolean; attendre?: boolean } = {}): Promise<"envoye" | "a_envoyer" | "deja" | "erreur"> {
   try {
     const source = sourceMail(type, ctx.objetId);
     const deja = await prisma.tacheClient.findFirst({ where: { clientId: ctx.clientId, source, ...(UNE_FOIS.includes(type) ? {} : { statut: "A_FAIRE" }) }, select: { id: true } });
     if (deja) return "deja";
     const { label } = MAILS_ETAPE[type];
     const [auto, client, site] = await Promise.all([
-      opts.confirme ? true : reglagesMails().then((r) => r[type]), // confirme : une personne vient de valider l'envoi dans une fenêtre, il part quel que soit l'interrupteur
+      // confirme : une personne vient de valider l'envoi dans une fenêtre, il part quel que soit l'interrupteur ; attendre : elle a choisi de ne pas l'envoyer maintenant.
+      opts.confirme ? true : opts.attendre ? false : reglagesMails().then((r) => r[type]),
       prisma.client.findUnique({ where: { id: ctx.clientId }, select: { name: true, commercialId: true } }),
       ctx.siteId ? prisma.site.findUnique({ where: { id: ctx.siteId }, select: { name: true } }) : null,
     ]);

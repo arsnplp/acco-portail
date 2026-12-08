@@ -71,7 +71,7 @@ export const MAILS_ETAPE = {
     ],
   },
   site_pret: {
-    label: "Site en ligne", quand: "Quand un site passe « En ligne » (zone Livré du tableau Production)", sujet: "Votre site internet est en ligne", visuel: "15d4ae96a484a233cbb3e7f6cfe33680.jpg", defautAuto: false, fin: "À très bientôt,",
+    label: "Site en ligne", quand: "Quand un site passe « En ligne ». Depuis la zone Livré du tableau Production, une fenêtre demande s’il faut l’envoyer ; l’interrupteur ne joue que pour un passage en ligne depuis la fiche du site", sujet: "Votre site internet est en ligne", visuel: "15d4ae96a484a233cbb3e7f6cfe33680.jpg", defautAuto: false, fin: "À très bientôt,",
     blocs: (v) => [
       p("Ça y est, votre site internet est officiellement en ligne !"),
       p("Votre entreprise dispose désormais d'une vitrine digitale à la hauteur de votre savoir-faire, pensée pour valoriser votre activité et renforcer votre visibilité."),
