@@ -40,8 +40,8 @@ export async function saveIaIntegrations(formData: FormData) {
 /** Mails aux clients : pour chaque mail d'étape, envoi automatique (coché) ou sur clic depuis une tâche (décoché). Gestionnaire seulement. */
 export async function saveMailsEtape(formData: FormData) {
   const me = await requireGestionnaire();
-  const { MAILS_REGLABLES, cleAuto } = await import("@/lib/mails-etape");
-  for (const t of MAILS_REGLABLES) {
+  const { MAILS_A_INTERRUPTEUR, cleAuto } = await import("@/lib/mails-etape");
+  for (const t of MAILS_A_INTERRUPTEUR) {
     const key = cleAuto(t), value = formData.get(key) === "on" ? "true" : "false";
     await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
   }

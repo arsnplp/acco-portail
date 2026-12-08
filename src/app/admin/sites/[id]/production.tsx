@@ -33,7 +33,7 @@ export async function ProductionBloc({ siteId, externe }: { siteId: string; exte
           <Ligne ok={e.briefOk} label="Brief validé (commercial puis Arsène)" detail={e.brief ? e.brief.etat.toLowerCase().replace("_", " ") : "non ouvert"} />
           <Ligne ok={e.docsManquants.length === 0} label="Éléments du client" detail={e.docsManquants.length ? `${e.docsManquants.length} manquant${e.docsManquants.length > 1 ? "s" : ""}` : "tout reçu"} />
           <Ligne ok={e.maquetteValidee} label="Maquette validée en interne (Bilel et Arsène)" detail={e.maquetteValidee ? "oui" : e.maquetteEnAttente ? "en attente" : "non demandée"} />
-          <Ligne ok={!!s.maquetteEnvoyeeAt} label="Maquette envoyée au client" detail={s.maquetteEnvoyeeAt ? fmtDayTime(s.maquetteEnvoyeeAt) : "pas encore (elle part dès la double validation interne)"} />
+          <Ligne ok={!!s.maquetteEnvoyeeAt} label="Maquette envoyée au client" detail={s.maquetteEnvoyeeAt ? fmtDayTime(s.maquetteEnvoyeeAt) : "pas encore (à confirmer à la dernière validation interne, ou bouton ci-dessous)"} />
           <Ligne ok={!!s.goLiveAutoriseAt} label="Mise en ligne autorisée (Arsène)" detail={s.goLiveAutoriseAt ? fmtDayTime(s.goLiveAutoriseAt) : e.goLiveEnAttente ? "en attente" : "non demandée"} />
         </div>
         {e.actions.length > 0 && <ul className="space-y-0.5 text-sm text-blue">{e.actions.map((a, i) => <li key={i}>→ {a}</li>)}</ul>}

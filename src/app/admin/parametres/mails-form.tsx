@@ -2,7 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { MAILS_ETAPE } from "@/lib/emails/acco";
-import { MAILS_REGLABLES, cleAuto, reglagesMails } from "@/lib/mails-etape";
+import { MAILS_A_INTERRUPTEUR, cleAuto, reglagesMails } from "@/lib/mails-etape";
 import { saveMailsEtape } from "./actions";
 
 const apercu = (type: string) => <a href={`/admin/mails/apercu?type=${type}`} target="_blank" rel="noopener" className="underline hover:text-title">Aperçu</a>;
@@ -20,7 +20,7 @@ export async function MailsEtapeForm() {
         {enAttente > 0 && <p className="mt-1"><Link href="/admin/taches?vue=equipe&type=EMAIL" className="font-semibold text-yellow underline">{enAttente} mail{enAttente > 1 ? "s" : ""} en attente d’un clic</Link></p>}
       </div>
       <div className="divide-y divide-border">
-        {MAILS_REGLABLES.map((t) => (
+        {MAILS_A_INTERRUPTEUR.map((t) => (
           <div key={t} className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
               <p className="text-sm font-medium text-text-strong">{MAILS_ETAPE[t].label}</p>
@@ -33,6 +33,10 @@ export async function MailsEtapeForm() {
             </label>
           </div>
         ))}
+        <div className="px-4 py-3">
+          <p className="text-sm font-medium text-text-strong">{MAILS_ETAPE.maquette.label}</p>
+          <p className="text-xs text-text">{MAILS_ETAPE.maquette.quand}. Pas d’interrupteur : rien ne part sans cette confirmation. · {apercu("maquette")}</p>
+        </div>
         <div className="px-4 py-3">
           <p className="text-sm font-medium text-text-strong">{MAILS_ETAPE.espace_client.label}</p>
           <p className="text-xs text-text">{MAILS_ETAPE.espace_client.quand} (fiche client → onglet Compte). À la signature d’un contrat, il part seul uniquement si « Espace client : accès automatique » est activé dans les clés et services plus bas. · {apercu("espace_client")}</p>

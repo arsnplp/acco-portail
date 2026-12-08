@@ -11,6 +11,8 @@ import { LIEN_AVIS_DEFAUT, MAILS_ETAPE, estMailEtape, rendreMailEtape, type Mail
 
 /** Mails réglables (automatique ou sur clic). « Espace client » part toujours sur une action explicite : pas d'interrupteur. */
 export const MAILS_REGLABLES = ["bienvenue", "maquette", "site_pret", "modif_finie", "rdv_confirmation", "demande_avis"] as const satisfies readonly MailEtape[];
+/** Mails avec un interrupteur dans Paramètres. « Maquette prête » n'en a pas : il part quand on confirme l'envoi de la maquette (fenêtre à la dernière validation interne). */
+export const MAILS_A_INTERRUPTEUR = MAILS_REGLABLES.filter((t) => t !== "maquette");
 export type MailReglable = (typeof MAILS_REGLABLES)[number];
 /** Une seule fois par objet (un client, un site, un RDV) ; les autres peuvent repartir (modification rouverte puis refaite). */
 const UNE_FOIS: MailReglable[] = ["bienvenue", "maquette", "site_pret", "rdv_confirmation"];
@@ -98,14 +100,14 @@ export async function envoyerMailEtape(type: MailReglable, ctx: ContexteMail): P
  * Appelée à chaque étape. Mail en automatique : il part, et une tâche « faite » en garde la trace.
  * Sinon (ou si l'envoi automatique échoue) : une tâche « Envoyer le mail » attend un clic. Ne lève jamais : l'étape n'est jamais bloquée par un mail.
  */
-export async function declencherMailEtape(type: MailReglable, ctx: ContexteMail): Promise<"envoye" | "a_envoyer" | "deja" | "erreur"> {
+export async function declencherMailEtape(type: MailReglable, ctx: ContexteMail, opts: { confirme?: boolean } = {}): Promise<"envoye" | "a_envoyer" | "deja" | "erreur"> {
   try {
     const source = sourceMail(type, ctx.objetId);
     const deja = await prisma.tacheClient.findFirst({ where: { clientId: ctx.clientId, source, ...(UNE_FOIS.includes(type) ? {} : { statut: "A_FAIRE" }) }, select: { id: true } });
     if (deja) return "deja";
     const { label } = MAILS_ETAPE[type];
     const [auto, client, site] = await Promise.all([
-      reglagesMails().then((r) => r[type]),
+      opts.confirme ? true : reglagesMails().then((r) => r[type]), // confirme : une personne vient de valider l'envoi dans une fenêtre, il part quel que soit l'interrupteur
       prisma.client.findUnique({ where: { id: ctx.clientId }, select: { name: true, commercialId: true } }),
       ctx.siteId ? prisma.site.findUnique({ where: { id: ctx.siteId }, select: { name: true } }) : null,
     ]);
@@ -117,13 +119,13 @@ export async function declencherMailEtape(type: MailReglable, ctx: ContexteMail)
     if (auto) {
       const r = await envoyerMailEtape(type, ctx);
       if (r.envoyes.length) {
-        await prisma.tacheClient.create({ data: { ...base, titre: `Mail « ${label} » envoyé automatiquement${cible}`, description: `À ${r.envoyes.join(", ")}`, statut: "FAIT", faitAt: new Date() } });
-        await logActivite({ kind: "email", texte: `Mail « ${label} » envoyé automatiquement à ${client.name} (${r.envoyes.join(", ")})`, href: `/admin/clients/${ctx.clientId}?onglet=taches`, userId: ctx.userId, clientId: ctx.clientId, siteId: ctx.siteId });
+        await prisma.tacheClient.create({ data: { ...base, titre: `Mail « ${label} » envoyé${opts.confirme ? "" : " automatiquement"}${cible}`, description: `À ${r.envoyes.join(", ")}`, statut: "FAIT", faitAt: new Date() } });
+        await logActivite({ kind: "email", texte: `Mail « ${label} » envoyé${opts.confirme ? "" : " automatiquement"} à ${client.name} (${r.envoyes.join(", ")})`, href: `/admin/clients/${ctx.clientId}?onglet=taches`, userId: ctx.userId, clientId: ctx.clientId, siteId: ctx.siteId });
         return "envoye";
       }
       echec = r.erreur;
     }
-    const tache = await prisma.tacheClient.create({ data: { ...base, titre: `Envoyer le mail « ${label} »${cible}`, description: echec ? `L’envoi automatique n’a pas abouti : ${echec}` : "Mail prêt : un clic sur « Envoyer » le fait partir.", echeance: new Date() } });
+    const tache = await prisma.tacheClient.create({ data: { ...base, titre: `Envoyer le mail « ${label} »${cible}`, description: echec ? `L’envoi n’a pas abouti : ${echec}` : "Mail prêt : un clic sur « Envoyer » le fait partir.", echeance: new Date() } });
     if (responsableId && (echec || responsableId !== ctx.userId)) await sendPushToUser(responsableId, { title: `Mail à envoyer : ${label}`, body: client.name, url: appUrl(`/admin/clients/${ctx.clientId}?onglet=taches`), tag: `tache-${tache.id}` }).catch(() => null);
     return "a_envoyer";
   } catch (e) {

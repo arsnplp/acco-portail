@@ -36,7 +36,7 @@ export async function etatProduction(siteId: string) {
   if (docsManquants.length) blocages.push(`${docsManquants.length} élément${docsManquants.length > 1 ? "s" : ""} manquant${docsManquants.length > 1 ? "s" : ""} : ${docsManquants.slice(0, 2).join(", ")}`);
   if (site.projectStep === "VALIDER_MAQUETTE") {
     if (!maquetteValidee) actions.push(maquetteEnAttente ? "Validation interne de la maquette en attente (Bilel et Arsène)" : "Demander la validation interne de la maquette");
-    else if (!site.maquetteEnvoyeeAt) actions.push("Maquette validée mais pas envoyée (lien de prévisualisation manquant ?) : cliquer « Envoyer maquette »");
+    else if (!site.maquetteEnvoyeeAt) actions.push("Maquette validée mais pas encore envoyée au client : cliquer « Envoyer maquette »");
     else actions.push("Maquette envoyée : retour du client attendu");
   }
   if (site.status === "EN_CREATION" && site.retours.length) actions.push(`${site.retours.length} retour${site.retours.length > 1 ? "s" : ""} de création à faire (V${site.version})`);
@@ -67,15 +67,15 @@ export async function demanderValidationMaquette(siteId: string, userId: string)
   return demanderValidation({ type: "MAQUETTE", siteId, clientId: site.clientId, demandeParId: userId, commentaire: `${site.name} V${site.version}${site.previewUrl ? ` · ${site.previewUrl}` : ""}`, href: `/admin/sites/${siteId}` });
 }
 
-/** Envoi de la maquette au client : automatique dès la double validation interne (src/lib/validations.ts), ou au clic « Envoyer maquette » si l'envoi n'a pas pu se faire. Le lien devient visible du client. */
+/** Envoi de la maquette au client : confirmé dans la fenêtre qui s'ouvre à la dernière validation interne, ou au clic « Envoyer maquette » sur la fiche du site. Le lien devient visible du client et le mail part. */
 export async function envoyerMaquette(siteId: string, userId: string) {
   const site = await prisma.site.findUniqueOrThrow({ where: { id: siteId }, select: { name: true, clientId: true, previewUrl: true, version: true, maquetteEnvoyeeAt: true } });
   if (!(await estValide("MAQUETTE", { siteId }))) return { error: "La maquette n’est pas validée en interne (Bilel et Arsène)." };
   if (!site.previewUrl) return { error: "Renseignez d’abord le lien de prévisualisation du site." };
   await prisma.site.update({ where: { id: siteId }, data: { maquetteEnvoyeeAt: new Date(), maquetteEnvoyeeParId: userId } });
   await notifyClient({ clientId: site.clientId, siteId, kind: "MAQUETTE_DISPONIBLE", pref: "changes", title: `Votre maquette V${site.version} est disponible`, body: `${site.name} : découvrez-la dans votre espace et dites-nous ce que vous en pensez.`, href: `/sites/${siteId}`, sansEmail: true }).catch(() => null);
-  // Email : gabarit « Maquette prête », automatique ou sur clic selon Paramètres → Mails aux clients.
-  await declencherMailEtape("maquette", { clientId: site.clientId, siteId, objetId: `${siteId}:v${site.version}`, userId });
+  // Email : gabarit « Maquette prête ». L'envoi de la maquette vient d'être confirmé par une personne (fenêtre de validation ou bouton) : le mail part.
+  await declencherMailEtape("maquette", { clientId: site.clientId, siteId, objetId: `${siteId}:v${site.version}`, userId }, { confirme: true });
   await prisma.tacheClient.updateMany({ where: { siteId, type: "RDV_A_PLANIFIER", statut: "A_FAIRE", source: "maquette" }, data: { statut: "FAIT", faitAt: new Date() } });
   await logActivite({ kind: "site_etape", texte: `${site.name} : maquette V${site.version} envoyée au client`, href: `/admin/sites/${siteId}`, userId, clientId: site.clientId, siteId });
   return { ok: true as const };

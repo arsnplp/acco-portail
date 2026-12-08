@@ -67,7 +67,7 @@ export async function enAttentePour(userId: string) {
 }
 
 /** Décision en un clic. Renvoie la validation mise à jour ; journalise. */
-export async function decider(validationId: string, user: { id: string; role: "CLIENT" | "ADMIN" | "COMMERCIAL" | "DEV" | "EXPERT" | "SPECIALISTE"; email: string; droits?: string[] }, statut: "VALIDEE" | "REFUSEE", motif?: string | null) {
+export async function decider(validationId: string, user: { id: string; role: "CLIENT" | "ADMIN" | "COMMERCIAL" | "DEV" | "EXPERT" | "SPECIALISTE"; email: string; droits?: string[] }, statut: "VALIDEE" | "REFUSEE", motif?: string | null, opts: { envoyerMaquette?: boolean } = {}) {
   const v = await prisma.validation.findUnique({ where: { id: validationId } });
   if (!v || v.statut !== "EN_ATTENTE") return null;
   const now = new Date();
@@ -81,7 +81,7 @@ export async function decider(validationId: string, user: { id: string; role: "C
   if (v.demandeParId && v.demandeParId !== user.id) {
     await sendPushToUser(v.demandeParId, { title: `${VALIDATION_LABEL[v.type]} : ${statut === "VALIDEE" ? "validée" : "refusée"}`, body: motif ?? undefined, url: href, tag: `validation-${v.id}` }).catch(() => null);
   }
-  if (statut === "VALIDEE") await suites(v, user.id, href);
+  if (statut === "VALIDEE") await suites(v, user.id, href, opts);
   return maj;
 }
 
@@ -89,7 +89,7 @@ export async function decider(validationId: string, user: { id: string; role: "C
  * Enchaînements automatiques (section 20.1) : une validation commerciale acquise déclenche la technique ;
  * le go-live autorise la mise en ligne ; une campagne validée passe en « validée ». Jamais de bouton universel.
  */
-async function suites(v: { id: string; type: ValidationType; clientId: string | null; siteId: string | null; contratId: string | null; objetId: string | null; commentaire: string | null; demandeParId: string | null }, userId: string, href: string) {
+async function suites(v: { id: string; type: ValidationType; clientId: string | null; siteId: string | null; contratId: string | null; objetId: string | null; commentaire: string | null; demandeParId: string | null }, userId: string, href: string, opts: { envoyerMaquette?: boolean } = {}) {
   const base = { clientId: v.clientId, siteId: v.siteId, contratId: v.contratId, objetId: v.objetId, demandeParId: v.demandeParId ?? userId, commentaire: v.commentaire, href };
   switch (v.type) {
     case "DEROGATION_PAIEMENT_COMMERCIALE":
@@ -110,16 +110,16 @@ async function suites(v: { id: string; type: ValidationType; clientId: string | 
       if (v.siteId) await prisma.site.update({ where: { id: v.siteId }, data: { goLiveAutoriseAt: new Date(), goLiveAutoriseParId: userId } });
       break;
     case "MAQUETTE":
-      // Bilel ET Arsène : dès que les deux lignes sont validées, la maquette part au client (lien visible dans son espace, notification,
-      // mail « Maquette prête » selon Paramètres → Mails aux clients), puis action commerciale « prendre RDV » pour la présenter.
-      // Sans lien de prévisualisation, rien ne part : le bouton « Envoyer maquette » reste sur la fiche du site.
+      // Bilel ET Arsène : à la dernière validation, une fenêtre demande au validateur s'il envoie la maquette au client maintenant
+      // (lien visible dans son espace, notification, mail « Maquette prête »). Sans confirmation, rien ne part : le bouton
+      // « Envoyer maquette » reste sur la fiche du site. Dans tous les cas, action commerciale « prendre RDV ».
       if (v.siteId && (await estValide("MAQUETTE", { siteId: v.siteId }))) {
         const site = await prisma.site.findUnique({ where: { id: v.siteId }, select: { name: true, clientId: true, version: true, maquetteEnvoyeeAt: true } });
         if (site) {
           const { envoyerMaquette } = await import("@/lib/production");
-          const envoi = site.maquetteEnvoyeeAt ? { ok: true as const } : await envoyerMaquette(v.siteId, userId);
+          const envoi = site.maquetteEnvoyeeAt ? { ok: true as const } : opts.envoyerMaquette ? await envoyerMaquette(v.siteId, userId) : { error: "l’envoi n’a pas été confirmé au moment de la validation." };
           const { creerTache } = await import("@/lib/taches-client");
-          await creerTache({ clientId: site.clientId, siteId: v.siteId, type: "RDV_A_PLANIFIER", titre: `Présenter la maquette V${site.version} de ${site.name} au client`, description: "error" in envoi ? `Maquette validée en interne, mais pas envoyée au client : ${envoi.error} Corrigez, puis cliquez « Envoyer maquette » sur la fiche du site.` : "Maquette validée en interne et envoyée au client : prendre rendez-vous pour la lui présenter.", source: "maquette-rdv", createdById: userId, notifier: true });
+          await creerTache({ clientId: site.clientId, siteId: v.siteId, type: "RDV_A_PLANIFIER", titre: `Présenter la maquette V${site.version} de ${site.name} au client`, description: "error" in envoi ? `Maquette validée en interne, pas encore envoyée au client : ${envoi.error} Bouton « Envoyer maquette » sur la fiche du site.` : "Maquette validée en interne et envoyée au client : prendre rendez-vous pour la lui présenter.", source: "maquette-rdv", createdById: userId, notifier: true });
         }
       }
       break;
@@ -147,4 +147,23 @@ export async function estValide(type: ValidationType, where: { siteId?: string; 
   const derniere = new Map<string, string>();
   for (const r of rows) if (!derniere.has(r.assigneId)) derniere.set(r.assigneId, r.statut);
   return derniere.size > 0 && [...derniere.values()].every((s) => s === "VALIDEE");
+}
+
+/**
+ * Avant de valider une maquette : le lien de prévisualisation est-il renseigné (sinon on ne valide pas) et suis-je le dernier validateur
+ * (les autres ont déjà validé) ? Si oui, l'écran ouvre une fenêtre « envoyer la maquette au client maintenant ? ».
+ */
+export async function avantValidationMaquette(validationId: string) {
+  const v = await prisma.validation.findUnique({ where: { id: validationId }, select: { type: true, statut: true, siteId: true, assigneId: true } });
+  if (!v || v.type !== "MAQUETTE" || v.statut !== "EN_ATTENTE" || !v.siteId) return { maquette: false as const };
+  const site = await prisma.site.findUnique({ where: { id: v.siteId }, select: { name: true, version: true, previewUrl: true, maquetteEnvoyeeAt: true, clientId: true, client: { select: { name: true } } } });
+  if (!site) return { maquette: false as const };
+  const base = { maquette: true as const, siteId: v.siteId, site: site.name, version: site.version, client: site.client.name, lienManquant: !site.previewUrl?.trim() };
+  const rows = await prisma.validation.findMany({ where: { type: "MAQUETTE", siteId: v.siteId, assigneId: { not: v.assigneId } }, orderBy: { createdAt: "desc" }, select: { assigneId: true, statut: true } });
+  const derniere = new Map<string, string>();
+  for (const r of rows) if (!derniere.has(r.assigneId)) derniere.set(r.assigneId, r.statut);
+  const dernier = !site.maquetteEnvoyeeAt && [...derniere.values()].every((s) => s === "VALIDEE");
+  if (!dernier || base.lienManquant) return { ...base, dernier: false as const, destinataires: [] as string[] };
+  const { destinatairesMail } = await import("@/lib/mails-etape");
+  return { ...base, dernier: true as const, destinataires: (await destinatairesMail(site.clientId, "maquette")).map((d) => d.email) };
 }
