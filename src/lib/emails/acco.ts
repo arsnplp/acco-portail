@@ -60,7 +60,7 @@ export const MAILS_ETAPE = {
     ],
   },
   maquette: {
-    label: "Maquette prête", quand: "Au clic « Envoyer maquette » sur la fiche du site", sujet: "La première version de votre site est prête", visuel: "571cc2033e3a117da82ad86143f2530c.jpg", defautAuto: true, fin: "À très bientôt,",
+    label: "Maquette prête", quand: "Dès que la maquette est validée en interne par Bilel et Arsène (ou au clic « Envoyer maquette » sur la fiche du site)", sujet: "La première version de votre site est prête", visuel: "571cc2033e3a117da82ad86143f2530c.jpg", defautAuto: true, fin: "À très bientôt,",
     blocs: (v) => [
       p(`Nous avons le plaisir de vous annoncer que ${(v.version ?? 1) > 1 ? "la nouvelle version" : "la première version"} de votre site internet est prête !`),
       p("Notre équipe a travaillé sur sa conception en tenant compte de votre identité, de votre activité et des objectifs définis ensemble."),

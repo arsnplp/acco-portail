@@ -51,7 +51,7 @@ terminées, actions), équipe, historique global.
 
 ## Mails aux clients (mails d'étape)
 Sept mails aux couleurs d'Acco (gabarits de Bilel, `src/lib/emails/acco.ts`), chacun lié à une étape : Bienvenue (premier contrat signé),
-Espace client (création de l'accès), Maquette prête (clic « Envoyer maquette »), Site en ligne (zone Livré), Modification terminée,
+Espace client (création de l'accès), Maquette prête (dès la validation interne par Bilel et Arsène), Site en ligne (zone Livré), Modification terminée,
 Confirmation de rendez-vous (RDV fixé sur la fiche client), Demande d'avis (le client confirme qu'une modification lui convient).
 Paramètres → Mails aux clients (gestionnaire) : un interrupteur par mail. Activé, le mail part tout seul à l'étape. Désactivé, rien ne part :
 une tâche « Envoyer le mail » apparaît dans Tâches et sur la fiche du client (onglet Tâches & RDV) avec « Aperçu » et « Envoyer le mail ».

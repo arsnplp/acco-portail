@@ -110,12 +110,16 @@ async function suites(v: { id: string; type: ValidationType; clientId: string | 
       if (v.siteId) await prisma.site.update({ where: { id: v.siteId }, data: { goLiveAutoriseAt: new Date(), goLiveAutoriseParId: userId } });
       break;
     case "MAQUETTE":
-      // Bilel ET Arsène : quand les deux lignes sont validées, action commerciale « prendre RDV » (jamais d'envoi automatique, 10.4).
+      // Bilel ET Arsène : dès que les deux lignes sont validées, la maquette part au client (lien visible dans son espace, notification,
+      // mail « Maquette prête » selon Paramètres → Mails aux clients), puis action commerciale « prendre RDV » pour la présenter.
+      // Sans lien de prévisualisation, rien ne part : le bouton « Envoyer maquette » reste sur la fiche du site.
       if (v.siteId && (await estValide("MAQUETTE", { siteId: v.siteId }))) {
-        const site = await prisma.site.findUnique({ where: { id: v.siteId }, select: { name: true, clientId: true, version: true } });
+        const site = await prisma.site.findUnique({ where: { id: v.siteId }, select: { name: true, clientId: true, version: true, maquetteEnvoyeeAt: true } });
         if (site) {
+          const { envoyerMaquette } = await import("@/lib/production");
+          const envoi = site.maquetteEnvoyeeAt ? { ok: true as const } : await envoyerMaquette(v.siteId, userId);
           const { creerTache } = await import("@/lib/taches-client");
-          await creerTache({ clientId: site.clientId, siteId: v.siteId, type: "RDV_A_PLANIFIER", titre: `Présenter la maquette V${site.version} de ${site.name} au client`, description: "Maquette validée en interne : prendre rendez-vous, puis cliquer « Envoyer maquette » après la réunion.", source: "maquette", createdById: userId, notifier: true });
+          await creerTache({ clientId: site.clientId, siteId: v.siteId, type: "RDV_A_PLANIFIER", titre: `Présenter la maquette V${site.version} de ${site.name} au client`, description: "error" in envoi ? `Maquette validée en interne, mais pas envoyée au client : ${envoi.error} Corrigez, puis cliquez « Envoyer maquette » sur la fiche du site.` : "Maquette validée en interne et envoyée au client : prendre rendez-vous pour la lui présenter.", source: "maquette-rdv", createdById: userId, notifier: true });
         }
       }
       break;

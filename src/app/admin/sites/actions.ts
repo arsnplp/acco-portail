@@ -198,7 +198,7 @@ export async function demanderValidationMaquetteAction(siteId: string) {
   await demanderValidationMaquette(siteId, me.id);
   revalidatePath(`/admin/sites/${siteId}`); revalidatePath("/admin");
 }
-/** « Envoyer maquette » (10.4) : clic explicite d'un membre habilité, après le rendez-vous. */
+/** « Envoyer maquette » : secours manuel quand l'envoi automatique (double validation interne) n'a pas pu se faire. */
 export async function envoyerMaquetteAction(siteId: string): Promise<ActionState> {
   const me = await requireTeam();
   await requireSiteAcces(me, siteId);

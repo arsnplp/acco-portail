@@ -12,7 +12,7 @@ export function DemanderValidationMaquetteButton({ siteId }: { siteId: string })
   return <button type="button" disabled={pending} onClick={() => start(() => demanderValidationMaquetteAction(siteId))} className="inline-flex h-9 items-center rounded-full border border-border px-3 text-xs font-semibold text-title hover:border-text disabled:opacity-50">{pending ? "…" : "Demander la validation interne (Bilel et Arsène)"}</button>;
 }
 
-/** « Envoyer maquette » : clic explicite, après le rendez-vous (10.4). */
+/** « Envoyer maquette » : secours manuel quand l'envoi automatique à la double validation n'a pas pu se faire (lien de prévisualisation manquant). */
 export function EnvoyerMaquetteButton({ siteId, version }: { siteId: string; version: number }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);

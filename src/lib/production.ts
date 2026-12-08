@@ -36,7 +36,7 @@ export async function etatProduction(siteId: string) {
   if (docsManquants.length) blocages.push(`${docsManquants.length} élément${docsManquants.length > 1 ? "s" : ""} manquant${docsManquants.length > 1 ? "s" : ""} : ${docsManquants.slice(0, 2).join(", ")}`);
   if (site.projectStep === "VALIDER_MAQUETTE") {
     if (!maquetteValidee) actions.push(maquetteEnAttente ? "Validation interne de la maquette en attente (Bilel et Arsène)" : "Demander la validation interne de la maquette");
-    else if (!site.maquetteEnvoyeeAt) actions.push("Maquette validée : prendre RDV avec le client, puis « Envoyer maquette »");
+    else if (!site.maquetteEnvoyeeAt) actions.push("Maquette validée mais pas envoyée (lien de prévisualisation manquant ?) : cliquer « Envoyer maquette »");
     else actions.push("Maquette envoyée : retour du client attendu");
   }
   if (site.status === "EN_CREATION" && site.retours.length) actions.push(`${site.retours.length} retour${site.retours.length > 1 ? "s" : ""} de création à faire (V${site.version})`);
@@ -53,7 +53,7 @@ export async function gardeFous(siteId: string, cible: ProjectStep | "LIVRE", us
   if (e.site.projectStep === "CREER_MAQUETTE" && !e.prod.ok) return `Production bloquée : ${e.prod.raison}.`;
   if (e.site.projectStep === "CREER_MAQUETTE" && !e.briefOk) return "Le brief doit être validé par le commercial référent puis par Arsène avant de présenter une maquette.";
   if (e.site.projectStep === "VALIDER_MAQUETTE" && !e.maquetteValidee) return "La maquette doit être validée en interne (Bilel et Arsène) avant d’avancer.";
-  if (e.site.projectStep === "VALIDER_MAQUETTE" && !e.site.maquetteEnvoyeeAt) return "Cliquez « Envoyer maquette » après le rendez-vous client avant de passer aux modifications.";
+  if (e.site.projectStep === "VALIDER_MAQUETTE" && !e.site.maquetteEnvoyeeAt) return "La maquette n’a pas encore été envoyée au client : cliquez « Envoyer maquette » sur la fiche du site avant de passer aux modifications.";
   if (cible === "LIVRE") {
     const { can } = await import("@/lib/permissions");
     if (!e.site.goLiveAutoriseAt && !can(user as never, "go_live")) return "Mise en ligne non autorisée : checklist puis accord technique d’Arsène requis.";
@@ -67,7 +67,7 @@ export async function demanderValidationMaquette(siteId: string, userId: string)
   return demanderValidation({ type: "MAQUETTE", siteId, clientId: site.clientId, demandeParId: userId, commentaire: `${site.name} V${site.version}${site.previewUrl ? ` · ${site.previewUrl}` : ""}`, href: `/admin/sites/${siteId}` });
 }
 
-/** Clic explicite « Envoyer maquette » (10.4) : seulement après validation interne ; le lien devient visible du client. */
+/** Envoi de la maquette au client : automatique dès la double validation interne (src/lib/validations.ts), ou au clic « Envoyer maquette » si l'envoi n'a pas pu se faire. Le lien devient visible du client. */
 export async function envoyerMaquette(siteId: string, userId: string) {
   const site = await prisma.site.findUniqueOrThrow({ where: { id: siteId }, select: { name: true, clientId: true, previewUrl: true, version: true, maquetteEnvoyeeAt: true } });
   if (!(await estValide("MAQUETTE", { siteId }))) return { error: "La maquette n’est pas validée en interne (Bilel et Arsène)." };
