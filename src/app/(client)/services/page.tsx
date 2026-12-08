@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import { Globe, LockIcon, MapPinIcon, MegaphoneIcon, WrenchIcon, type LucideIcon } from "lucide-react";
+import { ConstructionIcon, Globe, LockIcon, MapPinIcon, MegaphoneIcon, WrenchIcon, type LucideIcon } from "lucide-react";
+import type { ProjectStep } from "@prisma/client";
+import { PROJECT_STEPS, SITE_STATUS } from "@/lib/labels";
 import { requireClientContext } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Page } from "@/components/page";
@@ -16,6 +18,8 @@ import { demandeOuverte } from "@/lib/demandes-client";
 import { BandeauServices } from "@/components/client/accueil-da2";
 
 export const metadata = { title: "Mes services" };
+/** Titre de la case d'un site en création, étape par étape. */
+const EN_COURS: Record<ProjectStep, string> = { CREER_MAQUETTE: "Maquette en cours", VALIDER_MAQUETTE: "Maquette bientôt présentée", MODIFIER: "Modifications en cours", VALIDER_MODIFICATION: "Nouvelle version à valider", FINIR: "Finitions en cours", A_LIVRER: "Mise en ligne en préparation" };
 const ICONE: Record<ServiceKey, LucideIcon> = { site: Globe, google: MapPinIcon, ads: MegaphoneIcon };
 
 /** Mes services : une barre Site / Fiche Google / Publicité. Site = choix du site ; les autres : interface si souscrit, sinon cadenas, trois lignes et un bouton. */
@@ -39,12 +43,29 @@ async function Sites({ clientId }: { clientId: string }) {
   const sites = await prisma.site.findMany({ where: { clientId }, orderBy: { createdAt: "asc" } });
   return (
     <div className="grid gap-3">
-      {sites.map((s) => (
-        <Card key={s.id} href={`/sites/${s.id}`} className="overflow-hidden p-0">
-          <div className="flex aspect-[16/9] items-center justify-center border-b border-border bg-surface-2">{s.screenshotUrl ? <img src={s.screenshotUrl} alt="" className="size-full object-cover" /> : <Globe className="text-muted" size={32} strokeWidth={1.25} />}</div>
-          <div className="flex items-center justify-between p-4"><div><p className="font-semibold text-title">{s.name}</p><p className="text-sm text-text">{s.url ?? (s.maquetteEnvoyeeAt ? s.previewUrl : null) ?? "En préparation"}</p></div>{s.status === "EN_LIGNE" ? <Badge tone="green">En ligne</Badge> : <Badge tone="yellow">En création</Badge>}</div>
-        </Card>
-      ))}
+      {sites.map((s) => {
+        // Site en création : la case annonce l'étape (« Maquette en cours »…) au lieu d'un site ; elle devient la case du site une fois en ligne.
+        if (s.status === "EN_CREATION") {
+          const etape = PROJECT_STEPS.find((p) => p.key === s.projectStep);
+          const visible = !!s.maquetteEnvoyeeAt && !!s.previewUrl;
+          return (
+            <Card key={s.id} href={`/sites/${s.id}`} className="overflow-hidden p-0">
+              <div className="flex aspect-[16/9] flex-col items-center justify-center gap-2 border-b border-border bg-surface-2 px-4 text-center">
+                <ConstructionIcon className="text-yellow" size={32} strokeWidth={1.25} aria-hidden />
+                <p className="text-lg font-bold text-title">{EN_COURS[s.projectStep]}</p>
+                <p className="max-w-xs text-xs leading-snug text-text">{etape?.client}</p>
+              </div>
+              <div className="flex items-center justify-between gap-3 p-4"><div className="min-w-0"><p className="truncate font-semibold text-title">{s.name}</p><p className="truncate text-sm text-text">{visible ? "Voir la maquette et l’avancement" : "Suivre l’avancement"}</p></div><Badge tone="yellow">{etape?.court ?? "En création"}</Badge></div>
+            </Card>
+          );
+        }
+        return (
+          <Card key={s.id} href={`/sites/${s.id}`} className="overflow-hidden p-0">
+            <div className="flex aspect-[16/9] items-center justify-center border-b border-border bg-surface-2">{s.screenshotUrl ? <img src={s.screenshotUrl} alt="" className="size-full object-cover" /> : <Globe className="text-muted" size={32} strokeWidth={1.25} />}</div>
+            <div className="flex items-center justify-between p-4"><div><p className="font-semibold text-title">{s.name}</p><p className="text-sm text-text">{s.url ?? "En préparation"}</p></div>{s.status === "EN_LIGNE" ? <Badge tone="green">En ligne</Badge> : <Badge tone="neutral">{SITE_STATUS[s.status]?.label ?? "Hors ligne"}</Badge>}</div>
+          </Card>
+        );
+      })}
       {sites.length === 0 && <Empty icon={Globe} title="Aucun site pour le moment" text="Votre site apparaîtra ici dès le lancement du projet." />}
     </div>
   );
