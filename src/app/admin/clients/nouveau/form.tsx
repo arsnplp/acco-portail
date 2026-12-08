@@ -4,15 +4,7 @@ import { useActionState, useState } from "react";
 import { createClient, type ActionState } from "../actions";
 import { Field, Input, FormError } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
-
-/** Mot de passe lisible au téléphone : 12 caractères sans 0/O, 1/l/I, avec au moins une lettre et un chiffre. */
-function genererMotDePasse() {
-  const lettres = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ", chiffres = "23456789";
-  const tirage = new Uint32Array(12);
-  crypto.getRandomValues(tirage);
-  const c = Array.from(tirage, (n, i) => (i % 4 === 3 ? chiffres[n % chiffres.length] : lettres[n % lettres.length]));
-  return c.join("");
-}
+import { genererMotDePasse } from "@/lib/generer-mot-de-passe";
 
 export function NewClientForm() {
   const [state, action] = useActionState<ActionState, FormData>(createClient, {});

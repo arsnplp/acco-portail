@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireTeam } from "@/lib/auth";
-import { compteAuth, definirMotDePasse, ensureAuthUser, sendIdentifiantsEmail, sendInvitationEmail } from "@/lib/invitations";
+import { compteAuth, definirMotDePasse, sendIdentifiantsEmail, sendInvitationEmail } from "@/lib/invitations";
 import { passwordSchema } from "@/lib/password";
 import { can, estExterne } from "@/lib/permissions";
 import { requireClientAcces } from "@/lib/perimetre";
@@ -306,9 +306,15 @@ export async function addMember(clientId: string, _prev: ActionState, formData: 
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const firstName = String(formData.get("firstName") ?? "").trim();
   if (!z.string().email().safeParse(email).success) return { error: "Email invalide" };
+  // Mot de passe facultatif, défini par l'équipe : seulement pour un compte qui n'existait pas (on ne remplace jamais un mot de passe).
+  const motDePasse = String(formData.get("password") ?? "");
+  if (motDePasse) { const mdp = passwordSchema.safeParse(motDePasse); if (!mdp.success) return { error: `Mot de passe : ${mdp.error.issues[0].message}` }; }
   let userId: string;
   try {
-    userId = await ensureAuthUser(email, { first_name: firstName });
+    const compte = await compteAuth(email, { first_name: firstName });
+    userId = compte.id;
+    if (motDePasse && !compte.cree) return { error: "Cette personne a déjà un compte : son mot de passe ne peut pas être remplacé ici. Laissez le mot de passe vide pour lui envoyer un lien de connexion." };
+    if (motDePasse) await definirMotDePasse(userId, motDePasse, { first_name: firstName });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Impossible de créer le compte" };
   }
@@ -371,12 +377,24 @@ export async function cancelSubscription(clientId: string, subId: string) {
   revalidatePath(`/admin/clients/${clientId}`);
 }
 
-/** Fiche client → Accès : crée le compte (ou le retrouve), le rattache au client, et envoie l'e-mail avec le lien de connexion si demandé. */
+/**
+ * Fiche client → Accès : crée le compte (ou le retrouve) et le rattache au client. Avec un mot de passe (compte nouveau seulement) : le mail
+ * « Espace client » part avec les identifiants. Sans mot de passe : e-mail avec le lien de connexion, si demandé.
+ */
 export async function ajouterAcces(clientId: string, prev: ActionState, formData: FormData): Promise<ActionState & { ok?: string }> {
   const r = await addMember(clientId, prev, formData);
   if (r.error) return r;
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+  const motDePasse = String(formData.get("password") ?? "");
+  // Mot de passe défini : le mail « Espace client » part avec les identifiants (e-mail + mot de passe) au lieu du lien de connexion.
+  if (user && motDePasse) {
+    if (formData.get("inviter") !== "on") return { ok: `Compte créé pour ${email} avec le mot de passe défini. Aucun mail envoyé : transmettez-lui ses identifiants.` };
+    const me = await requireTeam();
+    const r = await sendIdentifiantsEmail({ email, firstName: String(formData.get("firstName") ?? "").trim() || null, motDePasse, clientId, inviterId: me.id }).catch((e) => ({ sent: false as const, error: (e as Error).message }));
+    await logActivite({ kind: "email", texte: r.sent ? `Mail « Espace client » avec identifiants envoyé à ${email}` : `Mail « Espace client » non parti pour ${email}`, href: `/admin/clients/${clientId}?onglet=contacts`, userId: me.id, clientId });
+    return r.sent ? { ok: `Compte créé et identifiants envoyés à ${email}.` } : { ok: `Compte créé avec le mot de passe défini, mais le mail n’est pas parti${"error" in r && r.error ? ` (${r.error})` : " (clé Resend absente)"}. Transmettez-lui ses identifiants.` };
+  }
   if (user && formData.get("inviter") === "on") {
     try { await sendInvitation(clientId, user.id); } catch (e) { return { ok: `Accès créé, mais l’e-mail n’est pas parti : ${e instanceof Error ? e.message : "erreur"}. Réessayez avec « Envoyer le lien de connexion ».` }; }
     return { ok: `Accès créé et lien de connexion envoyé à ${email}.` };
