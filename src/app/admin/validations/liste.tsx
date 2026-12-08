@@ -15,7 +15,7 @@ type InfoMaquette = Extract<Awaited<ReturnType<typeof infoValidationMaquette>>, 
 
 /**
  * Liste des validations en attente, décidées en un clic (Valider) ou avec un motif (Refuser).
- * Maquette : pas de validation sans lien de prévisualisation ; à la dernière validation interne, une fenêtre demande s'il faut
+ * Maquette : pas de validation technique (côté développeur) sans lien de prévisualisation ; à la dernière validation interne, une fenêtre demande s'il faut
  * envoyer la maquette au client maintenant (lien visible dans son espace + mail « Maquette prête »).
  */
 export function ValidationsEnAttente({ items, compact = false }: { items: ValidationItem[]; compact?: boolean }) {

@@ -7,7 +7,7 @@ import { avantValidationMaquette, decider } from "@/lib/validations";
 /** Décision en un clic depuis l'accueil ou la page Validations. */
 export async function deciderValidation(id: string, statut: "VALIDEE" | "REFUSEE", motif?: string | null, envoyerMaquette = false) {
   const me = await requireTeam();
-  // Maquette : pas de validation sans lien de prévisualisation (c'est lui que le client ouvrira).
+  // Maquette, validation technique (côté développeur) : pas de validation sans lien de prévisualisation (c'est lui que le client ouvrira).
   if (statut === "VALIDEE") {
     const info = await avantValidationMaquette(id);
     if (info.maquette && info.lienManquant) return { error: `Renseignez d’abord le lien de prévisualisation de ${info.site} (fiche du site), puis validez la maquette.` };

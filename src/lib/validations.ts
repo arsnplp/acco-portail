@@ -150,7 +150,7 @@ export async function estValide(type: ValidationType, where: { siteId?: string; 
 }
 
 /**
- * Avant de valider une maquette : le lien de prévisualisation est-il renseigné (sinon on ne valide pas) et suis-je le dernier validateur
+ * Avant de valider une maquette : le lien de prévisualisation est-il renseigné (exigé du validateur technique seulement) et suis-je le dernier validateur
  * (les autres ont déjà validé) ? Si oui, l'écran ouvre une fenêtre « envoyer la maquette au client maintenant ? ».
  */
 export async function avantValidationMaquette(validationId: string) {
@@ -158,12 +158,16 @@ export async function avantValidationMaquette(validationId: string) {
   if (!v || v.type !== "MAQUETTE" || v.statut !== "EN_ATTENTE" || !v.siteId) return { maquette: false as const };
   const site = await prisma.site.findUnique({ where: { id: v.siteId }, select: { name: true, version: true, previewUrl: true, maquetteEnvoyeeAt: true, clientId: true, client: { select: { name: true } } } });
   if (!site) return { maquette: false as const };
-  const base = { maquette: true as const, siteId: v.siteId, site: site.name, version: site.version, client: site.client.name, lienManquant: !site.previewUrl?.trim() };
+  // Le lien de prévisualisation est l'affaire du côté développeur : seule la validation technique (Arsène) l'exige, pas celle des commerciaux.
+  const assigne = await prisma.user.findUnique({ where: { id: v.assigneId }, select: { id: true, role: true, email: true, droits: true } });
+  const sansLien = !site.previewUrl?.trim();
+  const base = { maquette: true as const, siteId: v.siteId, site: site.name, version: site.version, client: site.client.name, lienManquant: sansLien && !!assigne && estTechnique(assigne) };
   const rows = await prisma.validation.findMany({ where: { type: "MAQUETTE", siteId: v.siteId, assigneId: { not: v.assigneId } }, orderBy: { createdAt: "desc" }, select: { assigneId: true, statut: true } });
   const derniere = new Map<string, string>();
   for (const r of rows) if (!derniere.has(r.assigneId)) derniere.set(r.assigneId, r.statut);
   const dernier = !site.maquetteEnvoyeeAt && [...derniere.values()].every((s) => s === "VALIDEE");
-  if (!dernier || base.lienManquant) return { ...base, dernier: false as const, destinataires: [] as string[] };
+  // Sans lien, la maquette ne peut pas partir : pas de fenêtre d'envoi (le validateur technique, lui, est arrêté avant).
+  if (!dernier || sansLien) return { ...base, dernier: false as const, destinataires: [] as string[] };
   const { destinatairesMail } = await import("@/lib/mails-etape");
   return { ...base, dernier: true as const, destinataires: (await destinatairesMail(site.clientId, "maquette")).map((d) => d.email) };
 }
