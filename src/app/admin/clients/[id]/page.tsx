@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import { BackLink } from "@/components/ui/back-link";
 import { ArchiverButton, LogoForm } from "./forms";
 import { Apercu } from "./onglets/apercu";
+import { CompteOnglet } from "./onglets/compte";
 import { SitesOnglet } from "./onglets/sites";
 import { ContratsOnglet } from "./onglets/contrats";
 import { ContactsOnglet } from "./onglets/contacts";
@@ -38,12 +39,12 @@ export default async function ClientDetailPage({ params, searchParams }: { param
   await requireClientAcces(me, id);
   const client = await prisma.client.findUnique({
     where: { id },
-    select: { id: true, name: true, secteur: true, statut: true, archivedAt: true, reference: true, formule: true, logoMiniPath: true, logoPath: true, phone: true, email: true, address: true, siren: true, gmbUrl: true, createdAt: true, commercialId: true, developpeurId: true, commercial: { select: { id: true, firstName: true, email: true } }, developpeur: { select: { id: true, firstName: true, email: true } }, _count: { select: { sites: true, contrats: true, contacts: true } } },
+    select: { id: true, name: true, secteur: true, statut: true, archivedAt: true, reference: true, formule: true, logoMiniPath: true, logoPath: true, phone: true, email: true, address: true, siren: true, gmbUrl: true, createdAt: true, commercialId: true, developpeurId: true, commercial: { select: { id: true, firstName: true, email: true } }, developpeur: { select: { id: true, firstName: true, email: true } }, _count: { select: { sites: true, contrats: true, contacts: true, memberships: true } } },
   });
   if (!client) notFound();
   const externe = estExterne(me);
   const ia = !externe && (await featureEnabled("feature_ai"));
-  const onglets = ONGLETS.filter(([k]) => (k !== "intelligence" || ia) && !(externe && (k === "satisfaction" || k === "contrats")));
+  const onglets = ONGLETS.filter(([k]) => (k !== "intelligence" || ia) && !(externe && (k === "satisfaction" || k === "contrats" || k === "compte")));
   const onglet: Onglet = (onglets.some(([k]) => k === sp.onglet) ? sp.onglet : "apercu") as Onglet;
   const ctx = { clientId: client.id, me, finance: can(me, "finance"), externe, sp };
 
@@ -52,7 +53,7 @@ export default async function ClientDetailPage({ params, searchParams }: { param
       <BackLink fallback="/admin/clients" label="Clients" />
       {sp.acces === "envoye" && <p className="mt-3 rounded-card border border-green/40 bg-surface px-4 py-2 text-sm text-green">Client créé. Le mail « Espace client » est parti avec ses identifiants.</p>}
       {sp.acces === "pret" && <p className="mt-3 rounded-card border border-border bg-surface px-4 py-2 text-sm text-text-strong">Client créé. Son compte est prêt avec le mot de passe défini, aucun mail n’a été envoyé : transmettez-lui ses identifiants.</p>}
-      {sp.acces === "echec" && <p className="mt-3 rounded-card border border-pink/40 bg-surface px-4 py-2 text-sm text-pink">Client créé et compte prêt, mais le mail avec ses identifiants n’est pas parti (détail dans l’onglet Activité). Transmettez-lui ses identifiants ou envoyez-lui le lien de connexion depuis Contacts.</p>}
+      {sp.acces === "echec" && <p className="mt-3 rounded-card border border-pink/40 bg-surface px-4 py-2 text-sm text-pink">Client créé et compte prêt, mais le mail avec ses identifiants n’est pas parti (détail dans l’onglet Activité). Transmettez-lui ses identifiants ou envoyez-lui le lien de connexion depuis l’onglet Compte.</p>}
       <header className="mt-3 flex flex-wrap items-start gap-4">
         <LogoForm clientId={client.id} logo={client.logoMiniPath} name={client.name} externe={externe} />
         <div className="min-w-0 flex-1">
@@ -62,6 +63,7 @@ export default async function ClientDetailPage({ params, searchParams }: { param
             {client.formule && <Badge tone={FORMULE[client.formule].tone}>{FORMULE[client.formule].label}</Badge>}
             {client.statut === "ARCHIVE" && <Badge tone="neutral"><ArchiveIcon size={11} /> Archivé</Badge>}
             {client.statut === "SUSPENDU" && <Badge tone="pink">Suspendu</Badge>}
+            {!externe && <Link href={`/admin/clients/${client.id}?onglet=compte`}><Badge tone={client._count.memberships ? "green" : "pink"}>{client._count.memberships ? "Compte créé" : "Pas de compte"}</Badge></Link>}
           </h1>
           <p className="mt-1 text-sm text-text">
             {client.secteur ? <>{client.secteur} · </> : null}
@@ -85,6 +87,7 @@ export default async function ClientDetailPage({ params, searchParams }: { param
 
       <div className="mt-5">
         {onglet === "apercu" && <Apercu {...ctx} ia={ia} />}
+        {onglet === "compte" && !externe && <CompteOnglet {...ctx} />}
         {onglet === "sites" && <SitesOnglet {...ctx} />}
         {onglet === "contrats" && !externe && <ContratsOnglet {...ctx} />}
         {onglet === "contacts" && <ContactsOnglet {...ctx} />}

@@ -11,8 +11,6 @@ import { dedupe } from "./apercu";
 import { lien, type Ctx } from "./ctx";
 import { BoutonAppel } from "@/components/crm/bouton-appel";
 import { KeyRoundIcon } from "lucide-react";
-import { fmtDate } from "@/lib/format";
-import { AccesForm, RenvoyerLienButton } from "../acces-form";
 
 /** Onglet Contacts (4.3) : plusieurs interlocuteurs, contact principal, échanges reliés à chaque personne ; réattribution du référent. */
 export async function ContactsOnglet({ clientId, externe, me }: Ctx) {
@@ -20,10 +18,6 @@ export async function ContactsOnglet({ clientId, externe, me }: Ctx) {
     prisma.client.findUniqueOrThrow({ where: { id: clientId }, include: { contacts: { orderBy: [{ principal: "desc" }, { createdAt: "asc" }] }, crmProspect: { select: { id: true, contacts: { orderBy: [{ principal: "desc" }, { createdAt: "asc" }] } } }, commercial: { select: { id: true, firstName: true, email: true } } } }),
     commerciaux(),
     timelineClient(clientId, { canaux: ["email", "appel"], limite: 300 }),
-  ]);
-  const [membres, invitations] = await Promise.all([
-    prisma.clientMembership.findMany({ where: { clientId }, include: { user: { select: { id: true, email: true, firstName: true, lastName: true, createdAt: true } } }, orderBy: { createdAt: "asc" } }),
-    prisma.invitation.findMany({ where: { clientId }, orderBy: { createdAt: "desc" }, select: { email: true, createdAt: true, acceptedAt: true } }),
   ]);
   const contacts = dedupe([...client.contacts, ...(client.crmProspect?.contacts ?? [])]);
   return (
@@ -60,23 +54,7 @@ export async function ContactsOnglet({ clientId, externe, me }: Ctx) {
       </div>
       <SectionTitle>Ajouter un interlocuteur</SectionTitle>
       <ContactForm clientId={clientId} contact={null} />
-      {!externe && (
-        <>
-          <SectionTitle icon={KeyRoundIcon}>Accès à l’espace client ({membres.length})</SectionTitle>
-          {membres.length === 0 && <p className="text-sm text-pink">Personne n’a accès à l’espace client. Donnez l’accès au gérant ci-dessous : il reçoit un e-mail avec un lien de connexion et choisit son mot de passe.</p>}
-          {membres.length > 0 && (
-            <ul className="divide-y divide-border rounded-card border border-border bg-surface">
-              {membres.map((m) => { const inv = invitations.find((i) => i.email === m.user.email); return (
-                <li key={m.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
-                  <div className="min-w-0 flex-1"><p className="truncate font-medium text-title">{[m.user.firstName, m.user.lastName].filter(Boolean).join(" ") || m.user.email}</p><p className="truncate text-xs text-text">{m.user.email} · {m.role === "OWNER" ? "propriétaire" : "membre"}{inv ? ` · lien envoyé le ${fmtDate(inv.createdAt)}${inv.acceptedAt ? ", connecté" : ""}` : " · aucun lien envoyé"}</p></div>
-                  <RenvoyerLienButton clientId={clientId} userId={m.user.id} />
-                </li>
-              ); })}
-            </ul>
-          )}
-          <AccesForm clientId={clientId} contacts={contacts.filter((c) => c.email).map((c) => ({ email: c.email!, prenom: c.prenom }))} />
-        </>
-      )}
+      {!externe && <p className="text-sm text-text"><KeyRoundIcon size={14} className="mr-1 inline" aria-hidden />Le compte de l’espace client (le voir, le créer) se gère dans l’onglet <Link href={lien(clientId, "compte")} className="font-semibold text-title underline-offset-2 hover:underline">Compte</Link>.</p>}
       {!externe && (
         <>
           <SectionTitle icon={ArrowLeftRightIcon}>Commercial référent</SectionTitle>

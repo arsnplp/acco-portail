@@ -23,7 +23,7 @@ export function NewClientForm() {
       </section>
       <section className="space-y-4">
         <h2 className="text-base">Gérant (compte principal)</h2>
-        <p className="text-sm text-text">Le compte est créé tout de suite. Avec un mot de passe, le gérant peut se connecter aussitôt avec son email ; sans mot de passe, rien ne part et le lien de connexion s’envoie plus tard depuis la fiche (Contacts).</p>
+        <p className="text-sm text-text">Le compte est créé tout de suite. Avec un mot de passe, le gérant peut se connecter aussitôt avec son email ; sans mot de passe, rien ne part et le lien de connexion s’envoie plus tard depuis la fiche (onglet Compte).</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Prénom"><Input name="ownerFirstName" required /></Field>
           <Field label="Nom"><Input name="ownerLastName" /></Field>

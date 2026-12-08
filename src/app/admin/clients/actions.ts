@@ -29,7 +29,7 @@ const clientSchema = z.object({
 /**
  * Nouveau client. Avec un mot de passe : le compte du gérant est prêt tout de suite et, si la case est cochée, le mail « Espace client »
  * part avec ses identifiants (adresse e-mail + ce mot de passe). Sans mot de passe : rien ne part, le lien de connexion s'envoie plus tard
- * depuis la fiche (Contacts → Accès), comme avant.
+ * depuis la fiche (onglet Compte), comme avant.
  */
 export async function createClient(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const me = await requireTeam();
@@ -392,7 +392,7 @@ export async function ajouterAcces(clientId: string, prev: ActionState, formData
     if (formData.get("inviter") !== "on") return { ok: `Compte créé pour ${email} avec le mot de passe défini. Aucun mail envoyé : transmettez-lui ses identifiants.` };
     const me = await requireTeam();
     const r = await sendIdentifiantsEmail({ email, firstName: String(formData.get("firstName") ?? "").trim() || null, motDePasse, clientId, inviterId: me.id }).catch((e) => ({ sent: false as const, error: (e as Error).message }));
-    await logActivite({ kind: "email", texte: r.sent ? `Mail « Espace client » avec identifiants envoyé à ${email}` : `Mail « Espace client » non parti pour ${email}`, href: `/admin/clients/${clientId}?onglet=contacts`, userId: me.id, clientId });
+    await logActivite({ kind: "email", texte: r.sent ? `Mail « Espace client » avec identifiants envoyé à ${email}` : `Mail « Espace client » non parti pour ${email}`, href: `/admin/clients/${clientId}?onglet=compte`, userId: me.id, clientId });
     return r.sent ? { ok: `Compte créé et identifiants envoyés à ${email}.` } : { ok: `Compte créé avec le mot de passe défini, mais le mail n’est pas parti${"error" in r && r.error ? ` (${r.error})` : " (clé Resend absente)"}. Transmettez-lui ses identifiants.` };
   }
   if (user && formData.get("inviter") === "on") {
