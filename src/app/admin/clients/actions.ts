@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireTeam } from "@/lib/auth";
-import { ensureAuthUser, sendInvitationEmail } from "@/lib/invitations";
+import { compteAuth, definirMotDePasse, ensureAuthUser, sendIdentifiantsEmail, sendInvitationEmail } from "@/lib/invitations";
+import { passwordSchema } from "@/lib/password";
 import { can, estExterne } from "@/lib/permissions";
 import { requireClientAcces } from "@/lib/perimetre";
 import { agitCommeReferent } from "@/lib/delegations";
@@ -25,17 +26,29 @@ const clientSchema = z.object({
   ownerLastName: z.string().trim().optional(),
 });
 
+/**
+ * Nouveau client. Avec un mot de passe : le compte du gérant est prêt tout de suite et, si la case est cochée, le mail « Espace client »
+ * part avec ses identifiants (adresse e-mail + ce mot de passe). Sans mot de passe : rien ne part, le lien de connexion s'envoie plus tard
+ * depuis la fiche (Contacts → Accès), comme avant.
+ */
 export async function createClient(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  await requireTeam();
+  const me = await requireTeam();
   const raw = Object.fromEntries(formData) as Record<string, string>;
   const parsed = clientSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const d = parsed.data;
   const ownerEmail = d.ownerEmail.toLowerCase();
+  const motDePasse = String(formData.get("ownerPassword") ?? "");
+  if (motDePasse) { const mdp = passwordSchema.safeParse(motDePasse); if (!mdp.success) return { error: `Mot de passe : ${mdp.error.issues[0].message}` }; }
 
   let userId: string;
+  const meta = { first_name: d.ownerFirstName, last_name: d.ownerLastName };
   try {
-    userId = await ensureAuthUser(ownerEmail, { first_name: d.ownerFirstName, last_name: d.ownerLastName });
+    const compte = await compteAuth(ownerEmail, meta);
+    userId = compte.id;
+    // Compte déjà existant (autre client, membre de l'équipe…) : on ne touche jamais à son mot de passe.
+    if (motDePasse && !compte.cree) return { error: "Un compte existe déjà avec cet e-mail : son mot de passe ne peut pas être remplacé ici. Laissez le mot de passe vide (la personne garde le sien) ou utilisez un autre e-mail." };
+    if (motDePasse) await definirMotDePasse(userId, motDePasse, meta);
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Impossible de créer le compte" };
   }
@@ -61,8 +74,15 @@ export async function createClient(_prev: ActionState, formData: FormData): Prom
       },
     },
   });
+  // Identifiants : envoyés seulement si un mot de passe a été défini et que la case est restée cochée. Le mot de passe n'est ni stocké ni journalisé.
+  let acces = "";
+  if (motDePasse && formData.get("envoyerIdentifiants") === "on") {
+    const r = await sendIdentifiantsEmail({ email: ownerEmail, firstName: d.ownerFirstName, motDePasse, clientId: client.id, inviterId: me.id }).catch((e) => ({ sent: false as const, error: (e as Error).message }));
+    acces = r.sent ? "envoye" : "echec";
+    await logActivite({ kind: "email", texte: r.sent ? `Mail « Espace client » avec identifiants envoyé à ${ownerEmail}` : `Mail « Espace client » non parti pour ${ownerEmail} : ${"error" in r && r.error ? r.error : "clé Resend absente"}`, href: `/admin/clients/${client.id}`, userId: me.id, clientId: client.id });
+  } else if (motDePasse) acces = "pret";
   revalidatePath("/admin/clients");
-  redirect(`/admin/clients/${client.id}`);
+  redirect(`/admin/clients/${client.id}${acces ? `?acces=${acces}` : ""}`);
 }
 
 /** Informations légales du client (SIRET, forme juridique, TVA, RCS, capital, signataire) : base des contrats générés. */

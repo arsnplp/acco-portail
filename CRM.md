@@ -58,6 +58,9 @@ une tâche « Envoyer le mail » apparaît dans Tâches et sur la fiche du clien
 Par défaut, ce qui partait déjà seul reste automatique (Maquette prête, Modification terminée) ; les nouveaux (Bienvenue, Site en ligne,
 Rendez-vous, Demande d'avis) attendent un clic. Un envoi automatique qui échoue (clé Resend absente, aucun destinataire) retombe en tâche.
 Destinataires : les membres de l'espace client selon leurs préférences, à défaut le contact principal. Chaque envoi est tracé (tâche faite + activité).
+Nouveau client (Clients → Nouveau) : champ facultatif « Mot de passe de son espace client » (bouton Générer). Rempli, le compte du gérant est prêt
+tout de suite et, case cochée, le mail « Espace client » part avec ses identifiants (son email et ce mot de passe) ; le mot de passe d'un compte
+déjà existant n'est jamais remplacé, et il n'est ni stocké ni journalisé par l'app. Vide : comme avant, lien de connexion envoyé depuis la fiche.
 Logique : `src/lib/mails-etape.ts`. Aperçu : `/admin/mails/apercu?type=<mail>`. Aucune migration de base.
 
 ## Fiche client (Suivi)

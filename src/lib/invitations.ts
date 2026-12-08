@@ -4,19 +4,41 @@ import { sendEmail, appUrl } from "@/lib/email";
 import { rendreMailEtape } from "@/lib/emails/acco";
 import { checkRealEmail } from "@/lib/email-check";
 
-/** Crée (ou retrouve) le compte Auth sans envoyer d'email Supabase. */
-export async function ensureAuthUser(email: string, meta: Record<string, string | undefined>) {
+/** Crée (ou retrouve) le compte Auth sans envoyer d'email Supabase ; `cree` dit si le compte vient d'être créé à l'instant. */
+export async function compteAuth(email: string, meta: Record<string, string | undefined>): Promise<{ id: string; cree: boolean }> {
   const real = await checkRealEmail(email);
   if (!real.ok) throw new Error(real.error);
   const sb = createSupabaseAdmin();
   const { data: created, error } = await sb.auth.admin.createUser({ email, email_confirm: true, user_metadata: meta });
-  if (!error) return created.user.id;
+  if (!error) return { id: created.user.id, cree: true };
   const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) return existing.id;
+  if (existing) return { id: existing.id, cree: false };
   const { data } = await sb.auth.admin.listUsers({ perPage: 1000 });
   const u = data?.users.find((x) => x.email?.toLowerCase() === email);
   if (!u) throw new Error(error.message);
-  return u.id;
+  return { id: u.id, cree: false };
+}
+export const ensureAuthUser = async (email: string, meta: Record<string, string | undefined>) => (await compteAuth(email, meta)).id;
+
+/**
+ * Mot de passe défini par l'équipe à la création d'un client. À n'appeler que pour un compte tout juste créé :
+ * on ne remplace jamais le mot de passe d'un compte existant. Le mot de passe n'est enregistré nulle part ailleurs.
+ */
+export async function definirMotDePasse(userId: string, motDePasse: string, meta: Record<string, string | undefined>) {
+  const { error } = await createSupabaseAdmin().auth.admin.updateUserById(userId, { password: motDePasse, user_metadata: { ...meta, password_set: true } });
+  if (error) throw new Error(error.message);
+}
+
+/** Mail « Espace client » avec les identifiants (adresse e-mail + mot de passe défini par l'équipe) ; le bouton ouvre la page de connexion. */
+export async function sendIdentifiantsEmail(opts: { email: string; firstName?: string | null; motDePasse: string; clientId: string; inviterId?: string | null }) {
+  await prisma.invitation.create({ data: { clientId: opts.clientId, email: opts.email, invitedBy: opts.inviterId ?? null, expiresAt: new Date(Date.now() + 7 * 86400_000) } });
+  const mail = rendreMailEtape("espace_client", {
+    prenom: opts.firstName,
+    lien: appUrl("/connexion"),
+    identifiants: { email: opts.email, motDePasse: opts.motDePasse },
+    note: "Vous pouvez changer ce mot de passe à tout moment depuis « Mon compte », dans votre espace.",
+  });
+  return sendEmail({ to: opts.email, subject: mail.subject, html: mail.html, text: mail.text });
 }
 
 /**

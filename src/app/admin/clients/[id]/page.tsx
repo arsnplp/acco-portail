@@ -25,7 +25,7 @@ import { IntelligenceOnglet } from "./onglets/intelligence";
 import { SatisfactionOnglet } from "./onglets/satisfaction";
 import { ONGLETS, type Onglet } from "./onglets/ctx";
 
-type SP = { onglet?: string; canal?: string; site?: string; qui?: string; periode?: string; contact?: string };
+type SP = { acces?: string; onglet?: string; canal?: string; site?: string; qui?: string; periode?: string; contact?: string };
 
 /**
  * Fiche client (section 4) : page principale récapitulative + onglets. Les externes n'y accèdent que pour les clients de
@@ -50,6 +50,9 @@ export default async function ClientDetailPage({ params, searchParams }: { param
   return (
     <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 lg:px-8 lg:py-8">
       <BackLink fallback="/admin/clients" label="Clients" />
+      {sp.acces === "envoye" && <p className="mt-3 rounded-card border border-green/40 bg-surface px-4 py-2 text-sm text-green">Client créé. Le mail « Espace client » est parti avec ses identifiants.</p>}
+      {sp.acces === "pret" && <p className="mt-3 rounded-card border border-border bg-surface px-4 py-2 text-sm text-text-strong">Client créé. Son compte est prêt avec le mot de passe défini, aucun mail n’a été envoyé : transmettez-lui ses identifiants.</p>}
+      {sp.acces === "echec" && <p className="mt-3 rounded-card border border-pink/40 bg-surface px-4 py-2 text-sm text-pink">Client créé et compte prêt, mais le mail avec ses identifiants n’est pas parti (détail dans l’onglet Activité). Transmettez-lui ses identifiants ou envoyez-lui le lien de connexion depuis Contacts.</p>}
       <header className="mt-3 flex flex-wrap items-start gap-4">
         <LogoForm clientId={client.id} logo={client.logoMiniPath} name={client.name} externe={externe} />
         <div className="min-w-0 flex-1">

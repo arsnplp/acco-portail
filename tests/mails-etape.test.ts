@@ -37,6 +37,14 @@ describe("mails d'étape (gabarits de Bilel)", () => {
     expect(html).toContain('href="https://app.acco-lab.fr/accompagnement"');
   });
 
+  it("espace client : identifiants (e-mail et mot de passe) quand l'équipe a défini le mot de passe", () => {
+    const { html, text } = rendreMailEtape("espace_client", { prenom: "Léa", lien: "https://app.acco-lab.fr/connexion", identifiants: { email: "lea@exemple.fr", motDePasse: "Abc<123>x" } });
+    expect(text).toContain("Adresse e-mail : lea@exemple.fr\nMot de passe : Abc<123>x");
+    expect(html).toContain("Abc&lt;123&gt;x");
+    expect(html).toContain('href="https://app.acco-lab.fr/connexion"');
+    expect(rendreMailEtape("espace_client", { prenom: "Léa" }).html).not.toContain("Mot de passe");
+  });
+
   it("boutons : lien fourni, lien d'avis par défaut, version de la maquette", () => {
     expect(rendreMailEtape("site_pret", { lien: "https://exemple.fr" }).html).toContain('href="https://exemple.fr"');
     expect(rendreMailEtape("demande_avis", {}).html).toContain("https://g.page/r/");
