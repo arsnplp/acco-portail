@@ -11,6 +11,7 @@ import { chargerBrief, completude, lireContenu } from "@/lib/brief";
 import { logActivite } from "@/lib/activite";
 import { creerTache } from "@/lib/taches-client";
 import { notifyClient } from "@/lib/notify";
+import { declencherMailEtape } from "@/lib/mails-etape";
 import { sendPushToUser } from "@/lib/push";
 import { stepLabel } from "@/lib/labels";
 
@@ -72,7 +73,9 @@ export async function envoyerMaquette(siteId: string, userId: string) {
   if (!(await estValide("MAQUETTE", { siteId }))) return { error: "La maquette n’est pas validée en interne (Bilel et Arsène)." };
   if (!site.previewUrl) return { error: "Renseignez d’abord le lien de prévisualisation du site." };
   await prisma.site.update({ where: { id: siteId }, data: { maquetteEnvoyeeAt: new Date(), maquetteEnvoyeeParId: userId } });
-  await notifyClient({ clientId: site.clientId, siteId, kind: "MAQUETTE_DISPONIBLE", pref: "changes", title: `Votre maquette V${site.version} est disponible`, body: `${site.name} : découvrez-la dans votre espace et dites-nous ce que vous en pensez.`, href: `/sites/${siteId}` }).catch(() => null);
+  await notifyClient({ clientId: site.clientId, siteId, kind: "MAQUETTE_DISPONIBLE", pref: "changes", title: `Votre maquette V${site.version} est disponible`, body: `${site.name} : découvrez-la dans votre espace et dites-nous ce que vous en pensez.`, href: `/sites/${siteId}`, sansEmail: true }).catch(() => null);
+  // Email : gabarit « Maquette prête », automatique ou sur clic selon Paramètres → Mails aux clients.
+  await declencherMailEtape("maquette", { clientId: site.clientId, siteId, objetId: `${siteId}:v${site.version}`, userId });
   await prisma.tacheClient.updateMany({ where: { siteId, type: "RDV_A_PLANIFIER", statut: "A_FAIRE", source: "maquette" }, data: { statut: "FAIT", faitAt: new Date() } });
   await logActivite({ kind: "site_etape", texte: `${site.name} : maquette V${site.version} envoyée au client`, href: `/admin/sites/${siteId}`, userId, clientId: site.clientId, siteId });
   return { ok: true as const };

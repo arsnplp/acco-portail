@@ -212,6 +212,9 @@ export async function creerRdvClientAction(clientId: string, _prev: ActionState,
   const { upsertAgendaEvent } = await import("@/lib/agenda");
   const g = await upsertAgendaEvent(rdv.commercialId!, `rdv-client:${rdv.id}`, { titre: `${d.titre?.trim() || "RDV"} · ${client?.name ?? "client"}`, debut, fin: new Date(debut.getTime() + dureeMin * 60_000), lieu: rdv.lieu, description: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/admin/clients/${clientId}`, invites, meet: d.meet === "on" }).catch(() => ({ ok: false, meetUrl: null }));
   if (g.meetUrl) await prisma.rendezVous.update({ where: { id: rdv.id }, data: { meetUrl: g.meetUrl } });
+  // Mail de confirmation au client : automatique ou sur clic selon Paramètres → Mails aux clients.
+  const { declencherMailEtape } = await import("@/lib/mails-etape");
+  await declencherMailEtape("rdv_confirmation", { clientId, siteId: d.siteId || null, objetId: rdv.id, userId: me.id });
   // Une tâche « RDV à planifier » encore ouverte est close.
   await prisma.tacheClient.updateMany({ where: { clientId, type: "RDV_A_PLANIFIER", statut: "A_FAIRE", ...(d.siteId ? { OR: [{ siteId: d.siteId }, { siteId: null }] } : {}) }, data: { statut: "FAIT", faitAt: new Date() } });
   await logActivite({ kind: "rdv", texte: `RDV fixé le ${debut.toLocaleDateString("fr-FR")}${d.titre ? ` : ${d.titre.trim()}` : ""}`, href: `/admin/clients/${clientId}?onglet=taches`, userId: me.id, clientId, siteId: d.siteId || null });

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { isGestionnaire, requireTeam, requireGestionnaire } from "@/lib/auth";
 import type { ProjectStep, SiteStatus } from "@prisma/client";
 import { maybeCreateReviewPrompt } from "@/lib/review-prompt";
+import { declencherMailEtape } from "@/lib/mails-etape";
 import { logActivite } from "@/lib/activite";
 import { stepLabel } from "@/lib/labels";
 import { can } from "@/lib/permissions";
@@ -81,6 +82,7 @@ export async function updateSite(siteId: string, _prev: ActionState, formData: F
     await logActivite({ kind: "site_dev", texte: `${before.name} : développeur ${before.developpeur ? teamName(before.developpeur) : "personne"} → ${nouveau ? teamName(nouveau) : "personne"}`, href: `/admin/sites/${siteId}`, userId: admin.id, clientId: before.clientId, siteId });
   }
   if (goesLive) await maybeCreateReviewPrompt(before.clientId, "SITE_EN_LIGNE");
+  if (goesLive) await declencherMailEtape("site_pret", { clientId: before.clientId, siteId, objetId: siteId, userId: admin.id });
   if (goesLive) { await logActivite({ kind: "site_statut", texte: `${before.name} est en ligne`, href: `/admin/sites/${siteId}`, userId: admin.id, clientId: before.clientId, siteId }); await tachesRecurrentesLivraison(siteId, admin.id); }
   else if (projectStep !== before.projectStep) {
     await logActivite({ kind: "site_etape", texte: `${before.name} passe à « ${stepLabel(projectStep)} »`, href: `/admin/sites/${siteId}`, userId: admin.id, clientId: before.clientId, siteId });
@@ -274,6 +276,7 @@ export async function livrerSite(siteId: string): Promise<{ error?: string }> {
     await tx.notification.create({ data: { clientId: site.clientId, siteId, kind: "SITE_EN_LIGNE", title: "Votre site est en ligne", body: site.name, href: `/sites/${siteId}` } });
   });
   await maybeCreateReviewPrompt(site.clientId, "SITE_EN_LIGNE");
+  await declencherMailEtape("site_pret", { clientId: site.clientId, siteId, objetId: siteId, userId: me.id });
   await logActivite({ kind: "site_statut", texte: `${site.name} livré : en ligne`, href: `/admin/sites/${siteId}`, userId: me.id, clientId: site.clientId, siteId });
   await tachesRecurrentesLivraison(siteId, me.id);
   revalidatePath("/admin/production");

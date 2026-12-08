@@ -6,6 +6,7 @@ import { requireTeam } from "@/lib/auth";
 import type { ChangeRequestStatus } from "@prisma/client";
 import { CLAUDE_BUSY, changeDoneNotification, claudeNeedsMerge, recordChangeHistory } from "@/lib/change-requests";
 import { notifyClient } from "@/lib/notify";
+import { declencherMailEtape } from "@/lib/mails-etape";
 import { featureEnabled } from "@/lib/settings";
 import { logActivite } from "@/lib/activite";
 import { CHANGE_STATUS } from "@/lib/labels";
@@ -47,7 +48,11 @@ export async function moveChange(reqId: string, status: ChangeRequestStatus) {
     });
     if (status === "TERMINEE") await recordChangeHistory(tx, cr, admin.id, now);
   });
-  if (status === "TERMINEE") await notifyClient(changeDoneNotification(cr, cr.site)).catch((e) => console.warn("[notify]", (e as Error).message));
+  if (status === "TERMINEE") {
+    await notifyClient({ ...changeDoneNotification(cr, cr.site), sansEmail: true }).catch((e) => console.warn("[notify]", (e as Error).message));
+    // Email : gabarit « Modification terminée », automatique ou sur clic selon Paramètres → Mails aux clients.
+    await declencherMailEtape("modif_finie", { clientId: cr.site.clientId, siteId: cr.siteId, objetId: cr.id, userId: admin.id });
+  }
   await logActivite({ kind: "modification", texte: `Modification « ${cr.title} » (${cr.site.name}) : ${CHANGE_STATUS[status].label.toLowerCase()}`, href: "/admin/modifications", userId: admin.id, clientId: cr.site.clientId, siteId: cr.siteId });
   revalidate(cr.siteId);
 }

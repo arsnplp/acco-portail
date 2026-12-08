@@ -14,6 +14,7 @@ import { teamName } from "@/lib/crm";
 import { MODULES } from "@/lib/roles";
 import { cn } from "@/lib/cn";
 import { NouvelleTacheForm, TacheRowActions } from "./liste";
+import { BoutonMailEtape } from "@/components/admin/bouton-mail-etape";
 
 export const metadata = { title: "Tâches" };
 const TYPE_LABEL: Record<string, string> = { RELANCE: "Relance", RDV_A_PLANIFIER: "RDV à planifier", APPEL: "Appel", EMAIL: "Email", DOCUMENT: "Document", MAINTENANCE: "Maintenance", AUTRE: "Autre" };
@@ -68,8 +69,9 @@ export default async function TachesPage({ searchParams }: { searchParams: Promi
                 <LogoClient id={t.client.id} name={t.client.name} logo={t.client.logoMiniPath} size={28} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-title">{t.titre} <Badge tone="neutral">{TYPE_LABEL[t.type]}</Badge>{t.statut !== "A_FAIRE" && <Badge tone={t.statut === "FAIT" ? "green" : "neutral"} className="ml-1">{t.statut === "FAIT" ? "Faite" : "Annulée"}</Badge>}</p>
-                  <p className={cn("truncate text-xs", retard ? "text-pink" : "text-text")}><Link href={`/admin/clients/${t.client.id}?onglet=taches`} className="hover:underline">{t.client.name}</Link>{t.site ? ` · ${t.site.name}` : ""} · {t.echeance ? `${retard ? "en retard · " : ""}${fmtDate(t.echeance)}` : "sans échéance"} · {t.responsable ? teamName(t.responsable) : "sans responsable"}{t.source ? ` · origine : ${t.source}` : ""}{t.description ? ` · ${t.description}` : ""}</p>
+                  <p className={cn("truncate text-xs", retard ? "text-pink" : "text-text")}><Link href={`/admin/clients/${t.client.id}?onglet=taches`} className="hover:underline">{t.client.name}</Link>{t.site ? ` · ${t.site.name}` : ""} · {t.echeance ? `${retard ? "en retard · " : ""}${fmtDate(t.echeance)}` : "sans échéance"} · {t.responsable ? teamName(t.responsable) : "sans responsable"}{t.source && !t.source.startsWith("mail:") ? ` · origine : ${t.source}` : ""}{t.description ? ` · ${t.description}` : ""}</p>
                 </div>
+                {t.statut === "A_FAIRE" && t.source?.startsWith("mail:") && !estExterne(me) && <BoutonMailEtape tacheId={t.id} />}
                 {t.statut === "A_FAIRE" && <TacheRowActions id={t.id} responsableId={t.responsableId} membres={membres} echeance={t.echeance ? t.echeance.toLocaleDateString("en-CA", { timeZone: "Europe/Paris" }) : ""} />}
               </li>
             );

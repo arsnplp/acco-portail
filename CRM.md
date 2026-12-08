@@ -49,6 +49,17 @@ terminées, actions), équipe, historique global.
 - Conseils : recommandations automatiques (fiche Google, actualités GMB, campagne d'avis, article de blog, réseaux sociaux,
   Pages Jaunes, formulaire de contact) classées par priorité, reformulées par Claude si une clé Anthropic est active ; recalculées chaque semaine.
 
+## Mails aux clients (mails d'étape)
+Sept mails aux couleurs d'Acco (gabarits de Bilel, `src/lib/emails/acco.ts`), chacun lié à une étape : Bienvenue (premier contrat signé),
+Espace client (création de l'accès), Maquette prête (clic « Envoyer maquette »), Site en ligne (zone Livré), Modification terminée,
+Confirmation de rendez-vous (RDV fixé sur la fiche client), Demande d'avis (le client confirme qu'une modification lui convient).
+Paramètres → Mails aux clients (gestionnaire) : un interrupteur par mail. Activé, le mail part tout seul à l'étape. Désactivé, rien ne part :
+une tâche « Envoyer le mail » apparaît dans Tâches et sur la fiche du client (onglet Tâches & RDV) avec « Aperçu » et « Envoyer le mail ».
+Par défaut, ce qui partait déjà seul reste automatique (Maquette prête, Modification terminée) ; les nouveaux (Bienvenue, Site en ligne,
+Rendez-vous, Demande d'avis) attendent un clic. Un envoi automatique qui échoue (clé Resend absente, aucun destinataire) retombe en tâche.
+Destinataires : les membres de l'espace client selon leurs préférences, à défaut le contact principal. Chaque envoi est tracé (tâche faite + activité).
+Logique : `src/lib/mails-etape.ts`. Aperçu : `/admin/mails/apercu?type=<mail>`. Aucune migration de base.
+
 ## Fiche client (Suivi)
 `/admin/clients/<id>` : informations et contacts (ceux de la fiche prospect liée), contrat et offre (formule Essentiel / Référence /
 Conquête / Signature, dates d'engagement, « Suivi par », développeur attitré, client référence épinglé en tête de liste), technique

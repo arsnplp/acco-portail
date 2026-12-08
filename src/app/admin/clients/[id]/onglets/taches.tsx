@@ -7,6 +7,8 @@ import { fmtDate } from "@/lib/format";
 import { MODULES } from "@/lib/roles";
 import { RdvButtons, RdvForm, TacheButtons, TacheForm } from "../forms";
 import type { Ctx } from "./ctx";
+import { estExterne } from "@/lib/permissions";
+import { BoutonMailEtape } from "@/components/admin/bouton-mail-etape";
 
 const TYPE_LABEL = { RELANCE: "Relance", RDV_A_PLANIFIER: "RDV à planifier", APPEL: "Appel", EMAIL: "Email", DOCUMENT: "Document", MAINTENANCE: "Maintenance", AUTRE: "Autre" } as const;
 const RESULTAT = { PREVU: ["Prévu", "blue"], FAIT: ["Tenu", "green"], NO_SHOW: ["Absent", "pink"], ANNULE: ["Annulé", "neutral"] } as const;
@@ -34,11 +36,12 @@ export async function TachesOnglet({ clientId, me }: Ctx) {
           {aFaire.map((t) => {
             const retard = t.echeance && t.echeance < now;
             return (
-              <li key={t.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+              <li key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-title">{t.titre} <span className="font-normal text-text">· {TYPE_LABEL[t.type]}</span></p>
-                  <p className={`truncate text-xs ${retard ? "text-pink" : "text-text"}`}>{t.echeance ? `${retard ? "En retard · " : ""}${fmtDate(t.echeance)}` : "Sans échéance"} · {t.responsable ? teamName(t.responsable) : "sans responsable"}{t.site ? ` · ${t.site.name}` : ""}{t.description ? ` · ${t.description}` : ""}{t.source ? ` · origine : ${t.source}` : ""}</p>
+                  <p className={`truncate text-xs ${retard ? "text-pink" : "text-text"}`}>{t.echeance ? `${retard ? "En retard · " : ""}${fmtDate(t.echeance)}` : "Sans échéance"} · {t.responsable ? teamName(t.responsable) : "sans responsable"}{t.site ? ` · ${t.site.name}` : ""}{t.description ? ` · ${t.description}` : ""}{t.source && !t.source.startsWith("mail:") ? ` · origine : ${t.source}` : ""}</p>
                 </div>
+                {t.source?.startsWith("mail:") && !estExterne(me) && <BoutonMailEtape tacheId={t.id} />}
                 <TacheButtons clientId={clientId} tacheId={t.id} />
               </li>
             );

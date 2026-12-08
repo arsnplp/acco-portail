@@ -57,7 +57,11 @@ export async function createChangeRequest(siteId: string, _prev: ChangeFormState
 export async function confirmChange(siteId: string, reqId: string) {
   const { site, client } = await requireClientSite(siteId);
   const r = await prisma.changeRequest.updateMany({ where: { id: reqId, siteId: site.id, status: "TERMINEE", confirmedAt: null }, data: { confirmedAt: new Date() } });
-  if (r.count > 0) await maybeCreateReviewPrompt(client.id, "MODIFICATION_CONFIRMEE");
+  if (r.count > 0) {
+    const prompt = await maybeCreateReviewPrompt(client.id, "MODIFICATION_CONFIRMEE");
+    // Même moment positif : mail « Demande d’avis », automatique ou sur clic selon Paramètres → Mails aux clients.
+    if (prompt) { const { declencherMailEtape } = await import("@/lib/mails-etape"); await declencherMailEtape("demande_avis", { clientId: client.id, objetId: prompt.id }); }
+  }
   revalidatePath(`/sites/${site.id}/modifications`);
   revalidatePath("/");
 }

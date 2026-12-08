@@ -29,6 +29,18 @@ export async function changerStatutTache(id: string, statut: "FAIT" | "ANNULEE" 
   await prisma.tacheClient.update({ where: { id }, data: { statut, faitAt: statut === "FAIT" ? new Date() : null } });
   revalidatePath("/admin/taches"); revalidatePath(`/admin/clients/${t.clientId}`); revalidatePath("/admin");
 }
+/** Tâche « Envoyer le mail … » (mail d'étape en attente) : un clic envoie le mail au client et clôt la tâche. */
+export async function envoyerMailTacheAction(id: string): Promise<{ ok?: string; error?: string }> {
+  const me = await requireTeam();
+  if (estExterne(me)) return { error: "Réservé à l’équipe interne." };
+  const t = await prisma.tacheClient.findUnique({ where: { id }, select: { clientId: true } });
+  if (!t) return { error: "Tâche introuvable." };
+  await requireClientAcces(me, t.clientId);
+  const { envoyerMailTache } = await import("@/lib/mails-etape");
+  const r = await envoyerMailTache(id, me);
+  revalidatePath("/admin/taches"); revalidatePath(`/admin/clients/${t.clientId}`); revalidatePath("/admin");
+  return r;
+}
 export async function changerEcheanceTache(id: string, echeance: string, motif: string) {
   const me = await requireTeam();
   const t = await prisma.tacheClient.findUnique({ where: { id }, select: { clientId: true, titre: true, echeance: true } });

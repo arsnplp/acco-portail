@@ -21,6 +21,8 @@ export async function notifyClient(opts: {
   emailHtml?: string;
   emailSubject?: string;
   emailText?: string;
+  /** Fil et push seulement : l'email est pris en charge ailleurs (mail d'étape, src/lib/mails-etape.ts). */
+  sansEmail?: boolean;
 }) {
   await prisma.notification.create({
     data: { clientId: opts.clientId, siteId: opts.siteId ?? null, kind: opts.kind, title: opts.title, body: opts.body, href: opts.href },
@@ -31,7 +33,7 @@ export async function notifyClient(opts: {
       const p = user.notificationPref;
       if (p && !p[opts.pref]) return;
       if (!p || p.pushEnabled) await sendPushToUser(user.id, { title: opts.title, body: opts.body, url: opts.href ? appUrl(opts.href) : appUrl("/"), tag: opts.kind });
-      if (p && !p.emailEnabled) return;
+      if (opts.sansEmail || (p && !p.emailEnabled)) return;
       await sendEmail({
         to: user.email,
         subject: opts.emailSubject ?? opts.title,

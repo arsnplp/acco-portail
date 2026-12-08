@@ -13,7 +13,8 @@ import { FileSignatureIcon } from "lucide-react";
 import { ServicesForm } from "./services-form";
 import { isGestionnaire, requireTeam } from "@/lib/auth";
 import { secretsStatus, featureToggles } from "@/lib/settings";
-import { KeyRoundIcon, Link2Icon, SettingsIcon } from "lucide-react";
+import { KeyRoundIcon, Link2Icon, MailIcon, SettingsIcon } from "lucide-react";
+import { MailsEtapeForm } from "./mails-form";
 import { GOOGLE_MSG, MesParametres } from "./moi";
 import { IaIntegrationsForm } from "./ia-form";
 import { RDV_MODELE_DEFAUT } from "@/lib/rdv-modele";
@@ -66,6 +67,9 @@ export default async function ParametresPage({ searchParams }: { searchParams: P
       </Card>
 
       {ia}
+
+      <SectionTitle icon={MailIcon}>Mails aux clients</SectionTitle>
+      <MailsEtapeForm />
 
       <SectionTitle icon={KeyRoundIcon}>Clés API</SectionTitle>
       <ServicesForm secrets={secrets} toggles={toggles} googleConnected={Boolean(email)} />

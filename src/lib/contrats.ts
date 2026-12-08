@@ -352,6 +352,11 @@ export async function convertirEnClient(contratId: string): Promise<{ clientId: 
       await sendInvitationEmail({ email: principal.email.toLowerCase(), firstName: principal.prenom, clientName: nom, clientId, inviterId: c.commercialId });
     } catch (e) { console.warn("[conversion] portail", (e as Error).message); }
   }
+  // Mail de bienvenue : une seule fois par client, à son premier contrat (automatique ou sur clic selon Paramètres → Mails aux clients).
+  if (cree || (await prisma.contrat.count({ where: { clientId, id: { not: contratId } } })) === 0) {
+    const { declencherMailEtape } = await import("@/lib/mails-etape");
+    await declencherMailEtape("bienvenue", { clientId, siteId, objetId: clientId, userId: c.commercialId });
+  }
   // Tâche commerciale : compléter le brief ; validation attendue plus tard (brief commercial puis technique).
   if (siteId) await prisma.tacheClient.create({ data: { clientId, siteId, contratId, type: "DOCUMENT", titre: "Compléter le brief avec le client", echeance: new Date(Date.now() + 7 * 86400_000), responsableId: c.commercialId, source: "signature" } });
   await logActivite({ kind: "conversion", texte: cree ? "Nouveau client créé à la signature" : "Contrat rattaché à la fiche client existante", href: `/admin/clients/${clientId}`, clientId, siteId, userId: c.commercialId });

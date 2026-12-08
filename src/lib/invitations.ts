@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
-import { sendEmail, layout, appUrl } from "@/lib/email";
+import { sendEmail, appUrl } from "@/lib/email";
+import { rendreMailEtape } from "@/lib/emails/acco";
 import { checkRealEmail } from "@/lib/email-check";
 
 /** Crée (ou retrouve) le compte Auth sans envoyer d'email Supabase. */
@@ -31,13 +32,11 @@ export async function sendInvitationEmail(opts: { email: string; firstName?: str
     data: { clientId: opts.clientId, email: opts.email, invitedBy: opts.inviterId ?? null, expiresAt: new Date(Date.now() + 7 * 86400_000) },
   });
 
-  const who = opts.invitedBy ? `${opts.invitedBy} vous donne accès` : "L’équipe Acco vous donne accès";
-  const html = layout(
-    `Bienvenue${opts.firstName ? ` ${opts.firstName}` : ""}`,
-    `<p>${who} à l’espace client Acco de <strong>${opts.clientName}</strong>.</p>
-     <p>Vous y verrez votre site, les demandes de vos clients, vos résultats Google et vous pourrez nous demander des modifications en deux taps.</p>
-     <p style="font-size:13px;color:#71717a">Le bouton ci-dessous est valable 1 heure : il vous connecte et vous demande de choisir votre mot de passe. Ensuite, vous restez connecté sur votre téléphone. Lien expiré ? Allez sur <a href="${appUrl("/mot-de-passe-oublie")}">${appUrl("/mot-de-passe-oublie")}</a>.</p>`,
-    { label: "Ouvrir mon espace et choisir mon mot de passe", href: direct },
-  );
-  return sendEmail({ to: opts.email, subject: `Votre espace client Acco — ${opts.clientName}`, html });
+  // Gabarit « Espace client » (src/lib/emails/acco.ts) : le bouton porte le lien de connexion direct.
+  const mail = rendreMailEtape("espace_client", {
+    prenom: opts.firstName,
+    lien: direct,
+    note: `Ce bouton est valable 1 heure : il vous connecte à l’espace de ${opts.clientName} et vous demande de choisir votre mot de passe. Lien expiré ? Rendez-vous sur ${appUrl("/mot-de-passe-oublie")}`,
+  });
+  return sendEmail({ to: opts.email, subject: mail.subject, html: mail.html, text: mail.text });
 }
