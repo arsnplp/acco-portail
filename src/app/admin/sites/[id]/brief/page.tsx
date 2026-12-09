@@ -27,8 +27,8 @@ export default async function BriefPage({ params }: { params: Promise<{ id: stri
   const c = completude(contenu, !!brief.derogationAt);
   const externe = estExterne(me);
   return (
-    <AdminPage title={`Brief · ${site.name}`} back={{ href: `/admin/sites/${id}`, label: site.name }} action={<Badge tone={brief.etat === "VALIDE" ? "green" : brief.etat === "COMPLET" ? "blue" : brief.etat === "ATTENDU_CLIENT" ? "yellow" : "neutral"}>{brief.etat === "VALIDE" ? "Validé" : brief.etat === "COMPLET" ? "Complet, à valider" : brief.etat === "ATTENDU_CLIENT" ? "Attendu du client" : "En cours"}</Badge>}>
-      <p className="-mt-3 text-sm text-text">{site.client.name} · référent {site.client.commercial ? teamName(site.client.commercial) : "personne"}. Le commercial remplit ce qu’il sait, le client complète depuis son portail ; chaque section passe par attendu → reçu → validé. La production ne démarre qu’après validation du commercial puis d’Arsène, et après le premier paiement (circuit distinct).</p>
+    <AdminPage title={`Brief · ${site.name}`} back={{ href: `/admin/sites/${id}`, label: site.name }} action={<Badge tone={brief.etat === "VALIDE" ? "green" : brief.etat === "COMPLET" ? "blue" : brief.etat === "ATTENDU_CLIENT" ? "yellow" : "neutral"}>{brief.etat === "VALIDE" ? "Validé" : brief.etat === "COMPLET" ? "Complet, à valider" : brief.etat === "ATTENDU_CLIENT" ? "À compléter" : "En cours"}</Badge>}>
+      <p className="-mt-3 text-sm text-text">{site.client.name} · référent {site.client.commercial ? teamName(site.client.commercial) : "personne"}. Le commercial remplit le brief avec le client ; chaque section passe par attendu → reçu → validé. La production ne démarre qu’après validation du commercial puis d’Arsène, et après le premier paiement (circuit distinct).</p>
 
       <div className="mt-4 rounded-card border border-border bg-surface p-4 text-sm">
         <p className="font-semibold text-title">{c.complet ? "Brief complet." : `${c.manquantes.length} section${c.manquantes.length > 1 ? "s" : ""} non validée${c.manquantes.length > 1 ? "s" : ""}${c.essentielles.length ? ` dont ${c.essentielles.length} essentielle${c.essentielles.length > 1 ? "s" : ""}` : ""}.`}</p>
@@ -65,7 +65,6 @@ export default async function BriefPage({ params }: { params: Promise<{ id: stri
                 <ClipboardListIcon size={14} className="text-text" aria-hidden />
                 <p className="font-semibold text-title">{s.label}</p>
                 {s.essentiel && <Badge tone="neutral">essentiel</Badge>}
-                {s.client && <Badge tone="neutral">visible du client</Badge>}
                 <Badge tone={ETAT_SECTION[sec.etat].tone}>{ETAT_SECTION[sec.etat].label}</Badge>
                 {sec.majAt && <span className="ml-auto text-[11px] text-muted">{fmtDayTime(sec.majAt)}{sec.par ? ` · ${sec.par}` : ""}</span>}
               </div>

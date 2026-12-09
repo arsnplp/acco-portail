@@ -40,16 +40,14 @@ export default async function AccueilPage() {
     prisma.subscription.findMany({ where: { clientId: client.id, status: "ACTIF" }, select: { offerId: true, module: true } }),
     prisma.referral.findFirst({ where: { referrerClientId: client.id, createdAt: { gte: addDays(-90) } } }),
   ]);
-  const [rdvs, docsAttendus, demandes, contrats, briefs] = await Promise.all([
+  const [rdvs, docsAttendus, demandes, contrats] = await Promise.all([
     prisma.rendezVous.findMany({ where: { clientId: client.id, resultat: "PREVU", debut: { gte: new Date() } }, orderBy: { debut: "asc" }, take: 3, select: { id: true, titre: true, debut: true, lieu: true, meetUrl: true } }),
     prisma.documentRequest.count({ where: { clientId: client.id, status: "EN_ATTENTE", direction: "VERS_CLIENT" } }),
     prisma.changeRequest.count({ where: { site: { clientId: client.id }, status: { not: "TERMINEE" } } }),
     prisma.contrat.findMany({ where: { clientId: client.id, statut: "SIGNE" }, orderBy: { signeAt: "desc" }, select: { id: true, reference: true, titre: true, signeAt: true } }),
-    prisma.brief.findMany({ where: { site: { clientId: client.id, status: "EN_CREATION" }, etat: { in: ["EN_COURS", "ATTENDU_CLIENT"] } }, select: { siteId: true, site: { select: { name: true } } } }),
   ]);
   const [difficultesOuvertes, nbConseils] = await Promise.all([prisma.difficulte.count({ where: { clientId: client.id, statut: { not: "RESOLUE" } } }), conseilsPourClient(client.id).then((c) => c.length)]);
   const aFaire = [
-    ...briefs.map((b) => ({ href: `/sites/${b.siteId}/brief`, texte: `Compléter le brief de ${b.site.name}` })),
     ...(docsAttendus ? [{ href: "/compte/documents", texte: `${docsAttendus} document${docsAttendus > 1 ? "s" : ""} à nous envoyer` }] : []),
     ...sites.filter((s) => s.status === "EN_CREATION" && s.maquetteEnvoyeeAt && (s.projectStep === "VALIDER_MAQUETTE" || s.projectStep === "VALIDER_MODIFICATION")).map((s) => ({ href: `/sites/${s.id}`, texte: `Donner votre avis sur la maquette de ${s.name}` })),
   ];

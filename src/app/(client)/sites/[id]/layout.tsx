@@ -18,7 +18,7 @@ export default async function SiteLayout({ children, params }: { children: React
   // Onglets selon l'état du site et les services réellement souscrits (14.1) : rien de verrouillé.
   const tabs: Tab[] = online
     ? [{ slug: "activite", label: "Demandes" }, { slug: "resultats", label: "Résultats" }, ...(avis ? [{ slug: "avis", label: "Avis" }] : []), { slug: "modifications", label: "Modifications" }, { slug: "blog", label: "Blog", locked: !blog }, { slug: "documents", label: "Documents" }]
-    : [{ slug: "", label: "Avancement" }, { slug: "brief", label: "Brief" }, { slug: "documents", label: "Documents" }];
+    : [{ slug: "", label: "Avancement" }, { slug: "documents", label: "Documents" }];
 
   return (
     <main className="mx-auto w-full max-w-lg flex-1 pb-nav">

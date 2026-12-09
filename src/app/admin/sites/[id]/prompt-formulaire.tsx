@@ -4,12 +4,16 @@ import { useState } from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
 
 /** Fiche site → Clé formulaire : le snippet prêt à coller, et un prompt pour Claude Code dans le dépôt du site, avec la clé déjà renseignée. */
-export function PromptFormulaire({ siteName, endpoint, snippet, turnstileSiteKey }: { siteName: string; endpoint: string; snippet: string; turnstileSiteKey: string | null }) {
+export function PromptFormulaire({ clientName, siteName, endpoint, snippet, turnstileSiteKey }: { clientName: string; siteName: string; endpoint: string; snippet: string; turnstileSiteKey: string | null }) {
   const [ok, setOk] = useState<"prompt" | "snippet" | null>(null);
-  const prompt = `Branche tous les formulaires de ce site (${siteName}) sur la plateforme ACCO.
+  const prompt = `Branche tous les formulaires de ce site sur la plateforme ACCO.
 
+Client : ${clientName}
+Site : ${siteName}
 Adresse d'envoi (la même pour tous les formulaires du site) :
 ${endpoint}
+
+Avant de toucher au code : cette adresse envoie les demandes dans l'espace client de « ${clientName} », et nulle part ailleurs. Vérifie que le dépôt où tu travailles est bien le site de ce client (nom de l'enseigne, textes, domaine). Si ce n'est pas le cas, ne branche rien et dis-le : il faut reprendre le prompt sur la fiche du bon site.
 
 L'adresse accepte n'importe quel formulaire : garde les champs tels qu'ils sont, avec leurs noms actuels (nom, prénom, téléphone, email, date, prestation…). Tous les champs envoyés seront affichés au client. Ne change pas le style du site.
 
@@ -30,7 +34,8 @@ Ne mets aucune clé ni secret dans le code : l'adresse suffit.`;
       <details className="rounded-card border border-border">
         <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-title">Prompt à coller à Claude dans le dépôt du site</summary>
         <div className="space-y-2 border-t border-border p-4">
-          <p className="text-xs text-text">Ordre : 1. créer le client et son site ici (la clé est créée avec le site) · 2. coller ce prompt dans Claude Code, dans le dépôt du site · 3. tester un envoi : la demande apparaît dans l’onglet Demandes du site, côté client, avec tous ses champs.</p>
+          <p className="text-sm font-semibold text-title">Les demandes arriveront dans l’espace client de {clientName}, site {siteName}.</p>
+          <p className="text-xs text-text">À faire au moment de la mise en ligne (case de la checklist), pas sur la maquette : 1. coller ce prompt dans Claude Code, dans le dépôt de ce site · 2. une fois le site en ligne, envoyer un formulaire de test depuis le vrai domaine (une tâche est créée à la livraison) : la demande apparaît dans l’onglet Demandes du site, côté client, avec tous ses champs.</p>
           <textarea readOnly value={prompt} className="h-56 w-full rounded-card border border-border bg-bg p-3 font-mono text-xs leading-relaxed text-text-strong" />
           <button type="button" onClick={() => copier(prompt, "prompt")} className={btn}>{ok === "prompt" ? <><CheckIcon size={14} /> Copié</> : <><CopyIcon size={14} /> Copier le prompt</>}</button>
         </div>

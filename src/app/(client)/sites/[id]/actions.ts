@@ -39,19 +39,6 @@ export async function validateMockup(siteId: string) {
   revalidatePath(`/sites/${site.id}`);
 }
 
-/** Le client complète une section du brief (10.3, 14.3) : la section passe « reçue », l'équipe valide ensuite. */
-export async function saveBriefSectionClient(siteId: string, key: string, formData: FormData) {
-  const { site, user } = await requireClientSite(siteId);
-  const { BRIEF_SECTIONS, majSection } = await import("@/lib/brief");
-  if (!BRIEF_SECTIONS.some((s) => s.key === key && s.client)) return;
-  const { chargerBrief, lireContenu, sectionDe } = await import("@/lib/brief");
-  const b = await chargerBrief(site.id);
-  if (b.etat === "VALIDE" || sectionDe(lireContenu(b.contenu), key).etat === "VALIDE") return;
-  await majSection(site.id, key, { texte: String(formData.get("texte") ?? "").slice(0, 8000), etat: "RECU" }, `${user.firstName ?? user.email} (client)`);
-  after(() => notifyAdmins({ pref: "documents", tag: `brief-${site.id}-${key}`, href: `/admin/sites/${site.id}/brief`, title: `Brief complété · ${site.name}`, body: key }));
-  revalidatePath(`/sites/${site.id}/brief`);
-}
-
 /** Commande d'article de blog (14.4) : titre, consignes, option de relecture avant publication. Réservé aux offres de contenu. */
 export async function commanderArticle(siteId: string, formData: FormData) {
   const { site, user } = await requireClientSite(siteId);

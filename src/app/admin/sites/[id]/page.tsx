@@ -99,7 +99,7 @@ export default async function SiteAdminPage({ params }: { params: Promise<{ id: 
       <Card className="py-3">
         <code className="break-all text-sm text-text-strong">{site.siteKey}</code>
         <p className="mt-1 text-xs text-muted">Point d’entrée : <code>POST {process.env.NEXT_PUBLIC_APP_URL}/api/forms/{site.siteKey}</code></p>
-        <PromptFormulaire siteName={site.name} endpoint={`${process.env.NEXT_PUBLIC_APP_URL}/api/forms/${site.siteKey}`} snippet={snippet(site.siteKey, turnstileSiteKey)} turnstileSiteKey={turnstileSiteKey} />
+        <PromptFormulaire clientName={site.client.name} siteName={site.name} endpoint={`${process.env.NEXT_PUBLIC_APP_URL}/api/forms/${site.siteKey}`} snippet={snippet(site.siteKey, turnstileSiteKey)} turnstileSiteKey={turnstileSiteKey} />
       </Card>
 
       <SectionTitle icon={PuzzleIcon}>Modules actifs</SectionTitle>

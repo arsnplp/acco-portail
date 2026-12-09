@@ -16,7 +16,7 @@ import { sendPushToUser } from "@/lib/push";
 import { stepLabel } from "@/lib/labels";
 
 /** Points manuels de la checklist (le reste est vérifié par le script, src/lib/qa.ts). */
-export const CHECKLIST_MANUELLE = ["Dernière version validée par le client", "Textes relus (orthographe, informations à jour)", "Accès et sauvegardes en place"];
+export const CHECKLIST_MANUELLE = ["Dernière version validée par le client", "Textes relus (orthographe, informations à jour)", "Formulaires branchés sur la clé de ce site (prompt de la fiche site, dans le bon dépôt)", "Accès et sauvegardes en place"];
 export const CHECKLIST_GO_LIVE = CHECKLIST_MANUELLE;
 
 export type EtatProduction = Awaited<ReturnType<typeof etatProduction>>;
@@ -32,7 +32,7 @@ export async function etatProduction(siteId: string) {
   const blocages: string[] = [];
   const actions: string[] = [];
   if (!prod.ok) blocages.push(prod.raison ?? "Production non autorisée");
-  if (!briefOk) blocages.push(brief ? `Brief ${brief.etat === "ATTENDU_CLIENT" ? "attendu du client" : brief.etat === "COMPLET" ? "complet, à valider (commercial puis Arsène)" : "en cours"}` : "Brief non ouvert");
+  if (!briefOk) blocages.push(brief ? `Brief ${brief.etat === "ATTENDU_CLIENT" ? "à compléter" : brief.etat === "COMPLET" ? "complet, à valider (commercial puis Arsène)" : "en cours"}` : "Brief non ouvert");
   if (docsManquants.length) blocages.push(`${docsManquants.length} élément${docsManquants.length > 1 ? "s" : ""} manquant${docsManquants.length > 1 ? "s" : ""} : ${docsManquants.slice(0, 2).join(", ")}`);
   if (site.projectStep === "VALIDER_MAQUETTE") {
     if (!maquetteValidee) actions.push(maquetteEnAttente ? "Validation interne de la maquette en attente (Bilel et Arsène)" : "Demander la validation interne de la maquette");
@@ -124,6 +124,8 @@ export async function tachesRecurrentesLivraison(siteId: string, userId: string)
     await creerTache({ clientId: site.clientId, siteId, type, titre, description: "Tâche récurrente mensuelle créée à la livraison, pour un service souscrit.", echeance: new Date(new Date().setMonth(new Date().getMonth() + 1)), responsableId: site.developpeurId ?? site.client.developpeurId ?? site.client.commercialId, source: "livraison", createdById: userId, notifier: false });
     n++;
   }
+  // Formulaires : branchés seulement pour la mise en ligne, donc testés sur le vrai domaine juste après la livraison.
+  await creerTache({ clientId: site.clientId, siteId, type: "MAINTENANCE", titre: `Tester les formulaires sur le site en ligne (${site.name})`, description: `Depuis le vrai domaine${site.url ? ` (${site.url})` : ""}, envoyer un formulaire de test et vérifier qu’il arrive dans l’onglet Demandes de ce client, avec tous ses champs. Si rien n’arrive ou si la demande tombe chez un autre client, reprendre le prompt sur la fiche du site (Clé formulaire). Marquer ensuite la demande de test comme traitée.`, echeance: new Date(), responsableId: site.developpeurId ?? site.client.developpeurId ?? site.client.commercialId, source: "livraison", createdById: userId, notifier: true });
   if (site.recapAuto) await creerTache({ clientId: site.clientId, siteId, type: "EMAIL", titre: `Récap mensuel : vérifier l’envoi (${site.name})`, echeance: new Date(new Date().setMonth(new Date().getMonth() + 1)), responsableId: site.client.commercialId, source: "livraison", createdById: userId, notifier: false });
   return n;
 }
