@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArchiveIcon, ChevronRightIcon, SparklesIcon } from "lucide-react";
+import { ArchiveIcon, ChevronRightIcon, DownloadIcon, SparklesIcon } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { commerciaux } from "@/lib/commerciaux";
 import { requireCoffre } from "@/lib/auth";
@@ -33,7 +33,9 @@ export default async function LeadsPage() {
       <SectionTitle icon={SparklesIcon}>Générer une liste</SectionTitle>
       <GenerateForm team={team.map((u) => ({ id: u.id, name: teamName(u) }))} meId={me.id} isAdmin={me.role === "ADMIN"} />
 
-      <SectionTitle icon={ArchiveIcon}>Listes</SectionTitle>
+      <SectionTitle icon={ArchiveIcon} action={
+        <a href="/crm/leads/export" download className="inline-flex h-9 items-center gap-1.5 rounded-card border border-border px-3 text-sm font-medium text-title hover:border-text"><DownloadIcon size={14} aria-hidden /> Tous les leads (Excel)</a>
+      }>Listes</SectionTitle>
       {listes.length === 0 ? <p className="text-sm text-text">Aucune liste pour l’instant.</p> : (
         <ul className="space-y-2">
           {listes.map((l) => {
