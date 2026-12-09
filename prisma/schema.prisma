@@ -1088,6 +1088,7 @@ model ContactRequest {
   type      String? // "Devis", "Rendez-vous", "Question"...
   message   String
   pageUrl   String?
+  champs    Json? // autres champs du formulaire, dans l’ordre : [{ label, valeur }]
   status    ContactRequestStatus @default(NOUVELLE)
   handledAt DateTime?
   createdAt DateTime             @default(now())

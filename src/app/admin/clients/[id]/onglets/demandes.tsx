@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { CHANGE_STATUS, CONTACT_STATUS } from "@/lib/labels";
 import { fmtDate } from "@/lib/format";
 import { fmtDayTime } from "@/lib/crm";
+import { resumeFormulaire } from "@/lib/forms";
 import type { Ctx } from "./ctx";
 
 /** Onglet Demandes / Interventions / Commandes (4.3) : tickets, modifications, commandes du portail, formulaires de contact du site, interventions réalisées. */
@@ -42,7 +43,7 @@ export async function DemandesOnglet({ clientId }: Ctx) {
       <SectionTitle icon={InboxIcon}>Formulaires du site ({contacts.length})</SectionTitle>
       {contacts.length === 0 ? <p className="text-sm text-text">Aucune demande reçue par les formulaires des sites.</p> : (
         <ul className="divide-y divide-border rounded-card border border-border bg-surface">
-          {contacts.map((c) => <li key={c.id} className="flex items-center gap-3 px-4 py-2.5 text-sm"><div className="min-w-0 flex-1"><p className="truncate font-medium text-title">{c.name}{c.type ? ` · ${c.type}` : ""}</p><p className="truncate text-xs text-text">{c.site.name} · {fmtDayTime(c.createdAt)} · {c.message.slice(0, 100)}</p></div><Badge tone={CONTACT_STATUS[c.status].tone}>{CONTACT_STATUS[c.status].label}</Badge></li>)}
+          {contacts.map((c) => <li key={c.id} className="flex items-center gap-3 px-4 py-2.5 text-sm"><div className="min-w-0 flex-1"><p className="truncate font-medium text-title">{c.name}{c.type ? ` · ${c.type}` : ""}</p><p className="truncate text-xs text-text">{c.site.name} · {fmtDayTime(c.createdAt)} · {resumeFormulaire({ message: c.message, champs: Array.isArray(c.champs) ? (c.champs as { label: string; valeur: string }[]) : [] }, 100)}</p></div><Badge tone={CONTACT_STATUS[c.status].tone}>{CONTACT_STATUS[c.status].label}</Badge></li>)}
         </ul>
       )}
       <SectionTitle icon={WrenchIcon}>Interventions réalisées ({interventions.length})</SectionTitle>
