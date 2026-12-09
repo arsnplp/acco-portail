@@ -583,3 +583,14 @@ export async function actionGroupee(_prev: ActionState & { ok?: string }, formDa
   }
   return { error: "Action inconnue." };
 }
+
+/** Fiche client → « Demander un avis » : envoie le mail « Demande d'avis » au client. Entièrement manuel, une seule fois par client. */
+export async function demanderAvisAction(clientId: string): Promise<{ ok?: string; error?: string }> {
+  const me = await requireTeam();
+  if (estExterne(me)) return { error: "Réservé à l’équipe interne." };
+  await requireClientAcces(me, clientId);
+  const { demanderAvis } = await import("@/lib/mails-etape");
+  const r = await demanderAvis(clientId, me.id);
+  revalidatePath(`/admin/clients/${clientId}`);
+  return r;
+}

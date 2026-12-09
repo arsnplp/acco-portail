@@ -38,6 +38,10 @@ export async function MailsEtapeForm() {
           <p className="text-xs text-text">{MAILS_ETAPE.maquette.quand}. Pas d’interrupteur : rien ne part sans cette confirmation. · {apercu("maquette")}</p>
         </div>
         <div className="px-4 py-3">
+          <p className="text-sm font-medium text-text-strong">{MAILS_ETAPE.demande_avis.label}</p>
+          <p className="text-xs text-text">{MAILS_ETAPE.demande_avis.quand}. · {apercu("demande_avis")}</p>
+        </div>
+        <div className="px-4 py-3">
           <p className="text-sm font-medium text-text-strong">{MAILS_ETAPE.espace_client.label}</p>
           <p className="text-xs text-text">{MAILS_ETAPE.espace_client.quand} (fiche client → onglet Compte). À la signature d’un contrat, il part seul uniquement si « Espace client : accès automatique » est activé dans les clés et services plus bas. · {apercu("espace_client")}</p>
         </div>

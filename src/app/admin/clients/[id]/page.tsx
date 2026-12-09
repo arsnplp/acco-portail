@@ -15,6 +15,9 @@ import { BackLink } from "@/components/ui/back-link";
 import { ArchiverButton, LogoForm } from "./forms";
 import { Apercu } from "./onglets/apercu";
 import { CompteOnglet } from "./onglets/compte";
+import { avisDemande } from "@/lib/mails-etape";
+import { fmtDate } from "@/lib/format";
+import { DemanderAvisBouton } from "./avis-bouton";
 import { SitesOnglet } from "./onglets/sites";
 import { ContratsOnglet } from "./onglets/contrats";
 import { ContactsOnglet } from "./onglets/contacts";
@@ -47,6 +50,7 @@ export default async function ClientDetailPage({ params, searchParams }: { param
   const onglets = ONGLETS.filter(([k]) => (k !== "intelligence" || ia) && !(externe && (k === "satisfaction" || k === "contrats" || k === "compte")));
   const onglet: Onglet = (onglets.some(([k]) => k === sp.onglet) ? sp.onglet : "apercu") as Onglet;
   const ctx = { clientId: client.id, me, finance: can(me, "finance"), externe, sp };
+  const avis = externe ? null : await avisDemande(client.id);
 
   return (
     <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 lg:px-8 lg:py-8">
@@ -72,6 +76,7 @@ export default async function ClientDetailPage({ params, searchParams }: { param
             {" · "}{client._count.sites} site{client._count.sites > 1 ? "s" : ""} · {client._count.contrats} contrat{client._count.contrats > 1 ? "s" : ""}
           </p>
         </div>
+        {!externe && <DemanderAvisBouton clientId={client.id} client={client.name} fait={avis?.statut === "FAIT" ? fmtDate(avis.faitAt ?? avis.createdAt) : null} enAttente={avis?.statut === "A_FAIRE"} />}
         {can(me, "archiver") && <ArchiverButton clientId={client.id} archive={client.statut === "ARCHIVE"} />}
       </header>
 

@@ -11,11 +11,14 @@ import { LIEN_AVIS_DEFAUT, MAILS_ETAPE, estMailEtape, rendreMailEtape, type Mail
 
 /** Mails réglables (automatique ou sur clic). « Espace client » part toujours sur une action explicite : pas d'interrupteur. */
 export const MAILS_REGLABLES = ["bienvenue", "maquette", "site_pret", "modif_finie", "rdv_confirmation", "demande_avis"] as const satisfies readonly MailEtape[];
-/** Mails avec un interrupteur dans Paramètres. « Maquette prête » n'en a pas : il part quand on confirme l'envoi de la maquette (fenêtre à la dernière validation interne). */
-export const MAILS_A_INTERRUPTEUR = MAILS_REGLABLES.filter((t) => t !== "maquette");
+/**
+ * Mails avec un interrupteur dans Paramètres. « Maquette prête » n'en a pas : il part quand on confirme l'envoi de la maquette (fenêtre à la
+ * dernière validation interne). « Demande d'avis » non plus : entièrement manuel, bouton « Demander un avis » sur la fiche du client, une seule fois par client.
+ */
+export const MAILS_A_INTERRUPTEUR = MAILS_REGLABLES.filter((t) => t !== "maquette" && t !== "demande_avis");
 export type MailReglable = (typeof MAILS_REGLABLES)[number];
 /** Une seule fois par objet (un client, un site, un RDV) ; les autres peuvent repartir (modification rouverte puis refaite). */
-const UNE_FOIS: MailReglable[] = ["bienvenue", "maquette", "site_pret", "rdv_confirmation"];
+const UNE_FOIS: MailReglable[] = ["bienvenue", "maquette", "site_pret", "rdv_confirmation", "demande_avis"];
 /** Préférence du client respectée en plus de « recevoir les emails » (les autres mails sont des confirmations). */
 const PREF: Partial<Record<MailReglable, "changes">> = { maquette: "changes", site_pret: "changes", modif_finie: "changes" };
 
@@ -152,4 +155,18 @@ export async function envoyerMailTache(tacheId: string, user: { id: string; firs
   await prisma.tacheClient.update({ where: { id: t.id }, data: { titre: t.titre.replace(/^Envoyer le mail/, "Mail envoyé :"), description: `À ${r.envoyes.join(", ")} par ${user.firstName || user.email.split("@")[0]}` } });
   await logActivite({ kind: "email", texte: `Mail « ${label} » envoyé à ${t.client.name} (${r.envoyes.join(", ")})`, href: `/admin/clients/${t.clientId}?onglet=taches`, userId: user.id, clientId: t.clientId, siteId: t.siteId });
   return { ok: `Mail envoyé à ${r.envoyes.join(", ")}.` };
+}
+
+/** Demande d'avis déjà faite (ou en attente d'envoi) pour ce client ? Une seule par client, pour ne jamais le relancer. */
+export async function avisDemande(clientId: string) {
+  return prisma.tacheClient.findFirst({ where: { clientId, source: sourceMail("demande_avis", clientId) }, select: { id: true, statut: true, faitAt: true, createdAt: true } });
+}
+
+/** Bouton « Demander un avis » de la fiche client : envoie le mail « Demande d'avis » tout de suite, une seule fois par client. */
+export async function demanderAvis(clientId: string, userId: string): Promise<{ ok: string } | { error: string }> {
+  if (await avisDemande(clientId)) return { error: "Un avis a déjà été demandé à ce client : une seule demande par client." };
+  const r = await declencherMailEtape("demande_avis", { clientId, objetId: clientId, userId }, { confirme: true });
+  if (r === "envoye") return { ok: "Demande d’avis envoyée." };
+  if (r === "a_envoyer") return { error: "Le mail n’est pas parti (détail dans la tâche « Envoyer le mail » de l’onglet Tâches & RDV). Vous pourrez l’envoyer de là." };
+  return { error: r === "deja" ? "Un avis a déjà été demandé à ce client." : "Le mail n’a pas pu être préparé." };
 }

@@ -103,7 +103,7 @@ export const MAILS_ETAPE = {
     ],
   },
   demande_avis: {
-    label: "Demande d’avis", quand: "Quand un client confirme qu’une modification lui convient (mêmes règles que la carte « Laisser un avis » de son espace)", sujet: "Votre avis compte pour nous", visuel: "996a8032e0577bd47c9c4657e823f252.jpg", defautAuto: false, fin: "Au plaisir de poursuivre notre collaboration,",
+    label: "Demande d’avis", quand: "Uniquement au clic sur « Demander un avis », sur la fiche du client. Une seule demande par client, jamais automatique", sujet: "Votre avis compte pour nous", visuel: "996a8032e0577bd47c9c4657e823f252.jpg", defautAuto: false, fin: "Au plaisir de poursuivre notre collaboration,",
     blocs: (v) => [
       p("Depuis le début de notre collaboration, notre ambition est de vous offrir un accompagnement à la hauteur de vos attentes."),
       p("Aujourd'hui, nous aimerions connaître votre ressenti."),
