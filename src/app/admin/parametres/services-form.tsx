@@ -13,6 +13,8 @@ type Status = Record<SecretKey, { masked: string | null; source: "base" | "env" 
 const SERVICES: Array<{ title: string; icon: LucideIcon; feature?: FeatureKey; featureLabel?: string; keys: Array<{ key: SecretKey; label: string; help: string }>; note?: string }> = [
   { title: "Claude (IA)", icon: BotIcon,
     keys: [{ key: "anthropic_api_key", label: "Clé API Anthropic", help: "console.anthropic.com → API keys. L’activation se fait dans « IA et intégrations »." }] },
+  { title: "OpenAI (Studio des clients)", icon: BotIcon, feature: "feature_studio_ia", featureLabel: "Studio → Créer : bouton « Générer avec ma DA » (image prête à télécharger), sous quota mensuel par client",
+    keys: [{ key: "openai_api_key", label: "Clé API OpenAI", help: "platform.openai.com → API keys. Le compte doit être vérifié pour la génération d’images. Quota, modèles et qualité : réglages Studio de cette page." }] },
   { title: "Claude Code (modifications des sites)", icon: WrenchIcon, feature: "feature_claude_code", featureLabel: "Bouton « Confier à Claude » sur les demandes de modification (worker lancé sur le Mac)",
     keys: [{ key: "claude_code_api_key", label: "Clé API Anthropic pour Claude Code", help: "console.anthropic.com → API keys. Peut être la même que celle du dessus ; une clé dédiée permet de suivre son coût à part." }] },
   { title: "Cloudflare Turnstile", icon: ShieldCheckIcon, feature: "feature_turnstile", featureLabel: "Vérifier le captcha sur les formulaires des sites clients",

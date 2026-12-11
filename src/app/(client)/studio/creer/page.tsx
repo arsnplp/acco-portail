@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { requireClientContext } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { quotaStudio, studioIaActif } from "@/lib/studio";
 import { Page } from "@/components/page";
 import { BackLink } from "@/components/ui/back-link";
 import { CreerForm } from "./form";
@@ -9,8 +11,13 @@ export const metadata = { title: "Créer" };
 
 /** Studio / Création : choisir un format, décrire l'idée, l'équipe réalise dans l'univers de marque. */
 export default async function CreerPage({ searchParams }: { searchParams?: Promise<{ format?: string; titre?: string }> }) {
-  await requireClientContext();
+  const { client } = await requireClientContext();
   const sp = (await searchParams) ?? {};
+  const [actif, q, marques] = await Promise.all([
+    studioIaActif(),
+    quotaStudio(client.id),
+    prisma.site.findMany({ where: { clientId: client.id, charte: { publieeAt: { not: null } } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true } }),
+  ]);
   return (
     <Page className="pt-2">
       <h1 className="text-[34px] font-extrabold leading-none tracking-[-0.03em] text-title"><span className="bg-[linear-gradient(transparent_62%,#fdefb4_62%)] pr-1">À vous de créer.</span></h1>
@@ -28,8 +35,8 @@ export default async function CreerPage({ searchParams }: { searchParams?: Promi
         </div>
       </section>
 
-      <CreerForm formatInitial={sp.format ?? null} titreInitial={sp.titre ?? ""} />
-      <p className="mt-6 text-sm text-text">Une création sur mesure, des réseaux à animer ? <Link href="/offres" className="underline">Voir nos services</Link>.</p>
+      <CreerForm formatInitial={sp.format ?? null} titreInitial={sp.titre ?? ""} ia={{ actif, reste: q.reste, quota: q.quota }} marques={marques} />
+      <p className="mt-6 text-sm text-text"><Link href="/studio/historique" className="font-semibold text-title underline">Mon historique de créations</Link> · Des réseaux à animer ? <Link href="/offres" className="underline">Voir nos services</Link>.</p>
     </Page>
   );
 }

@@ -5,19 +5,23 @@ import { useActionState, useState } from "react";
 import { cn } from "@/lib/cn";
 import { Field, FormError, Input, Textarea } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { demanderCreation, type CreationState } from "../actions";
+import { demanderCreation, genererAvecDA, type CreationState } from "../actions";
 
 const FORMATS: { nom: string; detail: string; image: string }[] = [
   { nom: "Publication", detail: "Carré · 1080 × 1080", image: "/studio/format-publication.jpg" }, { nom: "Flyer", detail: "A5 · recto", image: "/studio/format-flyer.jpg" }, { nom: "Affiche", detail: "A4", image: "/studio/format-affiche.jpg" },
   { nom: "Story", detail: "1080 × 1920", image: "/studio/format-story.jpg" },
 ];
 
-export function CreerForm({ formatInitial = null, titreInitial = "" }: { formatInitial?: string | null; titreInitial?: string }) {
+type Props = { formatInitial?: string | null; titreInitial?: string; ia: { actif: boolean; reste: number; quota: number }; marques: { id: string; name: string }[] };
+
+export function CreerForm({ formatInitial = null, titreInitial = "", ia, marques }: Props) {
   const [format, setFormat] = useState<string | null>(FORMATS.some((f) => f.nom === formatInitial) ? formatInitial : null);
-  const [state, action] = useActionState<CreationState, FormData>(demanderCreation, {});
-  if (state.ok) return <div className="rounded-[22px] bg-[#d3f4e0] p-4 text-sm font-semibold text-[#0c7a3f]">{state.ok}</div>;
+  const [envoi, actionEquipe] = useActionState<CreationState, FormData>(demanderCreation, {});
+  const [gen, actionIA] = useActionState<CreationState, FormData>(genererAvecDA, {});
+  if (envoi.ok) return <div className="rounded-[22px] bg-[#d3f4e0] p-4 text-sm font-semibold text-[#0c7a3f]">{envoi.ok}</div>;
+  const peutGenerer = ia.actif && ia.reste > 0;
   return (
-    <form action={action} className="space-y-4">
+    <form className="space-y-4">
       <input type="hidden" name="format" value={format ?? ""} />
       <div className="grid grid-cols-2 gap-3">
         {FORMATS.map((f) => (
@@ -31,11 +35,28 @@ export function CreerForm({ formatInitial = null, titreInitial = "" }: { formatI
       {format && (
         <div className="rounded-[22px] bg-surface p-4 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
           <h2 className="text-[20px] font-extrabold text-title">Créer : {format}.</h2>
-          <p className="mb-3 text-sm text-text">Votre univers de marque sera appliqué. Décrivez votre idée, votre équipe ACCO vous propose une création.</p>
+          <p className="mb-3 text-sm text-text">Votre univers de marque est appliqué : couleurs, typographies, ton et logo. Décrivez votre idée simplement.</p>
+          {marques.length > 1 && (
+            <div className="mb-3">
+              <Field label="Univers de marque">
+                <select name="siteId" defaultValue={marques[0].id} className="h-11 w-full rounded-card border border-border bg-bg px-3 text-sm text-title">
+                  {marques.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                </select>
+              </Field>
+            </div>
+          )}
+          {marques.length === 1 && <input type="hidden" name="siteId" value={marques[0].id} />}
           <Field label="Titre du support"><Input name="titre" required defaultValue={titreInitial} placeholder="Ex. Collection de Noël" /></Field>
-          <div className="mt-3"><Field label="Décrivez votre idée"><Textarea name="idee" required placeholder="Message, style, offre, dates…" className="min-h-24" /></Field></div>
-          <FormError message={state.error} />
-          <SubmitButton className="mt-3 h-12 w-full rounded-full bg-[#111111] text-[15px] font-bold text-white" pendingLabel="Envoi…">Demander cette création</SubmitButton>
+          <div className="mt-3"><Field label="Décrivez votre idée"><Textarea name="idee" required placeholder="Message, offre, dates, ambiance… Ex. « Nouvelle carte d’hiver, plats mijotés, à partir du 15 décembre »" className="min-h-24" /></Field></div>
+          <FormError message={gen.error ?? envoi.error} />
+          {ia.actif && (
+            <>
+              <SubmitButton formAction={actionIA} disabled={!peutGenerer} className="mt-3 h-12 w-full rounded-full bg-[#111111] text-[15px] font-bold text-white" pendingLabel="Un instant…">Générer avec ma DA</SubmitButton>
+              <p className="mt-1.5 text-center text-xs text-text">{peutGenerer ? `Une proposition prête à télécharger en moins d’une minute · ${ia.reste} création${ia.reste > 1 ? "s" : ""} restante${ia.reste > 1 ? "s" : ""} ce mois-ci` : `Vos ${ia.quota} créations du mois sont utilisées : votre équipe peut s’en charger.`}</p>
+            </>
+          )}
+          <SubmitButton formAction={actionEquipe} className={cn("mt-3 h-12 w-full rounded-full text-[15px] font-bold", ia.actif ? "border border-title bg-transparent text-title" : "bg-[#111111] text-white")} pendingLabel="Un instant…">{ia.actif ? "Envoyer une demande à l’équipe" : "Demander cette création"}</SubmitButton>
+          {ia.actif && <p className="mt-1.5 text-center text-xs text-text">Une création sur mesure, réalisée par votre équipe ACCO.</p>}
         </div>
       )}
     </form>

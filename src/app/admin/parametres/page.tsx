@@ -9,7 +9,8 @@ import { oauthConfigured, connectedGoogleEmail } from "@/lib/google-oauth";
 import { listProperties } from "@/lib/google-search";
 import { saveSettings, disconnectGoogleAction } from "./actions";
 import { AGENCE_DEFAUT, CONTRAT_MODELE_DEFAUT, VARIABLES_CONTRAT } from "@/lib/contrat-modele";
-import { FileSignatureIcon } from "lucide-react";
+import { FileSignatureIcon, SparklesIcon } from "lucide-react";
+import { STUDIO_DEFAUTS } from "@/lib/studio";
 import { ServicesForm } from "./services-form";
 import { isGestionnaire, requireTeam } from "@/lib/auth";
 import { secretsStatus, featureToggles } from "@/lib/settings";
@@ -81,6 +82,18 @@ export default async function ParametresPage({ searchParams }: { searchParams: P
         <Field label="Lien « Laisser un avis » sur la fiche Google d’Acco"><Input name="google_review_url" defaultValue={get("google_review_url")} placeholder="https://g.page/r/…/review" /></Field>
         <Field label="Récompense de parrainage"><Input name="referral_reward_label" defaultValue={get("referral_reward_label")} placeholder="1 mois d’abonnement offert" /></Field>
         <Field label="Modèle d’invitation de rendez-vous (Google Agenda)" hint="variables : {{prenom}} {{societe}} {{commercial}} {{lieu}}"><Textarea name="rdv_description_modele" defaultValue={get("rdv_description_modele") || RDV_MODELE_DEFAUT} className="min-h-40 text-sm" /></Field>
+        <SubmitButton size="sm">Enregistrer</SubmitButton>
+      </form>
+
+      <SectionTitle icon={SparklesIcon}>Studio des clients (OpenAI)</SectionTitle>
+      <form action={saveSettings} className="space-y-3 rounded-card border border-border bg-surface p-4">
+        <p className="text-xs text-text">Le bouton « Générer avec ma DA » s’active dans Clés API → OpenAI. Chaque client a un quota de générations par mois (les erreurs et refus ne comptent pas). Modèles et qualité : laisser vide pour les valeurs par défaut.</p>
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Field label="Générations par client et par mois"><Input name="studio_quota_mensuel" type="number" min={0} defaultValue={get("studio_quota_mensuel")} placeholder={String(STUDIO_DEFAUTS.quota)} /></Field>
+          <Field label="Qualité des images" hint="low, medium ou high"><Input name="studio_qualite" defaultValue={get("studio_qualite")} placeholder={STUDIO_DEFAUTS.qualite} /></Field>
+          <Field label="Modèle texte (directeur artistique)"><Input name="studio_modele_texte" defaultValue={get("studio_modele_texte")} placeholder={STUDIO_DEFAUTS.modeleTexte} /></Field>
+          <Field label="Modèle image"><Input name="studio_modele_image" defaultValue={get("studio_modele_image")} placeholder={STUDIO_DEFAUTS.modeleImage} /></Field>
+        </div>
         <SubmitButton size="sm">Enregistrer</SubmitButton>
       </form>
 

@@ -14,6 +14,7 @@ export const SECRETS = {
   aircall_api_id: "AIRCALL_API_ID",
   aircall_api_token: "AIRCALL_API_TOKEN",
   stripe_secret_key: "STRIPE_SECRET_KEY",
+  openai_api_key: "OPENAI_API_KEY",
 } as const;
 export type SecretKey = keyof typeof SECRETS;
 
@@ -31,6 +32,7 @@ export const FEATURES = {
   feature_calendar: { label: "Google Agenda : RDV et échéances dans les agendas des membres", needs: [] as SecretKey[], defaut: true },
   feature_search_console: { label: "Google Search Console : chiffres SEO du portail (tâche quotidienne)", needs: [] as SecretKey[], defaut: true },
   feature_invitation_auto: { label: "Espace client : créer l’accès et envoyer le lien de connexion automatiquement à la signature d’un contrat (sinon, manuel depuis la fiche client → Contacts)", needs: [] as SecretKey[], defaut: false },
+  feature_studio_ia: { label: "Studio : les clients génèrent leurs visuels avec leur DA (OpenAI), sous quota mensuel", needs: ["openai_api_key"] as SecretKey[], defaut: false },
   feature_financier: { label: "Stripe : abonnements, encaissements et impayés réels dans Pilotage → Finance (lecture seule)", needs: ["stripe_secret_key"] as SecretKey[], defaut: true },
 } as const;
 export type FeatureKey = keyof typeof FEATURES;

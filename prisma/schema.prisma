@@ -346,6 +346,7 @@ model Client {
   stripeFactures    StripeFacture[]
   difficultes       Difficulte[]
   demandes          DemandeClient[]
+  creationsStudio   StudioCreation[]
 }
 
 model User {
@@ -1769,20 +1770,20 @@ enum DemandeClientStatut {
 /// Demandes faites par un client depuis son espace (service, blog, création Studio, devis d'une prestation, rendez-vous) :
 /// la boîte de réception du commercial (Admin → Demandes), qui rappelle le client puis marque la demande traitée.
 model DemandeClient {
-  id             String               @id @default(cuid())
+  id             String              @id @default(cuid())
   clientId       String
   userId         String? // utilisateur client qui a fait la demande
   siteId         String?
   kind           String // service_google, service_ads, blog, creation, prestation_<clé>, rdv
   titre          String
   detail         String?
-  statut         DemandeClientStatut  @default(A_TRAITER)
+  statut         DemandeClientStatut @default(A_TRAITER)
   note           String? // note interne de l'équipe (ce qui a été dit au téléphone…)
   traiteParId    String?
   prisEnChargeAt DateTime?
   traiteAt       DateTime?
-  createdAt      DateTime             @default(now())
-  updatedAt      DateTime             @updatedAt
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
 
   client    Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
   user      User?  @relation("DemandeClientAuteur", fields: [userId], references: [id], onDelete: SetNull)
@@ -1992,4 +1993,43 @@ model Lead {
   @@index([listeId])
   @@index([siren])
   @@index([telephone])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Studio : créations des clients (générées par l'IA avec leur DA, ou demandées à l'équipe)
+// ─────────────────────────────────────────────────────────────
+
+enum StudioMode {
+  IA // générée par OpenAI avec la DA du client
+  EQUIPE // demande envoyée à l'équipe (Admin → Demandes)
+}
+
+enum StudioStatut {
+  EN_COURS
+  PRETE
+  ERREUR
+  REFUSEE // demande hors activité ou interdite (refus du directeur artistique)
+  ENVOYEE // demande transmise à l'équipe
+}
+
+/// Historique du Studio : tout ce que le client a rédigé, et l'image produite quand elle est générée.
+model StudioCreation {
+  id        String       @id @default(cuid())
+  clientId  String
+  siteId    String? // site dont la DA est appliquée
+  userId    String? // qui a rédigé la demande
+  format    String // Publication | Flyer | Affiche | Story
+  titre     String
+  idee      String
+  mode      StudioMode
+  statut    StudioStatut @default(EN_COURS)
+  brief     Json? // réponse du directeur artistique (textes, composition, couleurs)
+  imagePath String? // bucket documents, dossier studio/<clientId>
+  erreur    String?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, createdAt])
 }
