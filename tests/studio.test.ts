@@ -3,7 +3,7 @@ import sharp from "sharp";
 vi.mock("@/lib/settings", () => ({ featureEnabled: async () => false, getSecret: async () => null }));
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdmin: () => ({}) }));
-import { lireBrief, promptDirecteurArtistique, promptImage, composerFinal, FORMATS_STUDIO, type BriefDA } from "@/lib/studio";
+import { lireBrief, promptDirecteurArtistique, promptImage, composerFinal, estLogoClair, FORMATS_STUDIO, type BriefDA } from "@/lib/studio";
 import { lireCharte } from "@/lib/charte";
 
 const charte = lireCharte({ couleurs: [{ nom: "Vert sauge", hex: "#586B50", usage: "titres" }, { nom: "Crème", hex: "#F4EDE1", usage: "fonds" }], policeTitres: "Poppins", ton: "chaleureux, simple", eviter: "jargon", adjectifs: ["Artisanale", "Chaleureuse"] });
@@ -43,13 +43,13 @@ describe("Studio : prompts", () => {
 });
 
 describe("Studio : image finale", () => {
-  const brute = (w: number, h: number) => sharp({ create: { width: w, height: h, channels: 3, background: "#ffffff" } }).png().toBuffer();
-  const logo = () => sharp({ create: { width: 400, height: 200, channels: 4, background: { r: 255, g: 0, b: 0, alpha: 1 } } }).png().toBuffer();
+  const brute = (w: number, h: number, fond = "#ffffff") => sharp({ create: { width: w, height: h, channels: 3, background: fond } }).png().toBuffer();
+  const logo = (r = 255, g = 0, b = 0) => sharp({ create: { width: 400, height: 200, channels: 4, background: { r, g, b, alpha: 1 } } }).png().toBuffer();
 
   for (const format of ["Publication", "Story", "Flyer", "Affiche"] as const) {
     it(`${format} : dimensions finales exactes`, async () => {
       const [tw, th] = FORMATS_STUDIO[format].taille.split("x").map(Number);
-      const out = await composerFinal(await brute(tw, th), format, await logo());
+      const out = await composerFinal(await brute(tw, th), format, { fonce: await logo(), clair: null });
       const meta = await sharp(out).metadata();
       expect([meta.width, meta.height]).toEqual(FORMATS_STUDIO[format].final);
       expect(meta.format).toBe("jpeg");
@@ -57,12 +57,33 @@ describe("Studio : image finale", () => {
   }
 
   it("le logo est collé en haut à gauche, dans la marge", async () => {
-    const out = await composerFinal(await brute(1024, 1024), "Publication", await logo());
+    const out = await composerFinal(await brute(1024, 1024), "Publication", { fonce: await logo(), clair: null });
     const { data, info } = await sharp(out).raw().toBuffer({ resolveWithObject: true });
     const px = (x: number, y: number) => { const i = (y * info.width + x) * info.channels; return [data[i], data[i + 1], data[i + 2]]; };
     const [r, g] = px(Math.round(1080 * 0.05) + 10, Math.round(1080 * 0.05) + 10);
     expect(r).toBeGreaterThan(200); expect(g).toBeLessThan(60);
     const [r2, g2] = px(1000, 1000);
     expect(r2).toBeGreaterThan(200); expect(g2).toBeGreaterThan(200);
+  });
+
+  it("fond foncé : la version claire du logo est choisie, fond clair : la version normale", async () => {
+    const logos = { fonce: await logo(255, 0, 0), clair: await logo(0, 0, 255) };
+    const pixel = async (fond: string) => {
+      const out = await composerFinal(await brute(1024, 1024, fond), "Publication", logos);
+      const { data, info } = await sharp(out).raw().toBuffer({ resolveWithObject: true });
+      const i = ((Math.round(1080 * 0.05) + 10) * info.width + Math.round(1080 * 0.05) + 10) * info.channels;
+      return [data[i], data[i + 2]];
+    };
+    const [rFonce, bFonce] = await pixel("#111111");
+    expect(bFonce).toBeGreaterThan(200); expect(rFonce).toBeLessThan(60);
+    const [rClair, bClair] = await pixel("#f3efea");
+    expect(rClair).toBeGreaterThan(200); expect(bClair).toBeLessThan(60);
+  });
+
+  it("versions claires reconnues à leur nom", () => {
+    expect(estLogoClair("logo-acco-blanc.png")).toBe(true);
+    expect(estLogoClair("Logo Négatif.svg")).toBe(true);
+    expect(estLogoClair("logo-white.png")).toBe(true);
+    expect(estLogoClair("logo-acco.png")).toBe(false);
   });
 });

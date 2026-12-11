@@ -187,28 +187,48 @@ async function telecharger(bucket: string, path: string) {
   return Buffer.from(await data.arrayBuffer());
 }
 
-/** Logo du client : celui de la charte du site, sinon celui de la fiche client. */
-async function logoClient(clientId: string, siteId: string | null) {
+export type Logos = { fonce: Buffer | null; clair: Buffer | null };
+
+/** Une version claire du logo se reconnaît à son nom de fichier (blanc, white, clair, négatif, light). */
+export const estLogoClair = (nom: string) => /blanc|white|clair|negati|n[ée]gati|light|inverse/i.test(nom.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+
+/** Logos du client : ceux de la charte du site (version normale + version claire s'il y en a une), sinon celui de la fiche client. */
+async function logosClient(clientId: string, siteId: string | null): Promise<Logos> {
   if (siteId) {
     // Préférence : PNG ou SVG (fond transparent), puis WebP, puis JPEG.
     const ORDRE = ["image/png", "image/svg+xml", "image/webp", "image/jpeg"];
-    const pieces = await prisma.chartePiece.findMany({ where: { kind: "logo", charte: { siteId }, contentType: { in: ORDRE } }, orderBy: { createdAt: "asc" } });
-    const piece = pieces.sort((a, b) => ORDRE.indexOf(a.contentType ?? "") - ORDRE.indexOf(b.contentType ?? ""))[0];
-    if (piece) { const b = await telecharger("site-assets", piece.storagePath); if (b) return b; }
+    const pieces = (await prisma.chartePiece.findMany({ where: { kind: "logo", charte: { siteId }, contentType: { in: ORDRE } }, orderBy: { createdAt: "asc" } }))
+      .sort((a, b) => ORDRE.indexOf(a.contentType ?? "") - ORDRE.indexOf(b.contentType ?? ""));
+    const normal = pieces.find((p) => !estLogoClair(p.fileName)) ?? null;
+    const clair = pieces.find((p) => estLogoClair(p.fileName)) ?? null;
+    if (normal || clair) {
+      return { fonce: normal ? await telecharger("site-assets", normal.storagePath) : null, clair: clair ? await telecharger("site-assets", clair.storagePath) : null };
+    }
   }
   const client = await prisma.client.findUnique({ where: { id: clientId }, select: { logoPath: true } });
-  return client?.logoPath ? telecharger("documents", client.logoPath) : null;
+  return { fonce: client?.logoPath ? await telecharger("documents", client.logoPath) : null, clair: null };
 }
 
-export async function composerFinal(image: Buffer, format: FormatStudio, logo: Buffer | null) {
+/** Luminance moyenne (0 à 1) d'une zone de l'image. */
+async function luminance(img: Buffer, zone: { left: number; top: number; width: number; height: number }) {
+  const { channels } = await sharp(img).extract(zone).removeAlpha().stats();
+  const [r, g, b] = channels.map((c) => c.mean / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export async function composerFinal(image: Buffer, format: FormatStudio, logos: Logos | null) {
   const [w, h] = FORMATS_STUDIO[format].final;
-  let img = sharp(image).resize(w, h, { fit: "cover", position: "centre" });
-  if (logo) {
+  const base = await sharp(image).resize(w, h, { fit: "cover", position: "centre" }).toBuffer();
+  let img = sharp(base);
+  if (logos && (logos.fonce || logos.clair)) {
     const largeur = Math.round(w * 0.12), marge = Math.round(w * 0.05);
-    const l = await sharp(logo, { density: 300 }).resize({ width: largeur, height: Math.round(h * 0.1), fit: "inside", withoutEnlargement: false }).png().toBuffer();
     // Story : sous la barre d'interface d'Instagram (14 % du haut).
     const haut = format === "Story" ? Math.round(h * 0.15) : marge;
-    img = sharp(await img.toBuffer()).composite([{ input: l, top: haut, left: marge }]);
+    // Zone foncée → version claire du logo (si elle existe) ; zone claire → version normale.
+    const fond = await luminance(base, { left: marge, top: haut, width: largeur, height: Math.round(h * 0.06) });
+    const choisi = (fond < 0.45 ? logos.clair ?? logos.fonce : logos.fonce ?? logos.clair)!;
+    const l = await sharp(choisi, { density: 300 }).resize({ width: largeur, height: Math.round(h * 0.1), fit: "inside", withoutEnlargement: false }).png().toBuffer();
+    img = sharp(base).composite([{ input: l, top: haut, left: marge }]);
   }
   return img.jpeg({ quality: 92, mozjpeg: true }).toBuffer();
 }
@@ -230,7 +250,7 @@ export async function genererCreation(creationId: string) {
     }
     await prisma.studioCreation.update({ where: { id: cr.id }, data: { brief } });
     const brute = await genererImage(promptImage(brief, cr.format), cr.format, r.modeleImage, r.qualite);
-    const finale = await composerFinal(brute, cr.format, await logoClient(cr.clientId, cr.siteId));
+    const finale = await composerFinal(brute, cr.format, await logosClient(cr.clientId, cr.siteId));
     const path = `studio/${cr.clientId}/${cr.id}.jpg`;
     const { error } = await createSupabaseAdmin().storage.from("documents").upload(path, finale, { contentType: "image/jpeg", upsert: true });
     if (error) throw new Error(error.message);
