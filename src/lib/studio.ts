@@ -30,7 +30,7 @@ export const estFormat = (f: string): f is FormatStudio => f in FORMATS_STUDIO;
 
 // ─── Réglages (Paramètres → Studio) ─────────────────────────
 
-export const STUDIO_DEFAUTS = { quota: 10, modeleTexte: "gpt-5.5", modeleImage: "gpt-image-2", qualite: "high" } as const;
+export const STUDIO_DEFAUTS = { quota: 15, modeleTexte: "gpt-5.5", modeleImage: "gpt-image-2", qualite: "high" } as const;
 
 export async function reglagesStudio() {
   const rows = await prisma.setting.findMany({ where: { key: { in: ["studio_quota_mensuel", "studio_modele_texte", "studio_modele_image", "studio_qualite"] } } });

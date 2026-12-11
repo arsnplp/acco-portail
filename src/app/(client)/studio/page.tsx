@@ -4,6 +4,7 @@ import { requireClientContext } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Page } from "@/components/page";
 import { Art, type ArtKind } from "./art";
+import { QuotaStudio } from "./quota";
 
 export const metadata = { title: "Studio" };
 
@@ -23,7 +24,8 @@ export default async function StudioPage() {
       <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[3px] text-title"><span className="size-2.5 rounded-full bg-yellow" aria-hidden /> Studio ACCO</p>
       <h1 className="mt-3 text-[27px] font-extrabold leading-tight tracking-[-0.03em] text-title">Votre marque. Votre créativité.</h1>
       <p className="mt-2 text-[16px] leading-snug text-text">Tout ce dont {client.name} a besoin pour communiquer avec cohérence.</p>
-      <div className="mt-5 grid gap-4">
+      <div className="mt-5"><QuotaStudio clientId={client.id} lien /></div>
+      <div className="mt-4 grid gap-4">
         {ENTREES.map((e, i) => (
           <Link key={e.href} href={e.href} className="block rounded-[22px] bg-surface p-2.5 pb-4 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
             {e.image ? (

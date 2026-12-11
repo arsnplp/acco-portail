@@ -12,6 +12,7 @@ import { signedUrl } from "@/lib/storage";
 import { fmtDate } from "@/lib/format";
 import { nettoyerBloquees } from "@/lib/studio";
 import { STATUT_CREATION } from "./statuts";
+import { QuotaStudio } from "../quota";
 
 export const metadata = { title: "Mes créations" };
 
@@ -26,6 +27,7 @@ export default async function HistoriquePage() {
     <Page title="Mes créations." subtitle="Tout ce que vous avez demandé au Studio, au même endroit.">
       {enCours && <AutoRefresh seconds={5} />}
       <div className="-mt-4 mb-4"><BackLink fallback="/studio" label="Studio" /></div>
+      <div className="mb-4"><QuotaStudio clientId={client.id} lien /></div>
       {creations.length === 0 ? (
         <Empty icon={ImagesIcon} title="Aucune création pour l’instant" text="Vos visuels générés et vos demandes à l’équipe apparaîtront ici." />
       ) : (

@@ -6,6 +6,7 @@ import { quotaStudio, studioIaActif } from "@/lib/studio";
 import { Page } from "@/components/page";
 import { BackLink } from "@/components/ui/back-link";
 import { CreerForm } from "./form";
+import { QuotaStudio } from "../quota";
 
 export const metadata = { title: "Créer" };
 
@@ -35,6 +36,7 @@ export default async function CreerPage({ searchParams }: { searchParams?: Promi
         </div>
       </section>
 
+      <div className="mb-4"><QuotaStudio clientId={client.id} /></div>
       <CreerForm formatInitial={sp.format ?? null} titreInitial={sp.titre ?? ""} ia={{ actif, reste: q.reste, quota: q.quota }} marques={marques} />
       <p className="mt-6 text-sm text-text"><Link href="/studio/historique" className="font-semibold text-title underline">Mon historique de créations</Link> · Des réseaux à animer ? <Link href="/offres" className="underline">Voir nos services</Link>.</p>
     </Page>
