@@ -1,3 +1,4 @@
+import { quitterEspaceClient } from "@/app/apercu/actions";
 import { LogOut, Star } from "lucide-react";
 import { requireClientContext, displayName } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -16,7 +17,7 @@ import { ArrowLeftRightIcon, BellIcon, ChartNoAxesColumnIcon, CreditCardIcon, Fi
 export const metadata = { title: "Mon compte" };
 
 export default async function ComptePage() {
-  const { user, client, membership } = await requireClientContext();
+  const { user, client, membership, apercu } = await requireClientContext();
   const isOwner = membership.role === "OWNER";
   const [subs, docCount, prefs, reviewUrl, optOut] = await Promise.all([
     prisma.subscription.findMany({ where: { clientId: client.id, status: "ACTIF" }, include: { site: { select: { name: true } } }, orderBy: { startedAt: "asc" } }),
@@ -28,9 +29,9 @@ export default async function ComptePage() {
 
   return (
     <Page>
-      <EnTeteDa2 titre="Mon compte" sousTitre={displayName(user)} />
+      <EnTeteDa2 titre="Mon compte" sousTitre={apercu ? client.name : displayName(user)} />
 
-      {user.memberships.length > 1 && (
+      {!apercu && user.memberships.length > 1 && (
         <>
           <RubriqueDa2 icon={ArrowLeftRightIcon}>Entreprise affichée</RubriqueDa2>
           <div className="grid gap-2">
@@ -94,6 +95,11 @@ export default async function ComptePage() {
         </div>
       </CarteDa2>
 
+      {apercu ? (
+        <form action={quitterEspaceClient} className="mt-10">
+          <button type="submit" className={`${PILULE} w-full`}><LogOut size={18} strokeWidth={1.9} /> Revenir à la fiche client</button>
+        </form>
+      ) : (<>
       <RubriqueDa2 icon={UserIcon}>Vous</RubriqueDa2>
       <ProfileForm user={{ firstName: user.firstName, lastName: user.lastName, email: user.email }} />
 
@@ -108,6 +114,7 @@ export default async function ComptePage() {
           <button type="submit" className={`${PILULE} w-full`}><LogOut size={18} strokeWidth={1.9} /> Se déconnecter</button>
         </form>
       </div>
+      </>)}
     </Page>
   );
 }

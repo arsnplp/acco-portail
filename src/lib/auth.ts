@@ -8,6 +8,8 @@ import { can, type Droit } from "@/lib/permissions";
 import type { Role } from "@prisma/client";
 
 export const CLIENT_COOKIE = "acco_client";
+/** Aperçu de l'espace d'un client par un membre de l'équipe (valeur : id du client). */
+export const APERCU_COOKIE = "acco_apercu";
 
 /**
  * Utilisateur courant : lit la session Supabase puis la ligne `User` de l'app.
@@ -83,13 +85,25 @@ export const requireTeam = () => requireModule("suivi");
 /** Client (entreprise) actif pour un utilisateur côté client. */
 export async function requireClientContext() {
   const user = await requireUser();
-  if (user.role !== "CLIENT") redirect(homeFor(user.role, user.modeDefaut));
+  const cookieStore = await cookies();
+  if (user.role !== "CLIENT") {
+    // L'équipe peut ouvrir l'espace d'un client (bouton « Voir son espace » de la fiche) : vu comme le gérant.
+    const apercuId = cookieStore.get(APERCU_COOKIE)?.value;
+    if (apercuId) {
+      const { peutVoirClient } = await import("@/lib/perimetre");
+      const client = (await peutVoirClient(user, apercuId)) ? await prisma.client.findUnique({ where: { id: apercuId } }) : null;
+      if (client) {
+        const membership = { id: `apercu-${client.id}`, clientId: client.id, userId: user.id, role: "OWNER" as const, createdAt: client.createdAt, client };
+        return { user, client, membership, apercu: true };
+      }
+    }
+    redirect(homeFor(user.role, user.modeDefaut));
+  }
   if (user.memberships.length === 0) redirect("/connexion?erreur=aucun-compte");
 
-  const cookieStore = await cookies();
   const wanted = cookieStore.get(CLIENT_COOKIE)?.value;
   const membership = user.memberships.find((m) => m.clientId === wanted) ?? user.memberships[0];
-  return { user, client: membership.client, membership };
+  return { user, client: membership.client, membership, apercu: false };
 }
 
 export function displayName(u: { firstName: string | null; lastName: string | null; email: string }) {

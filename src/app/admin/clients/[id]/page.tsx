@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArchiveIcon, StarIcon } from "lucide-react";
+import { ArchiveIcon, EyeIcon, StarIcon } from "lucide-react";
+import { ouvrirEspaceClient } from "@/app/apercu/actions";
 import { prisma } from "@/lib/prisma";
 import { requireTeam } from "@/lib/auth";
 import { requireClientAcces } from "@/lib/perimetre";
@@ -76,6 +77,10 @@ export default async function ClientDetailPage({ params, searchParams }: { param
             {" · "}{client._count.sites} site{client._count.sites > 1 ? "s" : ""} · {client._count.contrats} contrat{client._count.contrats > 1 ? "s" : ""}
           </p>
         </div>
+        <form action={ouvrirEspaceClient.bind(null, client.id)}>
+          <button type="submit" title="Ouvrir son espace tel qu’il le voit (bandeau « Revenir à la fiche » en haut pour sortir)"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold text-title hover:border-text"><EyeIcon size={13} aria-hidden /> Voir son espace</button>
+        </form>
         {!externe && <DemanderAvisBouton clientId={client.id} client={client.name} fait={avis?.statut === "FAIT" ? fmtDate(avis.faitAt ?? avis.createdAt) : null} enAttente={avis?.statut === "A_FAIRE"} />}
         {can(me, "archiver") && <ArchiverButton clientId={client.id} archive={client.statut === "ARCHIVE"} />}
       </header>
