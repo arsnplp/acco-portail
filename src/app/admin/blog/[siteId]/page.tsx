@@ -9,6 +9,7 @@ import { SectionTitle } from "@/components/ui/card";
 import { fmtDateShort } from "@/lib/format";
 import { etatBlog, fmtLundi, problemeBlog } from "@/lib/blog";
 import { ARTICLE_STATUT } from "@/lib/labels";
+import { signedUrl } from "@/lib/storage";
 import { AutoForm, DemanderForm, DeplanifierButton, PlanifierButton, ProposerSujetButton, PublierForm, PublierMaintenantButton, RedigerButton, RepoForm, SupprimerButton } from "../boutons";
 
 export const metadata = { title: "Blog du site" };
@@ -21,6 +22,12 @@ export default async function BlogSitePage({ params }: { params: Promise<{ siteI
   const site = await prisma.site.findUnique({ where: { id: siteId }, select: { id: true, name: true, url: true, blogAuto: true, repoUrl: true, client: { select: { name: true } } } });
   if (!site) notFound();
   const [e, pb, planifies] = await Promise.all([etatBlog(siteId), problemeBlog(siteId), prisma.article.findMany({ where: { siteId, statut: "A_PUBLIER" }, orderBy: { prevuPour: "asc" } })]);
+  // Images jointes par le client à ses commandes : vignettes sur la carte de l'article (liens signés, 1 h).
+  const imagesPar = new Map<string, { id: string; fileName: string; url: string }[]>();
+  for (const i of await prisma.articleImage.findMany({ where: { article: { siteId, statut: { not: "PUBLIE" } } }, orderBy: { createdAt: "asc" } })) {
+    const url = await signedUrl("change-requests", i.storagePath);
+    if (url) imagesPar.set(i.articleId, [...(imagesPar.get(i.articleId) ?? []), { id: i.id, fileName: i.fileName, url }]);
+  }
   const Art = ({ a, actions }: { a: { id: string; titre: string; consignes: string | null; contenu: string | null; motsCles: string | null; demandeClient: boolean; approbationClient: boolean; genereParIA: boolean; createdAt: Date; prevuPour: Date | null; url: string | null; publieAt: Date | null; changeRequestId: string | null; statut: "A_REDIGER" | "REDIGE" | "A_PUBLIER" | "PUBLIE" }; actions: React.ReactNode }) => (
     <li className="rounded-card border border-border bg-surface px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -31,6 +38,12 @@ export default async function BlogSitePage({ params }: { params: Promise<{ siteI
         {a.changeRequestId && a.statut === "A_PUBLIER" && <Badge tone="claude">publication en cours (Claude)</Badge>}
       </div>
       <p className="mt-0.5 text-xs text-text">{a.publieAt ? `Publié le ${fmtDateShort(a.publieAt)}` : `Demandé le ${fmtDateShort(a.createdAt)}`}{a.consignes ? ` · ${a.consignes}` : ""}{a.motsCles ? ` · ${a.motsCles}` : ""}</p>
+      {imagesPar.get(a.id) && (
+        <ul className="mt-2 flex flex-wrap gap-2" aria-label="Images jointes par le client">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {imagesPar.get(a.id)!.map((i) => <li key={i.id}><a href={i.url} target="_blank" rel="noreferrer" title={i.fileName}><img src={i.url} alt={i.fileName} className="size-16 rounded-lg border border-border object-cover" /></a></li>)}
+        </ul>
+      )}
       {a.contenu && <details className="mt-2"><summary className="cursor-pointer text-xs text-text hover:text-title">Lire le texte</summary><pre className="mt-2 max-h-96 overflow-auto rounded-card border border-border bg-bg p-3 text-xs leading-relaxed whitespace-pre-wrap text-text-strong">{a.contenu}</pre></details>}
       <div className="mt-2 flex flex-wrap items-center gap-2">{actions}</div>
     </li>

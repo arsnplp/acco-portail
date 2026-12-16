@@ -882,11 +882,26 @@ model Article {
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
-  site   Site  @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  auteur User? @relation(fields: [auteurId], references: [id], onDelete: SetNull)
+  site   Site           @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  auteur User?          @relation(fields: [auteurId], references: [id], onDelete: SetNull)
+  images ArticleImage[]
 
   @@unique([siteId, prevuPour])
   @@index([siteId, statut])
+}
+
+/// Image jointe par le client à sa commande d'article (5 au plus) : bucket « change-requests », transmise au worker à la publication.
+model ArticleImage {
+  id          String   @id @default(cuid())
+  articleId   String
+  storagePath String
+  fileName    String
+  mimeType    String?
+  createdAt   DateTime @default(now())
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([articleId])
 }
 
 /// Flux d'activité de l'agence : tâches terminées, étapes franchies, notes, statuts… (Production et Pilotage).

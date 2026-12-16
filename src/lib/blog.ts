@@ -12,6 +12,7 @@ import { sendPushToUser } from "@/lib/push";
 import { gestionnaireEmails } from "@/lib/roles";
 import { logActivite } from "@/lib/activite";
 import { WORKER_HEARTBEAT_KEY, workerOnline } from "@/lib/change-requests";
+import { mentionImages } from "@/lib/blog-images";
 
 export const slugDe = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70);
 
@@ -72,7 +73,7 @@ async function contexteSite(siteId: string) {
 
 /** Rédige un article (IA, sous interrupteur « blog ») avec les règles SEO, maillage interne et référencement local. */
 export async function redigerArticle(articleId: string, userId: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
-  const a = await prisma.article.findUnique({ where: { id: articleId } });
+  const a = await prisma.article.findUnique({ where: { id: articleId }, include: { _count: { select: { images: true } } } });
   if (!a) return { ok: false, error: "Article introuvable." };
   const ok = await iaAutorisee("blog");
   if (!ok.ok) return { ok: false, error: ok.raison };
@@ -86,7 +87,7 @@ export async function redigerArticle(articleId: string, userId: string | null): 
 - Ton : simple, concret, utile pour un client final ; pas de jargon, aucune promesse invérifiable, aucun chiffre inventé.
 - Termine par une ligne « Mots-clés : … ».`;
   const user = `Entreprise : ${s.client.name}${s.client.secteur ? ` (${s.client.secteur})` : ""}${s.client.address ? `, ${s.client.address}` : ""}. Site : ${s.url ?? s.name}.
-Sujet demandé : ${a.titre}${a.consignes ? `\nConsignes : ${a.consignes}` : ""}
+Sujet demandé : ${a.titre}${a.consignes ? `\nConsignes : ${a.consignes}` : ""}${a._count.images ? `\n${mentionImages(a._count.images)} Tu ne les vois pas : n'en décris pas le contenu, mais prévois le texte pour qu'elles s'y insèrent naturellement.` : ""}
 Articles déjà publiés : ${s.articles.map((x) => x.titre).join(" | ") || "aucun"}`;
   const texte = await texteIA("blog", system, user, 2500, userId);
   if (!texte) return { ok: false, error: "Rédaction indisponible (IA coupée ou plafond atteint)." };
@@ -196,7 +197,8 @@ export function startBlogTicker() {
 /** Adresse publique prévue d'un article (le worker crée la page à cet emplacement exact). */
 export const urlArticle = (siteUrl: string | null, titre: string) => (siteUrl ? `${siteUrl.replace(/\/$/, "")}/blog/${slugDe(titre)}.html` : null);
 
-export function consignesPublication(a: { titre: string; contenu: string | null; motsCles: string | null }, siteUrl: string | null) {
+export function consignesPublication(a: { titre: string; contenu: string | null; motsCles: string | null; images?: unknown[] }, siteUrl: string | null) {
+  const nbImages = a.images?.length ?? 0;
   const slug = slugDe(a.titre);
   return `PUBLICATION AUTOMATIQUE D'UN ARTICLE DE BLOG (portail Acco). À faire exactement :
 1. Crée la page de l'article à l'emplacement blog/${slug}.html (depuis la racine servie du site). Si le site a déjà un dossier ou une convention de blog (ex. blog/index.html, articles/, posts/), respecte-la et garde le nom ${slug}.
@@ -205,11 +207,14 @@ export function consignesPublication(a: { titre: string; contenu: string | null;
 4. Ajoute un lien vers l'article sur la page d'accueil ou la page de liste du blog (crée blog/index.html listant les articles si elle n'existe pas), avec la date du jour.
 5. Si le dépôt contient blog/_cocon.md, relie l'article à sa page pilier (lien dans le texte avec une ancre contenant le mot-clé) et ajoute un lien vers l'article depuis cette page pilier, en respectant le cocon sémantique.
 6. Ne modifie rien d'autre. Pas de fichier de configuration, pas de déploiement.
-Adresse publique attendue : ${urlArticle(siteUrl, a.titre) ?? `/blog/${slug}.html`}
+${nbImages ? `7. ${mentionImages(nbImages)} Elles sont en pièces jointes (.acco-demande/) : copie-les dans le dossier d'images du site avec un nom propre, allège-les si elles sont lourdes, et place-les dans l'article (la première en image principale) avec un texte alternatif descriptif.\n` : ""}Adresse publique attendue : ${urlArticle(siteUrl, a.titre) ?? `/blog/${slug}.html`}
 ${a.motsCles ? `Mots-clés : ${a.motsCles}\n` : ""}
 --- ARTICLE (markdown) ---
 ${a.contenu ?? ""}`;
 }
+
+/** Les images jointes à l'article deviennent les pièces jointes de la demande confiée au worker (même stockage). */
+export const piecesJointes = (images: { storagePath: string; fileName: string; mimeType: string | null }[]) => images.map(({ storagePath, fileName, mimeType }) => ({ storagePath, fileName, mimeType }));
 
 /**
  * Lundi dès 6 h (Paris) : chaque article prévu pour ce lundi est confié au worker Claude du Mac, qui l'intègre au dépôt GitHub du
@@ -220,13 +225,13 @@ export async function publierBlogsDuLundi(now = new Date()) {
   const heure = Number(now.toLocaleTimeString("fr-FR", { timeZone: TZ, hour: "2-digit", hour12: false }));
   if (jour !== 1 || heure < 6) return { confies: 0 };
   const lundi = dernierLundi(now);
-  const articles = await prisma.article.findMany({ where: { statut: "A_PUBLIER", prevuPour: lundi, changeRequestId: null }, include: { site: { select: { id: true, name: true, url: true, repoUrl: true, clientId: true, developpeurId: true } } } });
+  const articles = await prisma.article.findMany({ where: { statut: "A_PUBLIER", prevuPour: lundi, changeRequestId: null }, include: { images: true, site: { select: { id: true, name: true, url: true, repoUrl: true, clientId: true, developpeurId: true } } } });
   let confies = 0;
   for (const a of articles) {
     const cle = `blog_probleme:${a.siteId}`;
     if (!a.site.repoUrl) { await prisma.setting.upsert({ where: { key: cle }, create: { key: cle, value: `${new Date().toISOString()} Dépôt GitHub non renseigné sur la fiche du site : publication impossible.` }, update: { value: `${new Date().toISOString()} Dépôt GitHub non renseigné sur la fiche du site : publication impossible.` } }); continue; }
     if (!a.contenu) continue;
-    const cr = await prisma.changeRequest.create({ data: { siteId: a.siteId, title: `Article de blog : ${a.titre}`, description: consignesPublication(a, a.site.url), page: "Blog", status: "EN_COURS", assigneeId: a.site.developpeurId, startedAt: new Date(), claudeState: "EN_FILE" } });
+    const cr = await prisma.changeRequest.create({ data: { siteId: a.siteId, title: `Article de blog : ${a.titre}`, description: consignesPublication(a, a.site.url), page: "Blog", status: "EN_COURS", assigneeId: a.site.developpeurId, startedAt: new Date(), claudeState: "EN_FILE", attachments: { create: piecesJointes(a.images) } } });
     await prisma.article.update({ where: { id: a.id }, data: { changeRequestId: cr.id, url: a.url ?? urlArticle(a.site.url, a.titre) } });
     await logActivite({ kind: "article", texte: `${a.site.name} : publication de « ${a.titre} » confiée à Claude (dépôt GitHub)`, href: `/admin/blog/${a.siteId}`, clientId: a.site.clientId, siteId: a.siteId });
     confies++;

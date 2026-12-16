@@ -1,5 +1,6 @@
 import { LockIcon, NewspaperIcon, SearchIcon, TrendingUpIcon, UsersIcon } from "lucide-react";
 import { blogInclus } from "@/lib/blog-inclus";
+import { ImagesChamp } from "./images-champ";
 import { synchroniserArticlesSite } from "@/lib/blog-site";
 import { fmtDate } from "@/lib/format";
 import { requireClientSite } from "@/lib/sites";
@@ -20,7 +21,7 @@ export default async function BlogClientPage({ params }: { params: Promise<{ id:
   const { id } = await params;
   const { site } = await requireClientSite(id);
   await synchroniserArticlesSite(site); // les articles parus sur le site apparaissent ici d'eux-mêmes
-  const [inclus, articles] = await Promise.all([blogInclus(site.id, site.clientId), prisma.article.findMany({ where: { siteId: site.id }, orderBy: [{ statut: "asc" }, { publieAt: "desc" }, { updatedAt: "desc" }] })]);
+  const [inclus, articles] = await Promise.all([blogInclus(site.id, site.clientId), prisma.article.findMany({ where: { siteId: site.id }, include: { _count: { select: { images: true } } }, orderBy: [{ statut: "asc" }, { publieAt: "desc" }, { updatedAt: "desc" }] })]);
   if (!inclus) {
     const demande = await demandeOuverte(site.clientId, "blog", site.id);
     return (
@@ -50,6 +51,7 @@ export default async function BlogClientPage({ params }: { params: Promise<{ id:
       <form action={commanderArticle.bind(null, site.id)} className="space-y-3 rounded-card border border-border bg-surface p-4">
         <Field label="Sujet ou titre souhaité"><Input name="titre" required placeholder="Ex. Comment choisir son pain au levain" /></Field>
         <Field label="Consignes" hint="ce qu’il faut dire, ton, mots-clés, photos à utiliser"><Textarea name="consignes" className="min-h-20" /></Field>
+        <ImagesChamp />
         <label className="flex items-center gap-2 text-sm text-text-strong"><input type="checkbox" name="approbation" className="size-4" /> Je veux relire le texte avant publication</label>
         <SubmitButton size="sm" pendingLabel="…">Commander l’article</SubmitButton>
       </form>
@@ -58,7 +60,7 @@ export default async function BlogClientPage({ params }: { params: Promise<{ id:
         <div className="grid gap-2">
           {articles.map((a) => (
             <Card key={a.id} className="flex items-center justify-between gap-3 py-3">
-              <div className="min-w-0"><p className="truncate font-medium text-title">{a.url && a.statut === "PUBLIE" ? <a href={a.url} target="_blank" rel="noreferrer" className="hover:underline">{a.titre}</a> : a.titre}</p><p className="text-xs text-text">{a.publieAt ? `Publié le ${fmtDateShort(a.publieAt)}` : `Demandé le ${fmtDateShort(a.createdAt)}`}{a.approbationClient ? " · relecture avant publication" : ""}</p></div>
+              <div className="min-w-0"><p className="truncate font-medium text-title">{a.url && a.statut === "PUBLIE" ? <a href={a.url} target="_blank" rel="noreferrer" className="hover:underline">{a.titre}</a> : a.titre}</p><p className="text-xs text-text">{a.publieAt ? `Publié le ${fmtDateShort(a.publieAt)}` : `Demandé le ${fmtDateShort(a.createdAt)}`}{a.approbationClient ? " · relecture avant publication" : ""}{a._count.images ? ` · ${a._count.images} image${a._count.images > 1 ? "s" : ""} jointe${a._count.images > 1 ? "s" : ""}` : ""}</p></div>
               <Badge tone={ARTICLE_STATUT[a.statut].tone}>{ARTICLE_STATUT[a.statut].label}</Badge>
             </Card>
           ))}

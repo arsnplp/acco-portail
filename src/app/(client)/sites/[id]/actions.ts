@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireClientSite } from "@/lib/sites";
 import { uploadFile } from "@/lib/storage";
+import { imagesCommande } from "@/lib/blog-images";
 import { after } from "next/server";
 import { notifyAdmins, excerpt } from "@/lib/notify";
 
@@ -44,8 +45,11 @@ export async function commanderArticle(siteId: string, formData: FormData) {
   const { site, user } = await requireClientSite(siteId);
   const titre = String(formData.get("titre") ?? "").trim().slice(0, 160);
   if (!titre) return;
-  const a = await prisma.article.create({ data: { siteId: site.id, titre, consignes: String(formData.get("consignes") ?? "").trim().slice(0, 4000) || null, demandeClient: true, approbationClient: formData.get("approbation") === "on" } });
-  after(() => notifyAdmins({ pref: "changes", tag: `article-${a.id}`, href: `/admin/sites/${site.id}`, title: `Article commandé · ${site.name}`, body: `${user.firstName ?? user.email} : ${excerpt(titre)}` }));
+  // Images jointes (5 au plus) : déposées dans le stockage, puis rattachées à l'article.
+  const images: { storagePath: string; fileName: string; mimeType: string }[] = [];
+  for (const f of imagesCommande(formData.getAll("images"))) images.push({ storagePath: await uploadFile("change-requests", `${site.id}/articles`, f), fileName: f.name.slice(0, 120), mimeType: f.type });
+  const a = await prisma.article.create({ data: { siteId: site.id, titre, consignes: String(formData.get("consignes") ?? "").trim().slice(0, 4000) || null, demandeClient: true, approbationClient: formData.get("approbation") === "on", images: { create: images } } });
+  after(() => notifyAdmins({ pref: "changes", tag: `article-${a.id}`, href: `/admin/sites/${site.id}`, title: `Article commandé · ${site.name}`, body: `${user.firstName ?? user.email} : ${excerpt(titre)}${images.length ? ` · ${images.length} image${images.length > 1 ? "s" : ""}` : ""}` }));
   revalidatePath(`/sites/${site.id}/blog`);
 }
 
