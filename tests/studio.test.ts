@@ -3,7 +3,7 @@ import sharp from "sharp";
 vi.mock("@/lib/settings", () => ({ featureEnabled: async () => false, getSecret: async () => null }));
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdmin: () => ({}) }));
-import { lireBrief, promptDirecteurArtistique, promptImage, composerFinal, estLogoClair, FORMATS_STUDIO, type BriefDA } from "@/lib/studio";
+import { lireBrief, lirePhotos, preparerPhotos, promptDirecteurArtistique, promptImage, composerFinal, estLogoClair, FORMATS_STUDIO, type BriefDA } from "@/lib/studio";
 import { lireCharte } from "@/lib/charte";
 
 const charte = lireCharte({ couleurs: [{ nom: "Vert sauge", hex: "#586B50", usage: "titres" }, { nom: "Crème", hex: "#F4EDE1", usage: "fonds" }], policeTitres: "Poppins", ton: "chaleureux, simple", eviter: "jargon", adjectifs: ["Artisanale", "Chaleureuse"] });
@@ -85,5 +85,32 @@ describe("Studio : image finale", () => {
     expect(estLogoClair("Logo Négatif.svg")).toBe(true);
     expect(estLogoClair("logo-white.png")).toBe(true);
     expect(estLogoClair("logo-acco.png")).toBe(false);
+  });
+});
+
+describe("Studio : photos jointes", () => {
+  it("sans photo, les prompts ne changent pas ; avec, ils demandent de construire le visuel à partir d'elles", () => {
+    expect(promptDirecteurArtistique(ctx, "Publication", "Titre", "Idée").user).not.toContain("PHOTOS DU CLIENT");
+    expect(promptImage(brief, "Publication")).not.toContain("CLIENT PHOTOS");
+    const da = promptDirecteurArtistique(ctx, "Publication", "Titre", "Idée", 3).user;
+    expect(da).toContain("Le client a joint 3 photos");
+    expect(da).toContain("Photo 1, Photo 2…");
+    expect(promptDirecteurArtistique(ctx, "Publication", "Titre", "Idée", 1).user).toContain("Le client a joint 1 photo (");
+    expect(promptImage(brief, "Publication", 2)).toContain("CLIENT PHOTOS: 2 real photos are attached");
+    expect(promptImage(brief, "Publication", 1)).toContain("CLIENT PHOTOS: 1 real photo is attached");
+  });
+  it("lecture de la colonne photos : 5 au plus, entrées invalides écartées", () => {
+    expect(lirePhotos(null)).toEqual([]);
+    expect(lirePhotos("x")).toEqual([]);
+    const sept = Array.from({ length: 7 }, (_, i) => ({ path: `studio/c/photos/${i}.jpg`, nom: `${i}.jpg`, type: "image/jpeg" }));
+    expect(lirePhotos([null, { nom: "sans chemin" }, ...sept])).toHaveLength(5);
+    expect(lirePhotos([{ path: "a.jpg" }])).toEqual([{ path: "a.jpg", nom: "photo", type: "image/jpeg" }]);
+  });
+  it("photos préparées pour l'IA : JPEG de 1536 px au plus, les illisibles sont ignorées", async () => {
+    const grande = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: "#c84" } }).png().toBuffer();
+    const pretes = await preparerPhotos([grande, null, Buffer.from("pas une image")]);
+    expect(pretes).toHaveLength(1);
+    const m = await sharp(pretes[0]).metadata();
+    expect([m.format, m.width, m.height]).toEqual(["jpeg", 1536, 1024]);
   });
 });

@@ -2,6 +2,7 @@
  * Studio → Créer : génération d'un visuel avec la DA du client (OpenAI).
  * 1. Un « directeur artistique » (modèle texte) transforme la demande + la charte en brief de graphiste (JSON).
  * 2. Le modèle image produit le visuel à partir de ce brief + règles du format + règles anti-cliché IA.
+ *    Si le client a joint des photos (5 au plus), le directeur artistique les voit et le visuel est construit à partir d'elles.
  * 3. L'app recadre au format final et colle le vrai logo du client dans la zone laissée libre (l'IA ne dessine jamais le logo).
  */
 import sharp from "sharp";
@@ -60,10 +61,19 @@ export async function quotaStudio(clientId: string) {
 export type BriefDA = { titre: string; sous_titre: string; composition: string; photo: string; couleurs: { dominante: string; secondaire: string; accent: string }; typo: string; zone_logo: string };
 export type ContexteClient = { nom: string; secteur: string; ville: string; charte: Charte };
 
+/** Photo jointe par le client à sa demande (bucket documents). */
+export type PhotoJointe = { path: string; nom: string; type: string };
+export const MAX_PHOTOS_STUDIO = 5;
+/** Lecture tolérante de la colonne `photos` (JSON). */
+export function lirePhotos(raw: unknown): PhotoJointe[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((x): x is PhotoJointe => !!x && typeof x.path === "string" && !!x.path).slice(0, MAX_PHOTOS_STUDIO).map((x) => ({ path: x.path, nom: typeof x.nom === "string" ? x.nom : "photo", type: typeof x.type === "string" ? x.type : "image/jpeg" }));
+}
+
 const COIN_LOGO = "haut gauche";
 const vide = (v: string, defaut = "non précisé") => v.trim() || defaut;
 
-export function promptDirecteurArtistique(c: ContexteClient, format: FormatStudio, titre: string, idee: string) {
+export function promptDirecteurArtistique(c: ContexteClient, format: FormatStudio, titre: string, idee: string, nbPhotos = 0) {
   const f = FORMATS_STUDIO[format];
   const ch = c.charte;
   const couleurs = ch.couleurs.length ? ch.couleurs.map((x) => `${x.nom} ${x.hex}${x.usage ? ` (${x.usage})` : ""}`).join(", ") : "aucune couleur définie";
@@ -107,20 +117,28 @@ FORMAT : ${format} (${f.dimensions}, ${f.usage})
 
 DEMANDE DU CLIENT
 Titre : ${titre}
-Idée : ${idee}`;
+Idée : ${idee}${nbPhotos ? `
+
+PHOTOS DU CLIENT
+Le client a joint ${nbPhotos} photo${nbPhotos > 1 ? "s" : ""} (ci-dessous, dans l'ordre : Photo 1${nbPhotos > 1 ? `, Photo 2${nbPhotos > 2 ? "…" : ""}` : ""}). Ce sont ses vrais produits, son vrai lieu ou sa vraie équipe : le visuel doit être construit avec elles, sans inventer un autre sujet.
+- Regarde-les avant de choisir la composition : elle doit mettre en valeur ce qu'elles montrent réellement.
+- Dans "photo", indique en anglais quelle photo sert de sujet principal ("Photo 1"…), ce qu'elle montre, et comment l'utiliser (cadrage, détourage ou fond conservé, lumière à harmoniser). Les autres photos peuvent servir d'éléments secondaires ou être laissées de côté si elles n'apportent rien.
+- Le sujet doit rester fidèle : même produit, mêmes formes, mêmes couleurs, mêmes détails. Seuls le cadrage, la lumière et le décor autour peuvent être améliorés.
+- Si une photo montre une personne, elle reste telle quelle : ne décris jamais un visage différent.` : ""}`;
   return { system, user };
 }
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
-export function promptImage(b: BriefDA, format: FormatStudio) {
+export function promptImage(b: BriefDA, format: FormatStudio, nbPhotos = 0) {
   const f = FORMATS_STUDIO[format];
   const cols = [`dominant ${b.couleurs.dominante}`, HEX.test(b.couleurs.secondaire) ? `secondary ${b.couleurs.secondaire}` : "", HEX.test(b.couleurs.accent) ? `accent ${b.couleurs.accent}` : ""].filter(Boolean).join(", ");
   return `Professional graphic design for a local French business, ${f.en}.
 Designed by an experienced human graphic designer — editorial, intentional, print-quality.
 
 LAYOUT: ${b.composition}
-PHOTOGRAPHY: ${b.photo}
+PHOTOGRAPHY: ${b.photo}${nbPhotos ? `
+CLIENT PHOTOS: ${nbPhotos} real photo${nbPhotos > 1 ? "s are" : " is"} attached, in order (Photo 1${nbPhotos > 1 ? ", Photo 2…" : ""}). Build the design from them: the subject shown must stay the same real product, place or person — same shape, colors, textures and details. Do not replace it with a generated look-alike, do not alter faces. You may recrop, clean the background, extend the scene and harmonize the light so it fits the layout.` : ""}
 COLOR PALETTE (use only these, flat solid colors): ${cols}.
 TYPOGRAPHY: ${b.typo}. Render this exact French text, spelled exactly, nothing else:
 - Headline: "${b.titre}"${b.sous_titre ? `\n- Subline: "${b.sous_titre}"` : ""}
@@ -165,15 +183,44 @@ async function openai(path: string, body: unknown) {
   return json;
 }
 
-async function briefDirecteurArtistique(c: ContexteClient, format: FormatStudio, titre: string, idee: string, modele: string) {
-  const { system, user } = promptDirecteurArtistique(c, format, titre, idee);
-  const r = await openai("chat/completions", { model: modele, response_format: { type: "json_object" }, max_completion_tokens: 6000, messages: [{ role: "system", content: system }, { role: "user", content: user }] });
+/** Appel en formulaire (multipart) : nécessaire pour envoyer des images à modifier. */
+async function openaiFormulaire(path: string, form: FormData) {
+  const key = await getSecret("openai_api_key");
+  if (!key) throw new Error("Clé OpenAI absente");
+  const res = await fetch(`https://api.openai.com/v1/${path}`, { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: form, signal: AbortSignal.timeout(300_000) });
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) throw new Error(`OpenAI ${res.status} : ${((json.error as { message?: string })?.message ?? "erreur").slice(0, 300)}`);
+  return json;
+}
+
+/** Photos du client prêtes pour l'IA : redressées (orientation du téléphone), 1536 px au plus, en JPEG. Une photo illisible est ignorée. */
+export async function preparerPhotos(originaux: (Buffer | null)[]): Promise<Buffer[]> {
+  const pretes: Buffer[] = [];
+  for (const o of originaux) {
+    if (!o) continue;
+    try { pretes.push(await sharp(o).rotate().resize({ width: 1536, height: 1536, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer()); } catch { /* format non lu par sharp : on s'en passe */ }
+  }
+  return pretes;
+}
+
+async function briefDirecteurArtistique(c: ContexteClient, format: FormatStudio, titre: string, idee: string, modele: string, photos: Buffer[] = []) {
+  const { system, user } = promptDirecteurArtistique(c, format, titre, idee, photos.length);
+  // Avec des photos : le directeur artistique les regarde (entrée image du modèle texte).
+  const contenu = photos.length ? [{ type: "text", text: user }, ...photos.map((ph) => ({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${ph.toString("base64")}` } }))] : user;
+  const r = await openai("chat/completions", { model: modele, response_format: { type: "json_object" }, max_completion_tokens: 6000, messages: [{ role: "system", content: system }, { role: "user", content: contenu }] });
   const texte = ((r.choices as { message?: { content?: string } }[])?.[0]?.message?.content ?? "").trim();
   return lireBrief(JSON.parse(texte));
 }
 
-async function genererImage(prompt: string, format: FormatStudio, modele: string, qualite: string) {
-  const r = await openai("images/generations", { model: modele, prompt, size: FORMATS_STUDIO[format].taille, quality: qualite, n: 1 });
+async function genererImage(prompt: string, format: FormatStudio, modele: string, qualite: string, photos: Buffer[] = []) {
+  let r: Record<string, unknown>;
+  if (photos.length) {
+    // Avec des photos du client : le visuel est produit à partir d'elles (images/edits, plusieurs images de référence).
+    const form = new FormData();
+    form.set("model", modele); form.set("prompt", prompt); form.set("size", FORMATS_STUDIO[format].taille); form.set("quality", qualite); form.set("n", "1");
+    photos.forEach((ph, i) => form.append("image[]", new Blob([new Uint8Array(ph)], { type: "image/jpeg" }), `photo-${i + 1}.jpg`));
+    r = await openaiFormulaire("images/edits", form);
+  } else r = await openai("images/generations", { model: modele, prompt, size: FORMATS_STUDIO[format].taille, quality: qualite, n: 1 });
   const b64 = (r.data as { b64_json?: string }[])?.[0]?.b64_json;
   if (!b64) throw new Error("OpenAI n'a pas renvoyé d'image");
   return Buffer.from(b64, "base64");
@@ -243,13 +290,14 @@ export async function genererCreation(creationId: string) {
   try {
     const r = await reglagesStudio();
     const charte = cr.siteId ? lireCharte((await prisma.charte.findFirst({ where: { siteId: cr.siteId, publieeAt: { not: null } }, select: { contenu: true } }))?.contenu) : lireCharte(null);
-    const brief = await briefDirecteurArtistique({ nom: cr.client.name, secteur: cr.client.secteur ?? "", ville: ville(cr.client.address), charte }, cr.format, cr.titre, cr.idee, r.modeleTexte);
+    const photos = await preparerPhotos(await Promise.all(lirePhotos(cr.photos).map((ph) => telecharger("documents", ph.path))));
+    const brief = await briefDirecteurArtistique({ nom: cr.client.name, secteur: cr.client.secteur ?? "", ville: ville(cr.client.address), charte }, cr.format, cr.titre, cr.idee, r.modeleTexte, photos);
     if ("refus" in brief) {
       await prisma.studioCreation.update({ where: { id: cr.id }, data: { statut: "REFUSEE", erreur: brief.refus, brief } });
       return;
     }
     await prisma.studioCreation.update({ where: { id: cr.id }, data: { brief } });
-    const brute = await genererImage(promptImage(brief, cr.format), cr.format, r.modeleImage, r.qualite);
+    const brute = await genererImage(promptImage(brief, cr.format, photos.length), cr.format, r.modeleImage, r.qualite, photos);
     const finale = await composerFinal(brute, cr.format, await logosClient(cr.clientId, cr.siteId));
     const path = `studio/${cr.clientId}/${cr.id}.jpg`;
     const { error } = await createSupabaseAdmin().storage.from("documents").upload(path, finale, { contentType: "image/jpeg", upsert: true });

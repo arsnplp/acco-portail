@@ -1,6 +1,6 @@
 import { LockIcon, NewspaperIcon, SearchIcon, TrendingUpIcon, UsersIcon } from "lucide-react";
 import { blogInclus } from "@/lib/blog-inclus";
-import { ImagesChamp } from "./images-champ";
+import { ImagesChamp } from "@/components/client/images-champ";
 import { synchroniserArticlesSite } from "@/lib/blog-site";
 import { fmtDate } from "@/lib/format";
 import { requireClientSite } from "@/lib/sites";

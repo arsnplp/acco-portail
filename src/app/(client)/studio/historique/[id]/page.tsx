@@ -11,7 +11,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { AutoRefresh } from "@/components/messages/auto-refresh";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { fmtDayTime } from "@/lib/crm";
-import { nettoyerBloquees, quotaStudio, studioIaActif, type BriefDA } from "@/lib/studio";
+import { lirePhotos, nettoyerBloquees, quotaStudio, studioIaActif, type BriefDA } from "@/lib/studio";
 import { refaireCreation } from "../../actions";
 import { STATUT_CREATION } from "../statuts";
 
@@ -31,6 +31,7 @@ export default async function CreationPage({ params, searchParams }: { params: P
   const [voir, telecharger] = c.imagePath
     ? await Promise.all([admin.createSignedUrl(c.imagePath, 3600), admin.createSignedUrl(c.imagePath, 3600, { download: nomFichier(c.titre, c.format) })]).then(([a, b]) => [a.data?.signedUrl ?? null, b.data?.signedUrl ?? null])
     : [null, null];
+  const photos = (await Promise.all(lirePhotos(c.photos).map(async (ph) => ({ nom: ph.nom, url: (await admin.createSignedUrl(ph.path, 3600)).data?.signedUrl ?? null })))).filter((ph): ph is { nom: string; url: string } => !!ph.url);
   const [actif, q] = await Promise.all([studioIaActif(), quotaStudio(client.id)]);
   const peutRefaire = c.mode === "IA" && c.statut !== "EN_COURS" && actif && q.reste > 0;
   const brief = c.brief as Partial<BriefDA> | null;
@@ -76,6 +77,12 @@ export default async function CreationPage({ params, searchParams }: { params: P
       <section className="mt-6 rounded-[22px] bg-surface p-4 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
         <p className="text-xs font-semibold uppercase tracking-[2px] text-text">Votre demande</p>
         <p className="mt-2 whitespace-pre-wrap text-sm text-text-strong">{c.idee}</p>
+        {photos.length > 0 && (
+          <>
+            <p className="mt-3 text-sm text-text">Vos photos ({photos.length})</p>
+            <ul className="mt-1.5 grid grid-cols-5 gap-2">{photos.map((ph, i) => <li key={i}><a href={ph.url} target="_blank" rel="noreferrer"><img src={ph.url} alt={`Photo ${i + 1} : ${ph.nom}`} className="aspect-square w-full rounded-lg border border-border object-cover" /></a></li>)}</ul>
+          </>
+        )}
         {brief?.titre && <p className="mt-3 text-sm text-text">Texte du visuel : <span className="font-semibold text-title">« {brief.titre} »</span>{brief.sous_titre ? ` · « ${brief.sous_titre} »` : ""}</p>}
       </section>
       <p className="mt-6 text-sm text-text"><Link href={`/studio/creer?format=${encodeURIComponent(c.format)}`} className="font-semibold text-title underline">Créer un autre visuel</Link></p>

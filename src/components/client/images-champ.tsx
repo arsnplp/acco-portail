@@ -20,8 +20,8 @@ async function reduire(f: File): Promise<File> {
   }
 }
 
-/** Champ « Images » de la commande d'article : jusqu'à 5 photos, avec aperçu et retrait une à une. */
-export function ImagesChamp() {
+/** Champ d'images d'un formulaire client (commande d'article, création Studio) : jusqu'à 5 photos, avec aperçu et retrait une à une. */
+export function ImagesChamp({ name = "images", titre = "Images", invite = "Ajouter des photos à utiliser dans l’article" }: { name?: string; titre?: string; invite?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [images, setImages] = useState<{ file: File; apercu: string }[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -56,7 +56,7 @@ export function ImagesChamp() {
 
   return (
     <div>
-      <p className="text-sm font-medium text-text-strong">Images <span className="font-normal text-text">(facultatif, {MAX_IMAGES_ARTICLE} au maximum)</span></p>
+      <p className="text-sm font-medium text-text-strong">{titre} <span className="font-normal text-text">(facultatif, {MAX_IMAGES_ARTICLE} au maximum)</span></p>
       {images.length > 0 && (
         <ul className="mt-2 grid grid-cols-5 gap-2">
           {images.map((i, n) => (
@@ -71,11 +71,11 @@ export function ImagesChamp() {
       {images.length < MAX_IMAGES_ARTICLE && (
         <label className="mt-2 flex cursor-pointer items-center gap-3 rounded-card border border-dashed border-border px-4 py-3 text-sm text-text hover:border-text">
           <ImagePlusIcon size={18} strokeWidth={1.5} />
-          <span>{occupe ? "Préparation…" : images.length ? `Ajouter une image (${images.length}/${MAX_IMAGES_ARTICLE})` : "Ajouter des photos à utiliser dans l’article"}</span>
+          <span>{occupe ? "Préparation…" : images.length ? `Ajouter une image (${images.length}/${MAX_IMAGES_ARTICLE})` : invite}</span>
           <input type="file" multiple accept="image/*" className="sr-only" disabled={occupe} onChange={(e) => { const f = [...(e.currentTarget.files ?? [])]; e.currentTarget.value = ""; void ajouter(f); }} />
         </label>
       )}
-      <input ref={input} type="file" name="images" multiple hidden tabIndex={-1} aria-hidden />
+      <input ref={input} type="file" name={name} multiple hidden tabIndex={-1} aria-hidden />
       {message && <p role="status" className="mt-1.5 text-xs text-pink">{message}</p>}
     </div>
   );

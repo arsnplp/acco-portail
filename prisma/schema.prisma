@@ -2040,6 +2040,7 @@ model StudioCreation {
   statut    StudioStatut @default(EN_COURS)
   brief     Json? // réponse du directeur artistique (textes, composition, couleurs)
   imagePath String? // bucket documents, dossier studio/<clientId>
+  photos    Json? // photos jointes par le client (5 au plus) : [{ path, nom, type }], bucket documents, dossier studio/<clientId>/photos
   erreur    String?
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt

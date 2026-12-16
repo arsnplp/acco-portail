@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { cn } from "@/lib/cn";
 import { Field, FormError, Input, Textarea } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { ImagesChamp } from "@/components/client/images-champ";
 import { demanderCreation, genererAvecDA, type CreationState } from "../actions";
 
 const FORMATS: { nom: string; detail: string; image: string }[] = [
@@ -48,6 +49,7 @@ export function CreerForm({ formatInitial = null, titreInitial = "", ia, marques
           {marques.length === 1 && <input type="hidden" name="siteId" value={marques[0].id} />}
           <Field label="Titre du support"><Input name="titre" required defaultValue={titreInitial} placeholder="Ex. Collection de Noël" /></Field>
           <div className="mt-3"><Field label="Décrivez votre idée"><Textarea name="idee" required placeholder="Message, offre, dates, ambiance… Ex. « Nouvelle carte d’hiver, plats mijotés, à partir du 15 décembre »" className="min-h-24" /></Field></div>
+          <div className="mt-3"><ImagesChamp name="photos" titre="Vos photos" invite="Ajouter vos photos (produit, lieu, équipe) à utiliser dans le visuel" /></div>
           <FormError message={gen.error ?? envoi.error} />
           {ia.actif && (
             <>
