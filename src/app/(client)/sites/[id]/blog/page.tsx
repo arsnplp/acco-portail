@@ -1,5 +1,6 @@
 import { LockIcon, NewspaperIcon, SearchIcon, TrendingUpIcon, UsersIcon } from "lucide-react";
 import { blogInclus } from "@/lib/blog-inclus";
+import { synchroniserArticlesSite } from "@/lib/blog-site";
 import { fmtDate } from "@/lib/format";
 import { requireClientSite } from "@/lib/sites";
 import { prisma } from "@/lib/prisma";
@@ -18,7 +19,8 @@ export const metadata = { title: "Blog" };
 export default async function BlogClientPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { site } = await requireClientSite(id);
-  const [inclus, articles] = await Promise.all([blogInclus(site.id, site.clientId), prisma.article.findMany({ where: { siteId: site.id }, orderBy: [{ statut: "asc" }, { updatedAt: "desc" }] })]);
+  await synchroniserArticlesSite(site); // les articles parus sur le site apparaissent ici d'eux-mêmes
+  const [inclus, articles] = await Promise.all([blogInclus(site.id, site.clientId), prisma.article.findMany({ where: { siteId: site.id }, orderBy: [{ statut: "asc" }, { publieAt: "desc" }, { updatedAt: "desc" }] })]);
   if (!inclus) {
     const demande = await demandeOuverte(site.clientId, "blog", site.id);
     return (
