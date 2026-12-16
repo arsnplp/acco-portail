@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireTeam } from "@/lib/auth";
+import { ficheUtilisateur } from "@/lib/fiche-utilisateur";
 import { compteAuth, definirMotDePasse, sendIdentifiantsEmail, sendInvitationEmail } from "@/lib/invitations";
 import { passwordSchema } from "@/lib/password";
 import { can, estExterne } from "@/lib/permissions";
@@ -49,6 +50,7 @@ export async function createClient(_prev: ActionState, formData: FormData): Prom
     // Compte déjà existant (autre client, membre de l'équipe…) : on ne touche jamais à son mot de passe.
     if (motDePasse && !compte.cree) return { error: "Un compte existe déjà avec cet e-mail : son mot de passe ne peut pas être remplacé ici. Laissez le mot de passe vide (la personne garde le sien) ou utilisez un autre e-mail." };
     if (motDePasse) await definirMotDePasse(userId, motDePasse, meta);
+    await ficheUtilisateur(userId, ownerEmail, { firstName: d.ownerFirstName, lastName: d.ownerLastName || null, role: "CLIENT" });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Impossible de créer le compte" };
   }
@@ -318,7 +320,8 @@ export async function addMember(clientId: string, _prev: ActionState, formData: 
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Impossible de créer le compte" };
   }
-  await prisma.user.upsert({ where: { id: userId }, create: { id: userId, email, firstName: firstName || null, role: "CLIENT" }, update: {} });
+  try { await ficheUtilisateur(userId, email, { firstName: firstName || null, role: "CLIENT" }); }
+  catch (e) { return { error: e instanceof Error ? e.message : "Impossible d’enregistrer le compte" }; }
   await prisma.clientMembership.upsert({ where: { clientId_userId: { clientId, userId } }, create: { clientId, userId, role: "MEMBER" }, update: {} });
   revalidatePath(`/admin/clients/${clientId}`);
   return {};

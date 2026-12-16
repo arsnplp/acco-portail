@@ -5,6 +5,7 @@ import type { Equipe, Mode, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireDroit } from "@/lib/auth";
 import { ensureAuthUser } from "@/lib/invitations";
+import { ficheUtilisateur } from "@/lib/fiche-utilisateur";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { sendEmail, layout, appUrl } from "@/lib/email";
 import { EQUIPE, EQUIPE_LABEL, MODE_LABEL, MODULES, ROLE_LABEL, homeFor } from "@/lib/roles";
@@ -47,7 +48,8 @@ export async function addTeamMember(_prev: TeamState, f: FormData): Promise<Team
   let id: string;
   try { id = await ensureAuthUser(email, { first_name: firstName ?? undefined, last_name: lastName ?? undefined, role }); }
   catch (e) { return { error: (e as Error).message }; }
-  await prisma.user.upsert({ where: { id }, create: { id, email, firstName, lastName, role }, update: { role, firstName: firstName ?? undefined, lastName: lastName ?? undefined } });
+  try { await ficheUtilisateur(id, email, { firstName, lastName, role }, { role, firstName: firstName ?? undefined, lastName: lastName ?? undefined }); }
+  catch (e) { return { error: (e as Error).message }; }
   await journalEquipe(admin.id, { id, firstName, email }, `compte créé avec le rôle ${ROLE_LABEL[role]}`);
 
   const sb = createSupabaseAdmin();

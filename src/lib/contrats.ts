@@ -15,6 +15,7 @@ import { logActivite } from "@/lib/activite";
 import { FORMULE } from "@/lib/labels";
 import { normName, normPhone } from "@/lib/crm";
 import { ensureAuthUser, sendInvitationEmail } from "@/lib/invitations";
+import { ficheUtilisateur } from "@/lib/fiche-utilisateur";
 import { demanderValidation } from "@/lib/validations";
 import { sendPushToUser } from "@/lib/push";
 
@@ -346,7 +347,7 @@ export async function convertirEnClient(contratId: string): Promise<{ clientId: 
   if (principal?.email && membres === 0) {
     try {
       const userId = await ensureAuthUser(principal.email.toLowerCase(), { first_name: principal.prenom ?? undefined, last_name: principal.nom ?? undefined });
-      await prisma.user.upsert({ where: { id: userId }, create: { id: userId, email: principal.email.toLowerCase(), firstName: principal.prenom, lastName: principal.nom, role: "CLIENT" }, update: {} });
+      await ficheUtilisateur(userId, principal.email, { firstName: principal.prenom, lastName: principal.nom, role: "CLIENT" });
       await prisma.clientMembership.create({ data: { clientId, userId, role: "OWNER" } });
       const nom = (await prisma.client.findUnique({ where: { id: clientId }, select: { name: true } }))?.name ?? "";
       await sendInvitationEmail({ email: principal.email.toLowerCase(), firstName: principal.prenom, clientName: nom, clientId, inviterId: c.commercialId });

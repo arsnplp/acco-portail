@@ -2,6 +2,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { ficheUtilisateur } from "@/lib/fiche-utilisateur";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { EQUIPE, canAccess, homeFor, type Module } from "@/lib/roles";
 import { can, type Droit } from "@/lib/permissions";
@@ -25,10 +26,13 @@ export const getCurrentUser = cache(async () => {
   const email = claims.email.toLowerCase();
   const meta = (claims.user_metadata ?? {}) as Record<string, string | undefined>;
   const inclure = { memberships: { include: { client: true }, orderBy: { createdAt: "asc" as const } } };
-  const user = (await prisma.user.findUnique({ where: { id: claims.sub }, include: inclure })) ?? (await prisma.user.create({
-    data: { id: claims.sub, email, firstName: meta.first_name ?? null, lastName: meta.last_name ?? null, role: EQUIPE.includes(meta.role as Role) ? (meta.role as Role) : "CLIENT" },
-    include: inclure,
-  }));
+  // Première connexion : la fiche est créée, ou recollée sur ce compte si une fiche périmée porte déjà cette adresse.
+  let fiche = await prisma.user.findUnique({ where: { id: claims.sub }, include: inclure });
+  if (!fiche) {
+    await ficheUtilisateur(claims.sub, email, { firstName: meta.first_name ?? null, lastName: meta.last_name ?? null, role: EQUIPE.includes(meta.role as Role) ? (meta.role as Role) : "CLIENT" });
+    fiche = await prisma.user.findUniqueOrThrow({ where: { id: claims.sub }, include: inclure });
+  }
+  const user = fiche;
   // Casquette unique (Bilel) : un administrateur passé « simple commercial » est vu partout comme un COMMERCIAL
   // (menus, droits, périmètre) ; `roleReel` garde son rôle d'origine pour lui permettre de revenir.
   const commercial = user.role === "ADMIN" && user.roleActif === "COMMERCIAL";

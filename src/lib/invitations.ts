@@ -11,12 +11,13 @@ export async function compteAuth(email: string, meta: Record<string, string | un
   const sb = createSupabaseAdmin();
   const { data: created, error } = await sb.auth.admin.createUser({ email, email_confirm: true, user_metadata: meta });
   if (!error) return { id: created.user.id, cree: true };
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) return { id: existing.id, cree: false };
+  // Le compte existe déjà : son identifiant réel est celui du compte de connexion (une fiche de l'app peut en porter un périmé).
   const { data } = await sb.auth.admin.listUsers({ perPage: 1000 });
-  const u = data?.users.find((x) => x.email?.toLowerCase() === email);
-  if (!u) throw new Error(error.message);
-  return { id: u.id, cree: false };
+  const u = data?.users.find((x) => x.email?.toLowerCase() === email.toLowerCase());
+  if (u) return { id: u.id, cree: false };
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (!existing) throw new Error(error.message);
+  return { id: existing.id, cree: false };
 }
 export const ensureAuthUser = async (email: string, meta: Record<string, string | undefined>) => (await compteAuth(email, meta)).id;
 
