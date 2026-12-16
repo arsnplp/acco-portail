@@ -30,7 +30,7 @@ const KIND_ICON: Record<NotificationKind, LucideIcon> = {
 const dateCourte = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short" }).format(d);
 
 export default async function AccueilPage() {
-  const { user, client } = await requireClientContext();
+  const { user, client, apercu } = await requireClientContext();
   const [sites, notifications, prompt, reviewUrl, offers, subs, recentReferral] = await Promise.all([
     prisma.site.findMany({ where: { clientId: client.id }, orderBy: { createdAt: "asc" } }),
     prisma.notification.findMany({ where: { clientId: client.id }, orderBy: { createdAt: "desc" }, take: 30, include: { site: { select: { name: true } } } }),
@@ -66,7 +66,7 @@ export default async function AccueilPage() {
 
   return (
     <Page className="pt-0">
-      <HeroAccueil prenom={user.firstName} salutation={hour < 18 ? "Bonjour" : "Bonsoir"} />
+      <HeroAccueil prenom={apercu ? null : user.firstName /* en aperçu, la personne connectée est de l'équipe : pas son prénom dans l'espace du client */} salutation={hour < 18 ? "Bonjour" : "Bonsoir"} />
       <EnablePush da2 stats={statsAccueil} />
 
       {prompt && reviewUrl?.value && (

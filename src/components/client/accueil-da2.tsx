@@ -10,7 +10,7 @@ export function HeroAccueil({ prenom, salutation = "Bonjour" }: { prenom?: strin
       <img src="/bannieres/portrait-accueil.png" alt="" aria-hidden width={1122} height={1402} className="pointer-events-none absolute -right-5 top-0 w-[226px] select-none" />
       <div className="relative max-w-[62%]">
         <p className="flex items-center gap-3 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[2.6px] text-title"><span className="h-px w-7 bg-title" aria-hidden /> Votre espace Acco</p>
-        <h1 className="mt-1.5 text-[35px] font-extrabold leading-[1.02] text-title">{salutation}<br />{prenom ? `${prenom} !` : "!"}</h1>
+        <h1 className="mt-1.5 text-[35px] font-extrabold leading-[1.02] text-title">{prenom ? <>{salutation}<br />{prenom} !</> : `${salutation} !`}</h1>
         <p className="mt-2 whitespace-nowrap text-[16px] leading-[1.3] text-text-strong">Vous êtes bon.<br /><span className="font-bold text-title">Faites-le savoir.</span></p>
         <Link href="/compte" className="relative mt-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--lavande)] px-3.5 py-2 text-[13px] font-semibold text-title"><UserRound size={15} strokeWidth={2} /> Mon espace client</Link>
       </div>
