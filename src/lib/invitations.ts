@@ -24,9 +24,10 @@ export const ensureAuthUser = async (email: string, meta: Record<string, string 
 /**
  * Mot de passe défini par l'équipe à la création d'un client. À n'appeler que pour un compte tout juste créé :
  * on ne remplace jamais le mot de passe d'un compte existant. Le mot de passe n'est enregistré nulle part ailleurs.
+ * Il est provisoire (`password_provisoire`) : il sert à la première connexion, où la personne choisit et confirme le sien.
  */
 export async function definirMotDePasse(userId: string, motDePasse: string, meta: Record<string, string | undefined>) {
-  const { error } = await createSupabaseAdmin().auth.admin.updateUserById(userId, { password: motDePasse, user_metadata: { ...meta, password_set: true } });
+  const { error } = await createSupabaseAdmin().auth.admin.updateUserById(userId, { password: motDePasse, user_metadata: { ...meta, password_set: true, password_provisoire: true } });
   if (error) throw new Error(error.message);
 }
 
@@ -37,7 +38,7 @@ export async function sendIdentifiantsEmail(opts: { email: string; firstName?: s
     prenom: opts.firstName,
     lien: appUrl("/connexion"),
     identifiants: { email: opts.email, motDePasse: opts.motDePasse },
-    note: "Vous pouvez changer ce mot de passe à tout moment depuis « Mon compte », dans votre espace.",
+    note: "Ce mot de passe est provisoire : à votre première connexion, vous choisirez votre propre mot de passe, qui servira ensuite pour toutes vos connexions.",
   });
   return sendEmail({ to: opts.email, subject: mail.subject, html: mail.html, text: mail.text });
 }

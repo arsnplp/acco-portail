@@ -15,7 +15,7 @@ export async function setPassword(_prev: NewPasswordState, formData: FormData): 
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/connexion?erreur=lien-invalide");
-  const { error } = await supabase.auth.updateUser({ password, data: { password_set: true } });
+  const { error } = await supabase.auth.updateUser({ password, data: { password_set: true, password_provisoire: false } });
   if (error) return { error: error.message.includes("different") ? "Choisissez un mot de passe différent de l’ancien." : "Impossible d’enregistrer ce mot de passe." };
   redirect(String(formData.get("next") ?? "/") || "/");
 }

@@ -53,7 +53,7 @@ export const MAILS_ETAPE = {
       p("Pensé pour vous simplifier le quotidien, il vous permet de retrouver toutes vos informations au même endroit :"),
       { t: "puces", items: ["Suivre votre projet et votre visibilité en ligne.", "Retrouver vos prestations, contrats et documents.", "Échanger avec notre équipe et demander un rendez-vous.", "Découvrir nos conseils et les solutions pour développer votre activité."] },
       p("Nous vous invitons à découvrir votre espace dès maintenant."),
-      ...(v.identifiants ? [p("Voici vos identifiants de connexion :"), { t: "infos", lignes: [["Adresse e-mail", v.identifiants.email], ["Mot de passe", v.identifiants.motDePasse]] } as Bloc] : []),
+      ...(v.identifiants ? [p("Voici vos identifiants de connexion :"), { t: "infos", lignes: [["Adresse e-mail", v.identifiants.email], ["Mot de passe provisoire", v.identifiants.motDePasse]] } as Bloc] : []),
       { t: "bouton", label: "Accéder à mon espace ↗\uFE0E", href: v.lien || APP, couleur: "#eab308", hauteur: 9 },
       ...(v.note ? [{ t: "note", texte: v.note } as Bloc] : []),
       p("Notre équipe reste à votre disposition pour vous accompagner dans sa prise en main."),
