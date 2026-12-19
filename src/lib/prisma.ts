@@ -6,4 +6,6 @@ export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({ log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"] });
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+// Un seul client pour tout le serveur, en production aussi : Next charge ce module dans plusieurs lots (pages, actions, tâches de
+// démarrage) ; sans ce partage, chaque lot ouvrait ses propres connexions et le serveur occupait à lui seul toute la limite de la base.
+globalForPrisma.prisma = prisma;
