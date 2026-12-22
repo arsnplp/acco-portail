@@ -17,6 +17,7 @@ import { isAircallMeta, isGmailMeta } from "@/lib/echange-meta";
 import { assignProspect, deleteContact, deleteEchange, deleteProspect, logEchange, saveContact, setRdvResultat, syncProspectNow, updateProspect, type CrmState } from "../../actions";
 import { BoutonAppel } from "@/components/crm/bouton-appel";
 import { LieuVisio } from "@/components/crm/lieu-visio";
+import { TexteLong } from "@/components/ui/texte-long";
 
 const box = "rounded-card border border-border bg-surface p-4";
 
@@ -190,7 +191,7 @@ export function Historique({ prospectId, items, meId, isAdmin, syncInfo }: { pro
                   {e.client && <span className="text-green">· client</span>}
                   {canDelete(e) && <button type="button" onClick={() => confirm("Supprimer cet échange ?") && start(() => deleteEchange(e.id))} className="ml-auto hidden text-muted hover:text-pink group-hover:inline" aria-label="Supprimer"><Trash2Icon size={13} /></button>}
                 </div>
-                {e.notes && e.origine !== "aircall" && !mail && <p className="mt-1 text-sm whitespace-pre-line text-text-strong">{e.notes.length > 600 ? e.notes.slice(0, 600) + "…" : e.notes}</p>}
+                {e.notes && e.origine !== "aircall" && !mail && <TexteLong texte={e.notes} max={600} className="mt-1 text-sm whitespace-pre-line text-text-strong" />}
                 {call && <AircallBloc echangeId={e.id} m={call} />}
                 {mail && <GmailBloc m={mail} />}
               </li>

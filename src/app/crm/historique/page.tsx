@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { bascule, multi } from "@/lib/filtres";
 import { Avatar } from "@/components/ui/avatar";
 import { ECHANGE, ECHANGE_COULEUR, contactName, fmtTime, initialsOf, parisDay, parisMidnight, teamName, todayBounds } from "@/lib/crm";
+import { TexteLong } from "@/components/ui/texte-long";
 
 export const metadata = { title: "Historique" };
 
@@ -95,7 +96,7 @@ export default async function HistoriquePage({ searchParams }: { searchParams: P
                       <span className="font-semibold text-title">{ECHANGE[e.type].short}</span>
                       <Link href={`/crm/prospects/${e.prospect!.id}`} className="truncate text-text-strong hover:underline">{contactName(e.prospect!.contacts[0]) ?? e.prospect!.societe}{contactName(e.prospect!.contacts[0]) ? ` · ${e.prospect!.societe}` : ""}</Link>
                     </p>
-                    {e.notes && <p className="mt-0.5 text-sm whitespace-pre-line text-text">{e.notes.length > 300 ? e.notes.slice(0, 300) + "…" : e.notes}</p>}
+                    {e.notes && <TexteLong texte={e.notes} max={300} className="mt-0.5 text-sm whitespace-pre-line text-text" />}
                   </div>
                   <div className="shrink-0 text-right text-xs text-text">
                     <p className="tabular-nums">{fmtTime(e.date)}</p>

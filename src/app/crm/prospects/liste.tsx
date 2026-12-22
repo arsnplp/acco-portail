@@ -14,6 +14,7 @@ import { isAircallMeta, isGmailMeta } from "@/lib/echange-meta";
 import { ECHANGE, MOTIFS_ABANDON, MOTIFS_PERTE, SEQUENCE_APPELS, STATUT, fmtDayTime, fmtTime, initialsOf, logoUrl, relanceInfo } from "@/lib/crm";
 import { StatutPicker } from "@/components/crm/statut-picker";
 import { bulkProspects, type BulkInput } from "../actions";
+import { TexteLong } from "@/components/ui/texte-long";
 
 export type Row = {
   id: string; societe: string; contact: string | null; telephone: string | null; siteWeb: string | null; statut: ProspectStatut; relanceAt: string | null; rappelAt: string | null;
@@ -133,7 +134,7 @@ export function Liste({ rows, team, isAdmin }: { rows: Row[]; team: Member[]; is
                             <span className="font-semibold text-text-strong">{call && e.origine === "aircall" ? "Appel Aircall" : mail ? (mail.direction === "recu" ? "Mail reçu" : "Mail envoyé") : ECHANGE[e.type].short}</span>
                             {call && <AircallTitre m={call} />}<span>{fmtDayTime(e.date)}</span>{e.auteur && !(call && e.origine === "aircall") && <span>· {e.auteur}</span>}
                           </p>
-                          {e.notes && e.origine !== "aircall" && !mail && <p className="mt-0.5 whitespace-pre-line text-text-strong">{e.notes.length > 400 ? e.notes.slice(0, 400) + "…" : e.notes}</p>}
+                          {e.notes && e.origine !== "aircall" && !mail && <TexteLong texte={e.notes} max={400} className="mt-0.5 whitespace-pre-line text-text-strong" />}
                           {call && <AircallBloc echangeId={e.id} m={call} compact />}
                           {mail && <GmailBloc m={mail} />}
                         </div>

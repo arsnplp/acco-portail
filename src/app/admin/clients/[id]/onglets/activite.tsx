@@ -11,6 +11,7 @@ import { CompteRenduForm } from "../suivi-forms";
 import { RattacherAppelButton, RattacherEmailForm, SyncEmailsButton } from "../forms";
 import { appelsNonRattaches } from "@/lib/aircall";
 import type { Ctx } from "./ctx";
+import { TexteLong } from "@/components/ui/texte-long";
 
 const PERIODES: Array<[string, string, number | null]> = [["30", "30 jours", 30], ["90", "3 mois", 90], ["365", "1 an", 365], ["tout", "Tout", null]];
 
@@ -67,7 +68,7 @@ export async function ActiviteOnglet({ clientId, sp, mode, externe }: Ctx & { mo
                   {e.contact && <span>· {e.contact}</span>}
                   <span className="rounded-full border border-border px-1.5 text-[10px]">{CANAL_LABEL[e.canal]}</span>
                 </div>
-                {e.texte && !call && !mail && <p className="mt-1 text-sm whitespace-pre-line text-text-strong">{e.texte.length > 600 ? e.texte.slice(0, 600) + "…" : e.texte}</p>}
+                {e.texte && !call && !mail && <TexteLong texte={e.texte} max={600} className="mt-1 text-sm whitespace-pre-line text-text-strong" />}
                 {call && e.echangeId && <AircallBloc echangeId={e.echangeId} m={call} />}
                 {mail && <GmailBloc m={mail} />}
               </li>
