@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { PlusIcon, Trash2Icon } from "lucide-react";
+import { ClipboardPasteIcon, CopyIcon, PlusIcon, SparklesIcon, Trash2Icon } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { DENSITES, FORMES, MODES, hexOk, type Charte, type Couleur, type Puce } from "@/lib/charte";
+import { DENSITES, FORMES, MODES, codeCharte, hexOk, lireCodeCharte, promptChatCharte, type Charte, type Couleur, type Puce } from "@/lib/charte";
 import { Field, FormError, Input, Textarea } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { deposerPieceCharte, publierCharteSite, saveCharteSite, supprimerPieceCharte, type CharteState } from "./actions";
@@ -60,19 +60,44 @@ function ListePuces({ items, onChange, placeholderTitre, placeholderTexte, ajout
 }
 
 /** Formulaire équipe : tout est facultatif, on note ce qui a réellement été utilisé sur le site. */
-export function CharteSiteForm({ siteId, init }: { siteId: string; init: Charte }) {
+export function CharteSiteForm({ siteId, init, contexte }: { siteId: string; init: Charte; contexte: { client: string; site: string; secteur?: string | null; url?: string | null } }) {
   const [c, setC] = useState<Charte>(init);
   const [adj, setAdj] = useState(init.adjectifs.join(", "));
+  const [version, setVersion] = useState(0);
+  const [collage, setCollage] = useState<string | null>(null);
+  const [info, setInfo] = useState<{ ok?: string; error?: string }>({});
   const [state, action] = useActionState<CharteState, FormData>(saveCharteSite.bind(null, siteId), {});
   const maj = <K extends keyof Charte>(k: K, v: Charte[K]) => setC((p) => ({ ...p, [k]: v }));
   const contenu = { ...c, adjectifs: adj.split(/[,;\n]+/).map((a) => a.trim()).filter(Boolean) };
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="contenu" value={JSON.stringify(contenu)} />
+      <section className="rounded-card border border-dashed border-border bg-surface p-3">
+        <p className="text-sm font-semibold text-title">Code DA</p>
+        <p className="mt-0.5 text-xs text-text">Copiez le code pour coller cette DA sur un autre site, ou faites-la remplir par ChatGPT : copiez le prompt, collez-le dans ChatGPT, puis collez sa réponse ici. Les fichiers (logo, polices, photos) ne passent pas dans le code.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" onClick={async () => { await navigator.clipboard.writeText(codeCharte(contenu)); setInfo({ ok: "Code copié : collez-le dans « Coller une DA » d’un autre site." }); }} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold text-title hover:border-text"><CopyIcon size={13} /> Copier le code</button>
+          <button type="button" onClick={() => { setCollage(collage === null ? "" : null); setInfo({}); }} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold text-title hover:border-text"><ClipboardPasteIcon size={13} /> Coller une DA</button>
+          <button type="button" onClick={async () => { await navigator.clipboard.writeText(promptChatCharte(contexte, contenu)); setInfo({ ok: "Prompt copié : collez-le dans ChatGPT, puis sa réponse dans « Coller une DA »." }); }} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold text-title hover:border-text"><SparklesIcon size={13} /> Prompt ChatGPT</button>
+        </div>
+        {collage !== null && (
+          <div className="mt-2 grid gap-2">
+            <Textarea value={collage} onChange={(e) => setCollage(e.target.value)} placeholder="Collez ici un code ACCO-DA1:… ou la réponse JSON de ChatGPT" className="min-h-20 font-mono text-xs" />
+            <button type="button" onClick={() => {
+              const lue = lireCodeCharte(collage);
+              if (!lue) { setInfo({ error: "Code illisible : vérifiez qu’il est complet." }); return; }
+              if ((c.couleurs.length || c.espritTexte || c.policeTitres) && !confirm("Remplacer la DA affichée par celle collée ?")) return;
+              setC(lue); setAdj(lue.adjectifs.join(", ")); setVersion((v) => v + 1); setCollage(null);
+              setInfo({ ok: "DA collée. Relisez puis cliquez sur « Enregistrer la charte »." });
+            }} className="inline-flex h-8 w-fit items-center rounded-full bg-title px-3 text-xs font-semibold text-bg">Remplir le formulaire</button>
+          </div>
+        )}
+        {(info.ok || info.error) && <p className={cn("mt-2 text-xs", info.error ? "text-pink" : "text-green")}>{info.error ?? info.ok}</p>}
+      </section>
       <p className="text-xs font-semibold uppercase tracking-wide text-text">Volet 1 · Identité visuelle</p>
       <S n="01" t="Couleurs" aide="Une ligne par couleur : pastille ou code, nom parlant, usage.">
         <div className="grid gap-2">
-          {c.couleurs.map((k, i) => <LigneCouleur key={i} c={k} onChange={(v) => maj("couleurs", c.couleurs.map((x, j) => (j === i ? v : x)))} onRemove={() => maj("couleurs", c.couleurs.filter((_, j) => j !== i))} />)}
+          {c.couleurs.map((k, i) => <LigneCouleur key={`${version}-${i}`} c={k} onChange={(v) => maj("couleurs", c.couleurs.map((x, j) => (j === i ? v : x)))} onRemove={() => maj("couleurs", c.couleurs.filter((_, j) => j !== i))} />)}
           {c.couleurs.length < 8 && <button type="button" onClick={() => maj("couleurs", [...c.couleurs, { nom: "", hex: "#586b50", usage: "" }])} className="inline-flex h-8 w-fit items-center gap-1 rounded-full border border-border px-3 text-xs text-title hover:border-text"><PlusIcon size={13} /> Ajouter une couleur</button>}
         </div>
       </S>

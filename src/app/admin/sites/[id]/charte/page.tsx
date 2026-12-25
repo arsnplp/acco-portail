@@ -20,7 +20,7 @@ export default async function CharteSitePage({ params }: { params: Promise<{ id:
   const me = await requireTeam();
   const { id } = await params;
   await requireSiteAcces(me, id);
-  const site = await prisma.site.findUnique({ where: { id }, select: { id: true, name: true, status: true, client: { select: { name: true } } } });
+  const site = await prisma.site.findUnique({ where: { id }, select: { id: true, name: true, status: true, url: true, client: { select: { name: true, secteur: true } } } });
   if (!site) notFound();
   const charte = await chargerCharte(id);
   const c = lireCharte(charte.contenu);
@@ -28,12 +28,12 @@ export default async function CharteSitePage({ params }: { params: Promise<{ id:
   const pieces = await Promise.all(charte.pieces.map(async (p) => ({ ...p, url: await signedUrl("site-assets", p.storagePath, 3600), image: /^image\//.test(p.contentType ?? ""), action: externe ? undefined : <SupprimerPieceCharteButton siteId={id} id={p.id} /> })));
   return (
     <AdminPage title={`Charte graphique · ${site.name}`} back={{ href: `/admin/sites/${id}`, label: site.name }} action={<Badge tone={charte.publieeAt ? "green" : charteRenseignee(c) ? "yellow" : "neutral"}>{charte.publieeAt ? "Publiée" : charteRenseignee(c) ? "À publier" : "À rédiger"}</Badge>}>
-      <p className="-mt-3 text-sm text-text">{site.client.name}. À remplir à la livraison : ce qui a réellement été utilisé sur le site. Le client n’a rien à saisir ; une fois publiée, il la retrouve dans Studio → Mon univers de marque, avec le logo et les polices à télécharger.{charte.publieeAt ? ` Publiée le ${fmtDayTime(charte.publieeAt)}.` : ""}</p>
+      <p className="-mt-3 text-sm text-text">{site.client.name}. Remplie à la main par l’équipe (rien n’est automatique), à la livraison : ce qui a réellement été utilisé sur le site. Le client n’a rien à saisir ; une fois publiée, il la retrouve dans Studio → Mon univers de marque, avec le logo et les polices à télécharger.{charte.publieeAt ? ` Publiée le ${fmtDayTime(charte.publieeAt)}.` : ""}</p>
       {!externe && <div className="mt-3"><PublierCharteButton siteId={id} publiee={!!charte.publieeAt} /></div>}
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div>
           <SectionTitle icon={PaletteIcon}>Rédaction</SectionTitle>
-          <CharteSiteForm siteId={id} init={c} />
+          <CharteSiteForm siteId={id} init={c} contexte={{ client: site.client.name, site: site.name, secteur: site.client.secteur, url: site.url }} />
           <SectionTitle icon={PaperclipIcon}>Fichiers ({pieces.length})</SectionTitle>
           <div className="grid gap-3 rounded-card border border-border bg-surface p-4">
             <DepotPieceCharte siteId={id} kind="logo" label="Logo (toutes les versions : couleur, blanc, noir, icône)" accept="image/*,.pdf,.svg,.ai,.eps,.zip" />

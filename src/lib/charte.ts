@@ -70,3 +70,61 @@ export const charteRenseignee = (c: Charte) => !!(c.couleurs.length || c.policeT
 export async function chargerCharte(siteId: string) {
   return prisma.charte.upsert({ where: { siteId }, create: { siteId }, update: {}, include: { pieces: { orderBy: { createdAt: "asc" } } } });
 }
+
+/* ---------- Code DA : copier la DA d'un site et la coller sur un autre (ou la faire remplir par ChatGPT) ---------- */
+
+const PREFIXE_CODE = "ACCO-DA1:";
+
+/** Code compact d'une DA (texte seulement ; logo, polices et photos restent des fichiers à déposer). */
+export function codeCharte(c: Charte): string {
+  const octets = new TextEncoder().encode(JSON.stringify(nettoyerCharte(c)));
+  let bin = "";
+  for (const o of octets) bin += String.fromCharCode(o);
+  return PREFIXE_CODE + btoa(bin);
+}
+
+/** Lit un code DA (ACCO-DA1:…) ou un JSON collé tel quel (réponse de ChatGPT, bloc ```json``` accepté). null si illisible. */
+export function lireCodeCharte(texte: string): Charte | null {
+  const t = texte.trim();
+  try {
+    if (t.startsWith(PREFIXE_CODE)) {
+      const bin = atob(t.slice(PREFIXE_CODE.length).replace(/\s+/g, ""));
+      return nettoyerCharte(JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0)))));
+    }
+    const debut = t.indexOf("{"), fin = t.lastIndexOf("}");
+    if (debut < 0 || fin <= debut) return null;
+    const c = nettoyerCharte(JSON.parse(t.slice(debut, fin + 1)));
+    return charteRenseignee(c) || c.ton || c.note ? c : null;
+  } catch { return null; }
+}
+
+/** Prompt à coller dans ChatGPT pour qu'il remplisse la DA au bon format (sa réponse se colle ensuite dans « Coller une DA »). */
+export function promptChatCharte(contexte: { client: string; site: string; secteur?: string | null; url?: string | null }, actuelle: Charte): string {
+  const modele = {
+    couleurs: [{ nom: "Vert végétal", hex: "#586b50", usage: "boutons, titres" }],
+    policeTitres: "", policeTextes: "", policesNote: "",
+    photoTexte: "",
+    densite: "aere | equilibre | dense", formes: "arrondi | droit", mode: "clair | sombre | les-deux",
+    espritTexte: "", adjectifs: ["", ""], ressenti: "",
+    ton: "", privilegier: "", eviter: "",
+    conseils: [{ titre: "", texte: "" }],
+    note: "",
+  };
+  return `Tu es directeur artistique dans une agence web pour commerçants et artisans (ACCO). Rédige la charte graphique (DA) du client ci-dessous, en français, simple et concrète : elle sera lue par le client et utilisée pour créer ses visuels.
+
+Client : ${contexte.client}
+Site : ${contexte.site}${contexte.url ? ` (${contexte.url})` : ""}${contexte.secteur ? `\nActivité : ${contexte.secteur}` : ""}
+${charteRenseignee(actuelle) ? `\nDA déjà commencée (garde ce qui est rempli, complète le reste) :\n${JSON.stringify(nettoyerCharte(actuelle), null, 2)}\n` : ""}
+Règles :
+- couleurs : 3 à 6 couleurs réellement utilisées, code hexadécimal #rrggbb, nom parlant, usage (boutons, titres, fonds…).
+- policeTitres / policeTextes : noms exacts des polices (Google Fonts si possible) ; policesNote : graisses, où les trouver.
+- photoTexte : une phrase sur l'univers photo.
+- densite : "aere", "equilibre" ou "dense" ; formes : "arrondi" ou "droit" ; mode : "clair", "sombre" ou "les-deux".
+- espritTexte : 1 à 2 phrases ; adjectifs : 4 à 6 mots ; ressenti : ce que ses clients doivent ressentir.
+- ton : façon de communiquer ; privilegier : un exemple de phrase à écrire ; eviter : un exemple à ne pas écrire.
+- conseils : 3 à 5 conseils concrets (titre court + texte d'une phrase).
+- note : règles d'usage du logo et autres points utiles.
+
+Réponds UNIQUEMENT avec le JSON, exactement dans ce format, sans texte autour :
+${JSON.stringify(modele, null, 2)}`;
+}
