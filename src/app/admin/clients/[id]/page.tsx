@@ -28,7 +28,7 @@ import { DemandesOnglet } from "./onglets/demandes";
 import { DocumentsOnglet } from "./onglets/documents";
 import { IntelligenceOnglet } from "./onglets/intelligence";
 import { SatisfactionOnglet } from "./onglets/satisfaction";
-import { ONGLETS, type Onglet } from "./onglets/ctx";
+import { ONGLETS, ONGLETS_PRINCIPAUX, type Onglet } from "./onglets/ctx";
 
 type SP = { acces?: string; onglet?: string; canal?: string; site?: string; qui?: string; periode?: string; contact?: string };
 
@@ -52,6 +52,7 @@ export default async function ClientDetailPage({ params, searchParams }: { param
   const onglet: Onglet = (onglets.some(([k]) => k === sp.onglet) ? sp.onglet : "apercu") as Onglet;
   const ctx = { clientId: client.id, me, finance: can(me, "finance"), externe, sp };
   const avis = externe ? null : await avisDemande(client.id);
+  const drive = (await prisma.setting.findUnique({ where: { key: `drive_client:${client.id}` } }))?.value ?? null;
 
   return (
     <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 lg:px-8 lg:py-8">
@@ -95,13 +96,23 @@ export default async function ClientDetailPage({ params, searchParams }: { param
       </header>
 
       <nav className="sticky top-[72px] z-10 -mx-4 mt-5 bg-bg/95 px-4 py-2.5 backdrop-blur" aria-label="Onglets de la fiche">
-        <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {onglets.map(([k, label]) => (
-            <li key={k} className="shrink-0">
-              <Link href={`/admin/clients/${client.id}${k === "apercu" ? "" : `?onglet=${k}`}`} className={cn("block rounded-full px-4 py-2 text-[13px] font-bold", onglet === k ? "bg-[#111] text-white" : "text-text hover:bg-surface-2 hover:text-title")}>{label}</Link>
-            </li>
-          ))}
-        </ul>
+        <div className="flex items-center gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <ul className="flex gap-1">
+            {onglets.filter(([k]) => (ONGLETS_PRINCIPAUX as readonly string[]).includes(k)).map(([k, label]) => {
+              const actif = onglet === k || (k === "activite" && (onglet === "emails" || onglet === "appels"));
+              return (
+                <li key={k} className="shrink-0">
+                  <Link href={`/admin/clients/${client.id}${k === "apercu" ? "" : `?onglet=${k}`}`} className={cn("block rounded-full px-4 py-2 text-[13px] font-bold whitespace-nowrap", actif ? "bg-[#111] text-white" : "text-text hover:bg-surface-2 hover:text-title")}>{label}</Link>
+                </li>
+              );
+            })}
+          </ul>
+          <ul className="ml-auto flex shrink-0 gap-3 text-[12px]">
+            {onglets.filter(([k]) => !(ONGLETS_PRINCIPAUX as readonly string[]).includes(k) && k !== "emails" && k !== "appels").map(([k, label]) => (
+              <li key={k}><Link href={`/admin/clients/${client.id}?onglet=${k}`} className={cn("whitespace-nowrap hover:text-title", onglet === k ? "font-bold text-title underline underline-offset-4" : "text-text")}>{label}</Link></li>
+            ))}
+          </ul>
+        </div>
       </nav>
 
       <div className="mt-5">
@@ -113,7 +124,7 @@ export default async function ClientDetailPage({ params, searchParams }: { param
         {(onglet === "activite" || onglet === "emails" || onglet === "appels") && <ActiviteOnglet {...ctx} mode={onglet} />}
         {onglet === "taches" && <TachesOnglet {...ctx} />}
         {onglet === "demandes" && <DemandesOnglet {...ctx} />}
-        {onglet === "documents" && <DocumentsOnglet {...ctx} />}
+        {onglet === "documents" && <DocumentsOnglet {...ctx} drive={drive} />}
         {onglet === "intelligence" && ia && <IntelligenceOnglet {...ctx} />}
         {onglet === "satisfaction" && !externe && <SatisfactionOnglet {...ctx} />}
       </div>

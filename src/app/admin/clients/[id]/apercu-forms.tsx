@@ -3,10 +3,10 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import type { EchangeType } from "@prisma/client";
-import { CalendarIcon, MailIcon, PhoneIcon, PlusIcon } from "lucide-react";
+import { CalendarIcon, ExternalLinkIcon, FolderIcon, MailIcon, PencilIcon, PhoneIcon, PlusIcon } from "lucide-react";
 import { FormError } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import { creerTacheClientAction, logClientEchange, type ActionState } from "../actions";
+import { creerTacheClientAction, enregistrerLienDrive, logClientEchange, type ActionState } from "../actions";
 
 const TYPES: Array<[EchangeType, string, typeof PhoneIcon]> = [["APPEL", "Appel", PhoneIcon], ["MAIL", "Mail", MailIcon], ["RDV", "RDV", CalendarIcon]];
 const champ = "h-11 rounded-[8px] border border-border bg-bg px-3.5 text-[13px] text-title outline-none placeholder:text-muted focus:border-title";
@@ -51,5 +51,32 @@ export function TacheRapide({ clientId, optionsHref }: { clientId: string; optio
       <FormError message={state.error} />
       <Link href={optionsHref} className="mt-2 inline-block text-[11px] font-bold text-text hover:text-title">Plus d’options</Link>
     </form>
+  );
+}
+
+/** Bouton « Documents » : ouvre le dossier Drive du client ; le lien se colle ici (crayon). */
+export function DocumentsDrive({ clientId, url, modifiable }: { clientId: string; url: string | null; modifiable: boolean }) {
+  const [edition, setEdition] = useState(false);
+  const [state, action, pending] = useActionState<ActionState, FormData>(async (prev, fd) => { const r = await enregistrerLienDrive(clientId, prev, fd); if (!r.error) setEdition(false); return r; }, {});
+  const ligne = "flex items-center gap-3 rounded-[10px] border border-border px-4 py-3.5 text-[14px] font-bold text-title";
+  if (edition || (!url && modifiable)) {
+    return (
+      <form action={action} className="rounded-[10px] border border-border p-3">
+        <p className="mb-2 flex items-center gap-2 text-[13px] font-bold text-title"><FolderIcon size={16} aria-hidden /> Dossier Drive du client</p>
+        <div className="flex gap-2">
+          <input name="url" type="url" defaultValue={url ?? ""} placeholder="https://drive.google.com/drive/folders/…" className={cn(champ, "min-w-0 flex-1")} />
+          <button type="submit" disabled={pending} className="h-11 rounded-[8px] bg-title px-4 text-[13px] font-bold text-bg disabled:opacity-50">Enregistrer</button>
+        </div>
+        <FormError message={state.error} />
+        {edition && <button type="button" onClick={() => setEdition(false)} className="mt-2 text-[11px] font-bold text-text hover:text-title">Annuler</button>}
+      </form>
+    );
+  }
+  if (!url) return <p className={cn(ligne, "font-normal text-text")}><FolderIcon size={17} aria-hidden /> Pas de dossier Drive renseigné.</p>;
+  return (
+    <div className="flex items-stretch gap-2">
+      <a href={url} target="_blank" rel="noreferrer" className={cn(ligne, "flex-1 hover:border-title")}><FolderIcon size={17} strokeWidth={1.7} aria-hidden /><span className="flex-1">Documents</span><ExternalLinkIcon size={15} aria-hidden /></a>
+      {modifiable && <button type="button" onClick={() => setEdition(true)} aria-label="Modifier le lien Drive" title="Modifier le lien Drive" className="flex w-12 items-center justify-center rounded-[10px] border border-border text-text hover:border-title hover:text-title"><PencilIcon size={15} /></button>}
+    </div>
   );
 }

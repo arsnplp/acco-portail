@@ -34,6 +34,11 @@ export async function ActiviteOnglet({ clientId, sp, mode, externe }: Ctx & { mo
   const sel = "h-9 appearance-none rounded-full border border-border bg-surface px-3 text-xs text-title outline-none hover:border-text";
   return (
     <div>
+      <nav className="mb-4 flex gap-1" aria-label="Filtrer les échanges">
+        {([["activite", "Tout"], ["emails", "Emails"], ["appels", "Appels"]] as const).map(([k, l]) => (
+          <Link key={k} href={`/admin/clients/${clientId}?onglet=${k}`} className={cn("rounded-full border px-3.5 py-1.5 text-[12px] font-bold", mode === k ? "border-title bg-title text-bg" : "border-border text-text hover:border-title hover:text-title")}>{l}</Link>
+        ))}
+      </nav>
       {mode === "activite" && !externe && <CompteRenduForm clientId={clientId} today={parisDay()} />}
       {mode === "emails" && !externe && <div className="flex flex-wrap items-end gap-3"><SyncEmailsButton clientId={clientId} /><RattacherEmailForm clientId={clientId} /></div>}
       {inconnus.length > 0 && (

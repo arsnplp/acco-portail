@@ -1,11 +1,9 @@
 import Link from "next/link";
-import { AlertTriangleIcon, ArrowRightIcon, BellIcon, ListChecksIcon, PencilLineIcon, BotIcon, CalendarIcon, CreditCardIcon, FileSignatureIcon, FileTextIcon, GlobeIcon, HistoryIcon, LayersIcon, LockIcon, MailIcon, MapPinIcon, MessageSquareIcon, PhoneIcon, PlusIcon, StarIcon, UserCheckIcon, UsersIcon } from "lucide-react";
+import { AlertTriangleIcon, ArrowRightIcon, BellIcon, ListChecksIcon, PencilLineIcon, BotIcon, CalendarIcon, CreditCardIcon, FileSignatureIcon, GlobeIcon, HistoryIcon, LayersIcon, LockIcon, MailIcon, MapPinIcon, MessageSquareIcon, PhoneIcon, PlusIcon, StarIcon, UserCheckIcon, UsersIcon } from "lucide-react";
 import { BoutonTrait, Panneau } from "@/components/ui/v55";
-import { NoterEchange, TacheRapide } from "../apercu-forms";
+import { DocumentsDrive, NoterEchange, TacheRapide } from "../apercu-forms";
 import { TacheButtons } from "../forms";
 import { prisma } from "@/lib/prisma";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { SITE_STATUS, stepLabel } from "@/lib/labels";
 import { fmtDate, fmtPrice } from "@/lib/format";
 import { contactName, fmtDayTime, teamName } from "@/lib/crm";
@@ -44,6 +42,7 @@ export async function Apercu({ clientId, me, finance, externe, ia }: Ctx & { ia:
     prisma.setting.findUnique({ where: { key: `synthese_client:${clientId}` } }),
     client_delegations(clientId),
   ]);
+  const drive = (await prisma.setting.findUnique({ where: { key: `drive_client:${clientId}` } }))?.value ?? null;
   const equipe = externe ? [] : await prisma.user.findMany({ where: { role: { in: MODULES.suivi } }, orderBy: { firstName: "asc" }, select: { id: true, firstName: true, ...SELECT_EQUIPE } });
   const peutAttribuer = !externe && (can(me, "attribuer") || (await agitCommeReferent(me.id, client)));
   const contacts = dedupe([...client.contacts, ...(client.crmProspect?.contacts ?? [])]);
@@ -86,7 +85,12 @@ export async function Apercu({ clientId, me, finance, externe, ia }: Ctx & { ia:
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[13px] font-bold text-title">{nom.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase() ?? "").join("")}</span>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate text-[14px] font-bold text-title">{nom}{c.principal && <StarIcon size={12} className="shrink-0 fill-yellow text-yellow" aria-label="Contact principal" />}</p>
-                  <p className="truncate text-xs text-text">{[c.fonction, c.telephone, c.email].filter(Boolean).join(" · ") || "—"}</p>
+                  {c.fonction && <p className="truncate text-xs text-text">{c.fonction}</p>}
+                  <div className="mt-0.5 flex flex-wrap gap-x-3 text-[13px]">
+                    {c.telephone && <BoutonAppel tel={c.telephone} className="font-semibold text-title hover:underline">{c.telephone}</BoutonAppel>}
+                    {c.email && <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(c.email)}`} target="_blank" rel="noreferrer" className="min-w-0 truncate text-blue hover:underline">{c.email}</a>}
+                    {!c.telephone && !c.email && <span className="text-xs text-muted">Ni téléphone ni email</span>}
+                  </div>
                 </div>
                 {c.telephone && <BoutonAppel tel={c.telephone} className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border text-title hover:border-title"><PhoneIcon size={15} aria-label="Appeler" /></BoutonAppel>}
                 {c.email && <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(c.email)}`} target="_blank" rel="noreferrer" aria-label="Écrire" className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border text-title hover:border-title"><MailIcon size={15} /></a>}
@@ -191,26 +195,6 @@ export async function Apercu({ clientId, me, finance, externe, ia }: Ctx & { ia:
           })()}
         </Panneau>
 
-        {/* 3. Abonnements et contrats : un ensemble, jamais une colonne unique */}
-        {!externe && (
-          <>
-            <Panneau className="mt-5" icon={FileSignatureIcon} action={<BoutonTrait href={lien(clientId, "contrats")}>Tous les contrats</BoutonTrait>} titre={<>Contrats ({client.contrats.length})</>} corps="px-6 py-4">
-            {client.contrats.length === 0 ? <p className="text-sm text-text">Aucun contrat. <Link href={`/admin/contrats/nouveau?client=${clientId}`} className="underline-offset-2 hover:underline">Nouveau contrat</Link></p> : (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {client.contrats.slice(0, 4).map((c) => (
-                  <Card key={c.id} href={`/admin/contrats/${c.id}`} className="py-3">
-                    <div className="flex items-start justify-between gap-2"><p className="truncate font-semibold text-title">{c.reference}{c.parentId ? " (avenant)" : ""}</p><Badge tone={CONTRAT_STATUT[c.statut].tone}>{CONTRAT_STATUT[c.statut].label}</Badge></div>
-                    <p className="truncate text-xs text-text">{c.titre}{c.site ? ` · ${c.site.name}` : ""}</p>
-                    <p className="mt-1 text-sm text-text-strong">{c.formule ?? "—"}{finance ? ` · ${fmtPrice(c.montantMensuelHt)} HT / mois${c.montantPonctuelHt ? ` + ${fmtPrice(c.montantPonctuelHt)} ponctuel` : ""}` : ""}</p>
-                    <p className="text-xs text-text">{c.signeAt ? `Signé le ${fmtDate(c.signeAt)}` : "Non signé"}{c.debutEngagement ? ` · du ${fmtDate(c.debutEngagement)}` : ""}{c.finEngagement ? ` au ${fmtDate(c.finEngagement)}` : ""}{c.finEngagement ? ` · reconduction ${c.reconductionMois} mois, préavis ${c.preavisJours} j` : ""}</p>
-                  </Card>
-                ))}
-              </div>
-            )}
-            </Panneau>
-          </>
-        )}
-
       </div>
 
       <aside className="min-w-0 space-y-5">
@@ -236,7 +220,7 @@ export async function Apercu({ clientId, me, finance, externe, ia }: Ctx & { ia:
             })}
             {client.sites.length === 0 && <p className="px-1 text-sm text-text">Aucun site pour l’instant.</p>}
             <Link href={lien(clientId, "sites")} className="flex items-center gap-3 rounded-[10px] border border-border px-4 py-3.5 text-[14px] font-bold text-title hover:border-title"><GlobeIcon size={17} strokeWidth={1.7} aria-hidden /><span className="flex-1">Détail des sites</span><ArrowRightIcon size={15} aria-hidden /></Link>
-            <Link href={`/admin/clients/${clientId}/documents`} className="flex items-center gap-3 rounded-[10px] border border-border px-4 py-3.5 text-[14px] font-bold text-title hover:border-title"><FileTextIcon size={17} strokeWidth={1.7} aria-hidden /><span className="flex-1">Documents</span><ArrowRightIcon size={15} aria-hidden /></Link>
+            <DocumentsDrive clientId={clientId} url={drive} modifiable={!externe} />
             {!externe && <Link href={`/admin/contrats/nouveau?client=${clientId}`} className="flex items-center gap-3 rounded-[10px] border border-border px-4 py-3.5 text-[14px] font-bold text-title hover:border-title"><PlusIcon size={17} strokeWidth={1.7} aria-hidden /><span className="flex-1">Nouveau contrat</span><ArrowRightIcon size={15} aria-hidden /></Link>}
           </div>
         </section>

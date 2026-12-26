@@ -597,3 +597,22 @@ export async function demanderAvisAction(clientId: string): Promise<{ ok?: strin
   revalidatePath(`/admin/clients/${clientId}`);
   return r;
 }
+
+/** Lien du dossier Drive du client : le bouton « Documents » de la vue d'ensemble y renvoie. Vide = lien retiré. */
+export async function enregistrerLienDrive(clientId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const me = await requireTeam();
+  await requireClientAcces(me, clientId);
+  if (estExterne(me)) return { error: "Réservé à l’équipe interne." };
+  const url = String(formData.get("url") ?? "").trim();
+  const key = `drive_client:${clientId}`;
+  if (!url) {
+    await prisma.setting.deleteMany({ where: { key } });
+  } else {
+    let ok = false;
+    try { ok = new URL(url).protocol === "https:"; } catch { ok = false; }
+    if (!ok) return { error: "Collez le lien complet du dossier (il commence par https://)." };
+    await prisma.setting.upsert({ where: { key }, create: { key, value: url }, update: { value: url } });
+  }
+  revalidatePath(`/admin/clients/${clientId}`);
+  return {};
+}

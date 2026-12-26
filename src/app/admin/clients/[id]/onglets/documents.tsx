@@ -6,11 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { fmtDate } from "@/lib/format";
 import { CONTRAT_STATUT } from "@/lib/contrats";
 import type { Ctx } from "./ctx";
+import { DocumentsDrive } from "../apercu-forms";
 
 const KIND = { CONTRAT: "Contrat", DEVIS: "Devis", AUTRE: "Document", FACTURE: "Facture", BRIEF: "Pièce du brief" } as const;
 
 /** Onglet Documents (4.3, 00.10) : contrats signés, devis, briefs, pièces déposées et attendues, réception signée. Pas de factures (Pennylane). */
-export async function DocumentsOnglet({ clientId, externe }: Ctx) {
+export async function DocumentsOnglet({ clientId, externe, drive }: Ctx & { drive: string | null }) {
   const [docs, attendus, contrats, sites] = await Promise.all([
     prisma.document.findMany({ where: { clientId, kind: { not: "FACTURE" } }, orderBy: { createdAt: "desc" }, include: { site: { select: { name: true } } } }),
     prisma.documentRequest.findMany({ where: { clientId, status: "EN_ATTENTE" }, orderBy: { createdAt: "desc" }, include: { site: { select: { name: true } }, requester: { select: { firstName: true, email: true } } } }),
@@ -19,6 +20,11 @@ export async function DocumentsOnglet({ clientId, externe }: Ctx) {
   ]);
   return (
     <div className="space-y-6">
+      <div className="max-w-xl">
+        <p className="mb-2 text-[13px] text-text">Contrats, devis, factures et fichiers du client : tout est dans son dossier Drive.</p>
+        <DocumentsDrive clientId={clientId} url={drive} modifiable={!externe} />
+      </div>
+      <p className="text-[11px] font-bold tracking-[0.08em] text-text uppercase">Déposés dans l’app</p>
       <Card href={`/admin/clients/${clientId}/documents`} className="flex items-center justify-between gap-3 py-3"><div className="flex items-center gap-3"><FolderOpenIcon size={20} strokeWidth={1.5} className="text-text" /><div><p className="font-medium text-title">Espace documents</p><p className="text-xs text-text">Déposer, demander au client, télécharger</p></div></div><span className="text-sm text-text">Ouvrir →</span></Card>
       {attendus.length > 0 && (
         <>
