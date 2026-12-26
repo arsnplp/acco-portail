@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
+import { DndContext, DragOverlay, MouseSensor, pointerWithin, rectIntersection, type CollisionDetection, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import type { ProjectStep } from "@prisma/client";
 import { CalendarIcon, ExternalLinkIcon, PencilRulerIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -21,6 +21,9 @@ export type SiteCard = {
 };
 type Dev = { id: string; name: string };
 
+/** La colonne sous la souris (ou le doigt) gagne ; sinon celle que la carte recouvre le plus. */
+const sousLePointeur: CollisionDetection = (args) => { const sous = pointerWithin(args); return sous.length ? sous : rectIntersection(args); };
+
 /** Kanban « Sites en cours » : une colonne par étape, échéance de l'étape sur chaque carte, filtre par développeur. */
 export function ProductionBoard({ initial, devs, meId, initialDev }: { initial: SiteCard[]; devs: Dev[]; meId: string; initialDev: string }) {
   const router = useRouter();
@@ -36,7 +39,8 @@ export function ProductionBoard({ initial, devs, meId, initialDev }: { initial: 
   function onEnd(e: DragEndEvent) {
     setDragging(null);
     const card = cards.find((c) => c.id === e.active.id);
-    const to = e.over?.id as ProjectStep | "LIVRE" | undefined;
+    const cible = e.over?.id as ProjectStep | "LIVRE" | "LIVRE_MOBILE" | undefined;
+    const to = cible === "LIVRE_MOBILE" ? "LIVRE" : cible;
     if (!card || !to || to === card.etape) return;
     const avant = cards;
     if (to === "LIVRE") { setLivraison(card); return; } // fenêtre : livrer, et envoyer ou non le mail « Site en ligne »
@@ -68,12 +72,13 @@ export function ProductionBoard({ initial, devs, meId, initialDev }: { initial: 
       )}
       <MultiSelect size="md" label="Tous les développeurs" value={who} onChange={setWho} className="mb-3 w-full sm:w-64"
         options={[{ value: "me", label: "Mes projets" }, ...devs.filter((d) => d.id !== meId).map((d) => ({ value: d.id, label: d.name })), { value: "none", label: "Sans développeur" }]} />
-      <DndContext sensors={sensors} onDragStart={(e: DragStartEvent) => setDragging(cards.find((c) => c.id === e.active.id) ?? null)} onDragEnd={onEnd} onDragCancel={() => setDragging(null)}>
-        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0">
+      <DndContext id="production" sensors={sensors} collisionDetection={sousLePointeur} onDragStart={(e: DragStartEvent) => setDragging(cards.find((c) => c.id === e.active.id) ?? null)} onDragEnd={onEnd} onDragCancel={() => setDragging(null)}>
+        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 lg:mx-0 lg:grid lg:grid-cols-7 lg:overflow-visible lg:px-0">
           {PROJECT_STEPS.map((s) => <Column key={s.key} etape={s.key} label={s.label} cards={visible.filter((c) => c.etape === s.key)} onOpen={(id) => router.push(`/admin/sites/${id}`)} />)}
+          <LivreColonne actif={!!dragging} />
         </div>
         {dragging && (
-          <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-bg/95 p-3 backdrop-blur" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}>
+          <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-bg/95 p-3 backdrop-blur lg:hidden" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}>
             <LivreZone />
           </div>
         )}
@@ -87,15 +92,15 @@ function Column({ etape, label, cards, onOpen }: { etape: ProjectStep; label: st
   const { setNodeRef, isOver } = useDroppable({ id: etape });
   const late = cards.filter((c) => c.deadline && relanceInfo(c.deadline).state === "late").length;
   return (
-    <section ref={setNodeRef} className={cn("flex w-[78vw] max-w-xs shrink-0 snap-start flex-col rounded-card border bg-surface/60 lg:w-auto lg:max-w-none", isOver ? "border-text" : "border-border")}>
+    <section ref={setNodeRef} className={cn("flex w-[78vw] max-w-xs shrink-0 snap-start flex-col rounded-[12px] border bg-surface-2 lg:w-auto lg:max-w-none", isOver ? "border-title" : "border-transparent")}>
       <header className="flex items-center gap-2 px-3 py-2.5">
-        <h2 className="truncate text-sm font-semibold text-title">{label}</h2>
+        <h2 className="truncate text-[13px] font-bold text-title">{label}</h2>
         {late > 0 && <span className="rounded-full bg-pink/15 px-2 py-0.5 text-[10px] font-semibold text-pink">{late} en retard</span>}
-        <span className="ml-auto rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-text tabular-nums">{cards.length}</span>
+        <span className="ml-auto rounded-full bg-bg px-2 py-0.5 text-[11px] font-bold text-text tabular-nums">{cards.length}</span>
       </header>
       <div className="flex min-h-24 flex-col gap-2 p-2 lg:max-h-[calc(100dvh-260px)] lg:overflow-y-auto">
         {cards.map((c) => <Draggable key={c.id} card={c} onOpen={onOpen} />)}
-        {cards.length === 0 && <p className="px-2 py-6 text-center text-xs text-muted">Glissez un site ici</p>}
+        {cards.length === 0 && <p className="px-2 py-6 text-center text-xs text-text">Aucun site</p>}
       </div>
     </section>
   );
@@ -109,7 +114,8 @@ function Draggable({ card, onOpen }: { card: SiteCard; onOpen: (id: string) => v
 function Card({ card, overlay }: { card: SiteCard; overlay?: boolean }) {
   const d = card.deadline ? relanceInfo(card.deadline) : null;
   return (
-    <article className={cn("cursor-grab rounded-card border border-border bg-surface p-3 hover:border-text active:cursor-grabbing", overlay && "rotate-1 border-text shadow-2xl shadow-black/60")}>
+    <article className={cn("cursor-grab rounded-[10px] border border-border bg-bg p-3.5 hover:border-title active:cursor-grabbing", overlay && "rotate-1 border-text shadow-2xl shadow-black/60")}>
+      <span className={cn("mb-2 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold", card.etape === "VALIDER_MAQUETTE" || card.etape === "VALIDER_MODIFICATION" ? "bg-yellow/15 text-yellow" : card.etape === "A_LIVRER" || card.etape === "FINIR" ? "bg-green/15 text-green" : "bg-surface-2 text-text-strong")}>{PROJECT_STEPS.find((p) => p.key === card.etape)?.label}</span>
       <div className="flex items-center gap-2">
         <LogoClient id={card.clientId} name={card.client} logo={card.logo} size={28} />
         <div className="min-w-0 flex-1">
@@ -136,10 +142,25 @@ function Card({ card, overlay }: { card: SiteCard; overlay?: boolean }) {
 
 /** Zone « Livré » en bas de l'écran pendant un glisser : comme Gagné / Perdu dans le pipeline commercial. */
 function LivreZone() {
-  const { setNodeRef, isOver } = useDroppable({ id: "LIVRE" });
+  const { setNodeRef, isOver } = useDroppable({ id: "LIVRE_MOBILE" });
   return (
     <div ref={setNodeRef} className={cn("mx-auto flex h-16 max-w-xl items-center justify-center gap-2 rounded-card border-2 border-dashed text-sm font-semibold", isOver ? "border-green bg-green/15 text-green" : "border-green/40 text-green")}>
       <PackageCheckIcon size={18} aria-hidden /> Livré : le site passe en ligne
     </div>
+  );
+}
+
+/** Colonne « Livré » toujours visible (PC) : y déposer une carte met le site en ligne (fenêtre de confirmation, mail au choix). */
+function LivreColonne({ actif }: { actif: boolean }) {
+  const { setNodeRef, isOver } = useDroppable({ id: "LIVRE" });
+  return (
+    <section ref={setNodeRef} className={cn("hidden flex-col rounded-[12px] border-2 border-dashed lg:flex", isOver ? "border-green bg-green/10" : actif ? "border-green/60 bg-green/5" : "border-green/30")}>
+      <header className="flex items-center gap-2 px-3 py-2.5"><h2 className="text-[13px] font-bold text-green">Livré</h2></header>
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 px-3 py-8 text-center text-xs text-green">
+        <PackageCheckIcon size={22} aria-hidden />
+        <p className="font-bold">Glissez une carte ici</p>
+        <p className="text-text">Le site passe en ligne et sort du tableau.</p>
+      </div>
+    </section>
   );
 }

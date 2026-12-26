@@ -63,7 +63,7 @@ export async function Apercu({ clientId, me, finance, externe, ia }: Ctx & { ia:
   const ongletPresta = lien(clientId, "sites");
   const prestations = [
     { id: "web", nom: "Site web", icon: GlobeIcon, tuile: "bg-[#2e6bff]", image: "/brand/v55/web.jpg", actif: client.sites.length > 0,
-      href: client.sites.length === 1 ? `/admin/sites/${client.sites[0].id}` : ongletPresta,
+      href: `/admin/clients/${clientId}/site-web`,
       lignes: client.sites.length ? [`Statut${client.sites.length > 1 ? `s (${client.sites.length} sites)` : ""} : ${etapes.join(" / ")}`, `Modification en cours : ${modifs.length ? "Oui" : "Non"}`] : ["Aucun site"] },
     { id: "google", nom: "Fiche Google", icon: TargetIcon, tuile: "bg-[#ef4444]", image: "/brand/v55/google.jpg", actif: souscrit(/google|avis/i) || client.sites.some((x) => x.subscriptions.some((a) => a.module === "AVIS")), href: ongletPresta, lignes: [] as string[] },
     { id: "branding", nom: "Branding", icon: LayersIcon, tuile: "bg-[#eab308]", image: "/brand/v55/branding.jpg", actif: souscrit(/branding|identit|logo|charte/i), href: ongletPresta, lignes: ["Identité visuelle · Studio"] },
