@@ -80,7 +80,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const sel = "h-9 appearance-none rounded-full border border-border bg-surface px-3 text-xs text-title outline-none hover:border-text";
   const sansContact = visibles.filter((c) => (jours(c) === null || jours(c)! >= JOURS_SANS_CONTACT) && !rdv.has(c.id)).length;
   return (
-    <AdminPage title="Clients" wide action={!estExterne(me) ? <Button href="/admin/clients/nouveau" size="sm"><Plus size={16} /> Nouveau client</Button> : undefined}>
+    <AdminPage title="Suivi des clients" subtitle="Un dossier par entreprise, autant de contrats et de sites que nécessaire." photo="clients" wide action={!estExterne(me) ? <Button href="/admin/clients/nouveau" size="sm"><Plus size={16} /> Nouveau client</Button> : undefined}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="flex rounded-full border border-border p-0.5 text-sm">
           {[["me", "Mes clients"], ["tous", "Tous les clients"], ["archives", "Archivés"]].map(([k, l]) => <Link key={k} href={href({ vue: k })} className={cn("rounded-full px-3 py-1.5", vue === k ? "bg-title font-semibold text-bg" : "text-text hover:text-title")}>{l}</Link>)}

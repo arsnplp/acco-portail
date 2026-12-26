@@ -59,10 +59,12 @@ export default async function ClientDetailPage({ params, searchParams }: { param
       {sp.acces === "envoye" && <p className="mt-3 rounded-card border border-green/40 bg-surface px-4 py-2 text-sm text-green">Client créé. Le mail « Espace client » est parti avec ses identifiants.</p>}
       {sp.acces === "pret" && <p className="mt-3 rounded-card border border-border bg-surface px-4 py-2 text-sm text-text-strong">Client créé. Son compte est prêt avec le mot de passe défini, aucun mail n’a été envoyé : transmettez-lui ses identifiants.</p>}
       {sp.acces === "echec" && <p className="mt-3 rounded-card border border-pink/40 bg-surface px-4 py-2 text-sm text-pink">Client créé et compte prêt, mais le mail avec ses identifiants n’est pas parti (détail dans l’onglet Activité). Transmettez-lui ses identifiants ou envoyez-lui le lien de connexion depuis l’onglet Compte.</p>}
-      <header className="mt-3 flex flex-wrap items-start gap-4">
+      <header className="relative isolate mt-3 flex flex-wrap items-start gap-4 overflow-hidden rounded-card border border-border bg-bg px-5 py-6 lg:px-7 lg:py-8">
+        <div aria-hidden className="absolute inset-y-0 right-0 -z-10 hidden w-[55%] bg-cover bg-center md:block" style={{ backgroundImage: "linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 40%, transparent 80%), url(/brand/v55/hero.jpg)" }} />
+        <span aria-hidden className="acco-stripe absolute bottom-0 left-0 h-1 w-32" />
         <LogoForm clientId={client.id} logo={client.logoMiniPath} name={client.name} externe={externe} />
         <div className="min-w-0 flex-1">
-          <h1 className="flex flex-wrap items-center gap-2 text-2xl">
+          <h1 className="flex flex-wrap items-center gap-2 text-[clamp(28px,3.4vw,48px)] leading-[1.05] tracking-[-0.05em]">
             {client.reference && <StarIcon size={18} className="shrink-0 fill-yellow text-yellow" aria-label="Client référence" />}
             <span className="min-w-0 truncate">{client.name}</span>
             {client.formule && <Badge tone={FORMULE[client.formule].tone}>{FORMULE[client.formule].label}</Badge>}
@@ -79,7 +81,7 @@ export default async function ClientDetailPage({ params, searchParams }: { param
         </div>
         <form action={ouvrirEspaceClient.bind(null, client.id)}>
           <button type="submit" title="Ouvrir son espace tel qu’il le voit (bandeau « Revenir à la fiche » en haut pour sortir)"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold text-title hover:border-text"><EyeIcon size={13} aria-hidden /> Voir son espace</button>
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-bg px-3 text-xs font-semibold text-title hover:border-text"><EyeIcon size={13} aria-hidden /> Voir son espace</button>
         </form>
         {!externe && <DemanderAvisBouton clientId={client.id} client={client.name} fait={avis?.statut === "FAIT" ? fmtDate(avis.faitAt ?? avis.createdAt) : null} enAttente={avis?.statut === "A_FAIRE"} />}
         {can(me, "archiver") && <ArchiverButton clientId={client.id} archive={client.statut === "ARCHIVE"} />}

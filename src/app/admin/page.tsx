@@ -7,6 +7,7 @@ import { can } from "@/lib/permissions";
 import { enAttentePour } from "@/lib/validations";
 import { ValidationsEnAttente } from "./validations/liste";
 import { versItem } from "./validations/items";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Accueil" };
 
@@ -49,8 +50,7 @@ export default async function AdminHome() {
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 lg:px-8 lg:py-12">
-      <h1 className="text-3xl">Bonjour{user.firstName ? ` ${user.firstName}` : ""}</h1>
-      <p className="mt-1 text-sm text-text">Où va-t-on aujourd’hui ?</p>
+      <PageHeader titre={<>Bonjour{user.firstName ? ` ${user.firstName}` : ""} 👋</>} sousTitre="Où va-t-on aujourd’hui ?" photo="dashboard" sombre />
       <div className="mt-6"><Espaces items={modules} /></div>
       {validations.length > 0 && (
         <section className="mt-8">

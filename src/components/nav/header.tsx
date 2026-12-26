@@ -7,7 +7,7 @@ import { getTheme } from "@/lib/theme";
 export async function Header({ initials, avatarUrl, accountHref = "/compte", right, width = "max-w-lg" }: { initials: string; avatarUrl?: string | null; accountHref?: string; right?: React.ReactNode; width?: string }) {
   const theme = await getTheme();
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-bg/95 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+    <header className="acco-topbar sticky top-0 z-30 border-b" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       <div className={`mx-auto grid h-14 grid-cols-[1fr_auto_1fr] items-center px-4 ${width}`}>
         <Link href="/" aria-label="Accueil" className="flex w-fit items-center">
           <Image src="/brand/logo-acco.webp" alt="" width={28} height={28} priority className="brand-logo size-7" />

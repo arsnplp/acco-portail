@@ -40,7 +40,7 @@ export function LogoForm({ clientId, logo, name, externe }: { clientId: string; 
 export function ArchiverButton({ clientId, archive }: { clientId: string; archive: boolean }) {
   const [pending, start] = useTransition();
   return (
-    <button type="button" disabled={pending} onClick={() => confirm(archive ? "Restaurer ce client ?" : "Archiver ce client ? Rien n’est supprimé : contrats, sites et historique restent consultables.") && start(() => archiverClient(clientId, archive))} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-xs text-text hover:text-title disabled:opacity-50">
+    <button type="button" disabled={pending} onClick={() => confirm(archive ? "Restaurer ce client ?" : "Archiver ce client ? Rien n’est supprimé : contrats, sites et historique restent consultables.") && start(() => archiverClient(clientId, archive))} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-bg px-3 text-xs text-text hover:text-title disabled:opacity-50">
       {archive ? <ArchiveRestoreIcon size={14} /> : <ArchiveIcon size={14} />} {archive ? "Restaurer" : "Archiver"}
     </button>
   );

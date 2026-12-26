@@ -79,12 +79,12 @@ export function CrmNav({ admin }: { admin: NavDroits }) {
       </div>
       <nav className="ml-2 hidden items-center gap-0.5 sm:flex xl:gap-1" aria-label="Espace Commercial">
           {PRINCIPAUX.map((i) => (
-            <Link key={i.href} href={i.href} title={i.label} className={cn("flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm xl:px-3", active(i) ? "bg-surface-2 text-title" : "text-text hover:text-title")}>
+            <Link key={i.href} href={i.href} title={i.label} className={cn("flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm xl:px-3", active(i) ? "bg-white font-semibold text-black" : "text-text hover:text-title")}>
               <i.icon size={15} strokeWidth={1.75} aria-hidden /> <span className="hidden lg:inline">{i.label}</span>
             </Link>
           ))}
           <div ref={ref} className="relative">
-            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm xl:px-3", plusActive || open ? "bg-surface-2 text-title" : "text-text hover:text-title")}>
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm xl:px-3", plusActive || open ? "bg-white font-semibold text-black" : "text-text hover:text-title")}>
               <EllipsisIcon size={15} aria-hidden /> <span className="hidden lg:inline">Plus</span> <ChevronDownIcon size={13} aria-hidden />
             </button>
             {open && (

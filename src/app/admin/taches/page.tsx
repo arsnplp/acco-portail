@@ -46,7 +46,7 @@ export default async function TachesPage({ searchParams }: { searchParams: Promi
   const sel = "h-9 appearance-none rounded-full border border-border bg-surface px-3 text-xs text-title outline-none hover:border-text";
   const enRetard = taches.filter((t) => t.statut === "A_FAIRE" && t.echeance && t.echeance < now).length;
   return (
-    <AdminPage title="Tâches" wide>
+    <AdminPage title="Tâches" subtitle="Les tâches de l’équipe, client par client." photo="services" wide>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="flex rounded-full border border-border p-0.5 text-sm"><Link href={href({ vue: "moi", qui: "" })} className={cn("rounded-full px-3 py-1.5", vue === "moi" ? "bg-title font-semibold text-bg" : "text-text hover:text-title")}>Mes tâches</Link><Link href={href({ vue: "equipe" })} className={cn("rounded-full px-3 py-1.5", vue === "equipe" ? "bg-title font-semibold text-bg" : "text-text hover:text-title")}>Équipe</Link></div>
         <form method="get" action="/admin/taches" className="flex flex-1 flex-wrap items-center gap-2">

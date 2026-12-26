@@ -24,7 +24,7 @@ export default async function BlogPage() {
   const etats = await Promise.all(sites.map(async (s) => ({ s, e: await etatBlog(s.id), pb: await problemeBlog(s.id) })));
   const retard = etats.filter((x) => x.e.enRetard).length;
   return (
-    <AdminPage title="Blogs" wide>
+    <AdminPage title="Articles de blog" subtitle="Briefs, rédaction et validations des articles de chaque site." photo="blogs" wide>
       <p className="-mt-3 mb-4 text-sm text-text">Un article par lundi et par site, jamais de doublon. {sites.length} site{sites.length > 1 ? "s" : ""} avec une offre de contenu{retard ? <> · <span className="font-semibold text-pink">{retard} sans article le {fmtLundi(etats[0].e.dernierLundi)}</span></> : ""}.</p>
       {sites.length === 0 ? <Empty icon={NewspaperIcon} title="Aucun site avec blog" text="Un site apparaît ici quand son client a souscrit une offre de contenu (blog, articles, SEO)." /> : (
         <div className="grid gap-2">

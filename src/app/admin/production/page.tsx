@@ -13,6 +13,7 @@ import { whereSitesPour } from "@/lib/perimetre";
 import { estExterne } from "@/lib/permissions";
 import { estCommercial } from "@/lib/roles";
 import { etatProduction } from "@/lib/production";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Production" };
 
@@ -59,14 +60,9 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
 
   return (
     <main className="mx-auto max-w-[1600px] px-4 py-6 lg:px-8 lg:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl">Production</h1>
-          <p className="mt-1 text-sm text-text">{cards.length} site{cards.length > 1 ? "s" : ""} en cours · glissez une carte pour changer d’étape (vers « Livré » en bas pour mettre en ligne), cliquez pour ouvrir le site.</p>
-        </div>
-      </div>
+      <PageHeader titre="Production web" sousTitre={<>{cards.length} site{cards.length > 1 ? "s" : ""} en cours · glissez une carte pour changer d’étape (vers « Livré » en bas pour mettre en ligne), cliquez pour ouvrir le site.</>} photo="production" />
       {!tableauSeul && (
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <Tuile titre="Par étape" lignes={parEtape.map((p) => `${p.label} : ${p.n}`)} />
           <Tuile titre="Validations en attente" lignes={validations.length === 0 ? ["Aucune"] : validations.slice(0, 5).map((v) => `${v.type === "MAQUETTE" ? "Maquette" : v.type === "GO_LIVE" ? "Mise en ligne" : v.type === "BRIEF_TECHNIQUE" ? "Brief (technique)" : "Brief (commercial)"} · ${v.site?.name ?? ""} → ${teamName(v.assigne)}`)} href="/admin/validations" />
           <Tuile titre="Charge par développeur" lignes={[...charge.map((c) => `${c.nom} : ${c.n} site${c.n > 1 ? "s" : ""}`), ...(sansDev ? [`Sans développeur : ${sansDev}`] : [])].slice(0, 6)} />

@@ -10,6 +10,7 @@ import { CLOS, STATUT, contactName, fmtDay, fmtTime, relanceInfo, teamName, toda
 import { EnablePush } from "@/components/push/enable-push";
 import { UrlSelect } from "@/components/crm/url-select";
 import { BoutonAppel } from "@/components/crm/bouton-appel";
+import { PageHeader } from "@/components/ui/page-header";
 
 /** Relances sans heure : seulement les fiches en cours de suivi (« À contacter » se travaille en session depuis le pipeline). */
 const JOURNEE: ProspectStatut[] = ["A_RELANCER", "POSER_RDV", "A_SIGNER"];
@@ -99,13 +100,10 @@ export default async function MaJournee({ searchParams }: { searchParams: Promis
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 lg:px-8 lg:py-8">
-      <p className="text-sm text-text capitalize">{fmtDay(now)}</p>
-      <h1 className="text-2xl">{autre ? journeeDe(teamName(autre)) : `${hour < 18 ? "Bonjour" : "Bonsoir"} ${me.firstName ?? ""}`}</h1>
-      <p className="mt-1 text-sm text-text">
-        {prochain ? <>Prochain : <span className="font-semibold text-title">{fmtTime(prochain.at)}</span> · {prochain.nom}{aVenir > 1 ? ` (puis ${aVenir - 1} autre${aVenir > 2 ? "s" : ""})` : ""}</> : planning.length ? "Plus rien à heure fixe aujourd’hui." : "Aucun rappel à heure fixe aujourd’hui."}
-      </p>
-      <UrlSelect
-        className="mt-3 w-full sm:w-64"
+      <PageHeader surTitre={<span className="capitalize">{fmtDay(now)}</span>} titre={autre ? journeeDe(teamName(autre)) : `${hour < 18 ? "Bonjour" : "Bonsoir"} ${me.firstName ?? ""}`} photo="services" sombre
+        sousTitre={prochain ? <>Prochain : <span className="font-semibold text-white">{fmtTime(prochain.at)}</span> · {prochain.nom}{aVenir > 1 ? ` (puis ${aVenir - 1} autre${aVenir > 2 ? "s" : ""})` : ""}</> : planning.length ? "Plus rien à heure fixe aujourd’hui." : "Aucun rappel à heure fixe aujourd’hui."}
+        actions={<UrlSelect
+        className="w-full sm:w-64"
         label="Vue"
         value={equipe ? "equipe" : autre ? autre.id : "me"}
         options={[
@@ -113,9 +111,9 @@ export default async function MaJournee({ searchParams }: { searchParams: Promis
           { value: "equipe", label: "Toute l’équipe", href: "/crm?vue=equipe" },
           ...(admin ? team.filter((u) => u.id !== me.id).map((u) => ({ value: u.id, label: journeeDe(teamName(u)), href: `/crm?vue=${u.id}` })) : []),
         ]}
-      />
+      />} />
 
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map((t) => (
           <Card key={t.label}>
             <p className={cn("font-title text-3xl font-extrabold", t.n ? t.tone : "text-muted")}>{t.n}</p>

@@ -26,25 +26,30 @@
 
 /* Mode jour : mêmes rôles, palette claire (choix mémorisé dans un cookie et localStorage, bouton soleil/lune dans l'en-tête). */
 :root[data-theme="light"] {
-  --bg: #f4f4f2;
+  /* Charte ACCO V2 (maquette V5.5) : blanc et noir dominants, traits fins, peu d'ombres ; couleurs de texte assombries pour rester lisibles sur blanc. */
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #ebebe8;
-  --border: #d9d9d5;
-  --title: #0e0e0f;
-  --text: #6b6e76;
-  --text-strong: #2b2d33;
-  --muted: #a4a6ac;
+  --surface-2: #f5f5f5;
+  --border: #dedede;
+  --title: #090909;
+  --text: #656565;
+  --text-strong: #262626;
+  --muted: #a3a3a3;
 
-  --blue: #45658f;
-  --pink: #c04f4f;
-  --yellow: #8f7616;
-  --green: #3e7a52;
+  --blue: #3f63e0;
+  --pink: #dc2f2f;
+  --yellow: #a87800;
+  --green: #138a45;
   --claude: #c4603f;
-  --violet: #6c5fd1;
+  --violet: #3f63e0;
+
+  --radius: 10px;
+  --radius-sm: 8px;
 }
 html[data-theme="light"] { color-scheme: light; }
-/* Logos Acco (blancs sur fond transparent) : en noir en mode jour. */
+/* Logos Acco (blancs sur fond transparent) : en noir en mode jour, sauf dans la barre noire du haut. */
 :root[data-theme="light"] .brand-logo { filter: invert(1); }
+:root[data-theme="light"] .acco-topbar .brand-logo { filter: none; }
 /* Cases à cocher et curseurs : couleur du thème (la classe accent-white vient de l'époque 100 % sombre). */
 :root[data-theme="light"] .accent-white { accent-color: var(--title); }
 
@@ -186,3 +191,16 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
 @keyframes da2-entree { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
 .da2-sortie { animation: da2-sortie .45s cubic-bezier(.4,0,.6,1) forwards; }
 .da2-entree { animation: da2-entree .45s cubic-bezier(.2,.8,.2,1) both; }
+
+/* ─── Charte ACCO V2 (maquette V5.5) : barre du haut noire, en-têtes de pages éditoriaux ─── */
+.acco-stripe { background: linear-gradient(90deg, #6b8cff 0 25%, #ef4444 25% 50%, #eab308 50% 75%, #22c55e 75% 100%); }
+/* Barre du haut : toujours noire (jour comme nuit), textes et boutons en blanc. */
+.acco-topbar {
+  --bg: #000000; --surface: #1b1b1b; --surface-2: #1b1b1b; --border: #3a3a3a;
+  --title: #ffffff; --text: #bdbdbd; --text-strong: #ffffff; --muted: #8a8a8a;
+  background: #000; color: #fff; border-color: #222;
+}
+:root[data-theme="light"] h1 { letter-spacing: -0.045em; }
+/* Boutons et champs posés sur un en-tête noir : couleurs inversées (bouton principal blanc, secondaires au trait blanc). */
+.acco-sur-sombre { --bg: #000000; --surface: #1b1b1b; --surface-2: #1b1b1b; --border: #6a6a6a; --title: #ffffff; --text: #d0d0d0; --text-strong: #ffffff; }
+.acco-sur-sombre :is(a, button):not([class*="bg-"]) { background: rgb(0 0 0 / 0.45); }

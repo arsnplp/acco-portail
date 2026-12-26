@@ -37,7 +37,7 @@ export default async function PilotagePage({ searchParams }: { searchParams: Pro
     <nav className="mb-5 -mx-4 border-b border-border px-4"><ul className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{ONGLETS.map(([k, l]) => <li key={k} className="shrink-0"><Link href={`/admin/pilotage${k === "vue" ? "" : `?onglet=${k}`}`} className={cn("-mb-px block border-b-2 px-2.5 py-2.5 text-sm", onglet === k ? "border-title font-semibold text-title" : "border-transparent text-text hover:text-title")}>{l}</Link></li>)}</ul></nav>
   );
   return (
-    <AdminPage title="Pilotage" wide>
+    <AdminPage title="Pilotage" subtitle="Les chiffres de l’agence : finance, commercial, production et clients." photo="pilotage" sombre wide>
       {nav}
       {onglet === "vue" && <VueEnsemble finance={finance} />}
       {onglet === "finance" && (finance ? <Finance /> : <p className="text-sm text-text">Réservé au droit finance.</p>)}
