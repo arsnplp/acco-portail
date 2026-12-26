@@ -35,24 +35,24 @@ export function GrilleClients({ lignes, membres, vues, params, droits }: { ligne
         <a href={`/admin/clients/export${sel.length ? `?ids=${sel.join(",")}` : ""}`} className="ml-auto rounded-full border border-border px-2.5 py-1 text-title hover:border-text">Exporter CSV {sel.length ? `(${sel.length})` : "(tout)"}</a>
       </div>
 
-      <div className="overflow-x-auto rounded-card border border-border bg-surface">
+      <div className="overflow-x-auto rounded-[10px] border border-border bg-surface">
         <table className="w-full text-sm">
-          <thead><tr className="text-left text-[11px] tracking-wide text-text uppercase">
-            <th className="px-2 py-2"><input type="checkbox" checked={tous} onChange={() => setSel(tous ? [] : lignes.map((l) => l.id))} aria-label="Tout sélectionner" className="size-4" /></th>
-            <th className="px-2 py-2 font-semibold">Client</th><th className="px-2 py-2 font-semibold">Référent</th><th className="px-2 py-2 font-semibold">Formule</th><th className="px-2 py-2 font-semibold">Sites</th><th className="px-2 py-2 font-semibold">Dernier contact</th><th className="px-2 py-2 font-semibold">Échéance</th>{droits.finance && <th className="px-2 py-2 text-right font-semibold">Mensuel</th>}<th className="px-2 py-2 font-semibold">À traiter</th>
+          <thead><tr className="border-b border-border bg-surface-2 text-left text-[11px] tracking-[0.08em] text-text-strong uppercase">
+            <th className="px-4 py-4"><input type="checkbox" checked={tous} onChange={() => setSel(tous ? [] : lignes.map((l) => l.id))} aria-label="Tout sélectionner" className="size-4" /></th>
+            <th className="px-4 py-4 font-bold">Client</th><th className="px-4 py-4 font-bold">Référent</th><th className="px-4 py-4 font-bold">Formule</th><th className="px-4 py-4 font-bold">Sites</th><th className="px-4 py-4 font-bold">Dernier contact</th><th className="px-4 py-4 font-bold">Échéance</th>{droits.finance && <th className="px-4 py-4 text-right font-bold">Mensuel</th>}<th className="px-4 py-4 font-bold">À traiter</th>
           </tr></thead>
           <tbody className="divide-y divide-border">
             {lignes.map((l) => (
-              <tr key={l.id} className={cn(sel.includes(l.id) && "bg-surface-2")}>
-                <td className="px-2 py-2"><input type="checkbox" checked={sel.includes(l.id)} onChange={() => toggle(l.id)} aria-label={l.name} className="size-4" /></td>
-                <td className="px-2 py-2"><Link href={`/admin/clients/${l.id}`} className="flex items-center gap-2"><LogoClient id={l.id} name={l.name} logo={l.logo} size={32} /><span className="min-w-0"><span className="flex items-center gap-1 font-semibold text-title">{l.reference && <StarIcon size={12} className="fill-yellow text-yellow" aria-label="Client référence" />}{l.name}</span><span className="block truncate text-xs text-text">{l.secteur ?? "—"}{l.dev ? ` · dev ${l.dev}` : ""}</span></span></Link></td>
-                <td className="px-2 py-2 text-xs text-text-strong">{l.referent ?? <span className="text-pink">personne</span>}</td>
-                <td className="px-2 py-2 text-xs">{l.formule ? <Badge tone="blue">{l.formule}</Badge> : "—"}</td>
-                <td className="px-2 py-2 text-xs"><span className="flex flex-wrap gap-1">{l.sites.map((s) => <Badge key={s.name} tone={s.tone}>{s.name}</Badge>)}{l.sites.length === 0 && <span className="text-text">aucun</span>}</span></td>
+              <tr key={l.id} className={cn("border-b border-border last:border-b-0 hover:bg-surface-2/60", sel.includes(l.id) && "bg-surface-2")}>
+                <td className="px-4 py-4"><input type="checkbox" checked={sel.includes(l.id)} onChange={() => toggle(l.id)} aria-label={l.name} className="size-4" /></td>
+                <td className="px-4 py-4"><Link href={`/admin/clients/${l.id}`} className="flex items-center gap-2"><LogoClient id={l.id} name={l.name} logo={l.logo} size={32} /><span className="min-w-0"><span className="flex items-center gap-1 font-semibold text-title">{l.reference && <StarIcon size={12} className="fill-yellow text-yellow" aria-label="Client référence" />}{l.name}</span><span className="block truncate text-xs text-text">{l.secteur ?? "—"}{l.dev ? ` · dev ${l.dev}` : ""}</span></span></Link></td>
+                <td className="px-4 py-4 text-xs text-text-strong">{l.referent ?? <span className="text-pink">personne</span>}</td>
+                <td className="px-4 py-4 text-xs">{l.formule ? <Badge tone="blue">{l.formule}</Badge> : "—"}</td>
+                <td className="px-4 py-4 text-xs"><span className="flex flex-wrap gap-1">{l.sites.map((s) => <Badge key={s.name} tone={s.tone}>{s.name}</Badge>)}{l.sites.length === 0 && <span className="text-text">aucun</span>}</span></td>
                 <td className={cn("px-2 py-2 text-xs", l.joursSansContact !== null && l.joursSansContact >= 60 && !l.rdvAVenir ? "font-semibold text-pink" : "text-text")}>{l.dernierContact ? `${l.dernierContact} (${l.joursSansContact} j)` : "aucun"}{l.rdvAVenir ? " · RDV prévu" : ""}</td>
-                <td className="px-2 py-2 text-xs text-text">{l.echeance ?? "—"}</td>
-                {droits.finance && <td className="px-2 py-2 text-right text-xs tabular-nums text-text-strong">{l.mensuel ?? "—"}</td>}
-                <td className="px-2 py-2 text-xs"><span className="flex flex-wrap gap-1">{l.impaye && <Badge tone="pink">impayé</Badge>}{l.demandes > 0 && <Badge tone="yellow">{l.demandes} demande{l.demandes > 1 ? "s" : ""}</Badge>}{l.docs > 0 && <Badge tone="yellow">{l.docs} doc{l.docs > 1 ? "s" : ""}</Badge>}{l.taches > 0 && <Badge tone="neutral">{l.taches} tâche{l.taches > 1 ? "s" : ""}</Badge>}</span></td>
+                <td className="px-4 py-4 text-xs text-text">{l.echeance ?? "—"}</td>
+                {droits.finance && <td className="px-4 py-4 text-right text-xs tabular-nums text-text-strong">{l.mensuel ?? "—"}</td>}
+                <td className="px-4 py-4 text-xs"><span className="flex flex-wrap gap-1">{l.impaye && <Badge tone="pink">impayé</Badge>}{l.demandes > 0 && <Badge tone="yellow">{l.demandes} demande{l.demandes > 1 ? "s" : ""}</Badge>}{l.docs > 0 && <Badge tone="yellow">{l.docs} doc{l.docs > 1 ? "s" : ""}</Badge>}{l.taches > 0 && <Badge tone="neutral">{l.taches} tâche{l.taches > 1 ? "s" : ""}</Badge>}</span></td>
               </tr>
             ))}
             {lignes.length === 0 && <tr><td colSpan={9} className="px-4 py-6 text-center text-text">Aucun client avec ces filtres.</td></tr>}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArchiveIcon, EyeIcon, StarIcon } from "lucide-react";
+import { ArchiveIcon, EyeIcon, GlobeIcon, StarIcon, UsersRoundIcon } from "lucide-react";
 import { ouvrirEspaceClient } from "@/app/apercu/actions";
 import { prisma } from "@/lib/prisma";
 import { requireTeam } from "@/lib/auth";
@@ -59,39 +59,46 @@ export default async function ClientDetailPage({ params, searchParams }: { param
       {sp.acces === "envoye" && <p className="mt-3 rounded-card border border-green/40 bg-surface px-4 py-2 text-sm text-green">Client créé. Le mail « Espace client » est parti avec ses identifiants.</p>}
       {sp.acces === "pret" && <p className="mt-3 rounded-card border border-border bg-surface px-4 py-2 text-sm text-text-strong">Client créé. Son compte est prêt avec le mot de passe défini, aucun mail n’a été envoyé : transmettez-lui ses identifiants.</p>}
       {sp.acces === "echec" && <p className="mt-3 rounded-card border border-pink/40 bg-surface px-4 py-2 text-sm text-pink">Client créé et compte prêt, mais le mail avec ses identifiants n’est pas parti (détail dans l’onglet Activité). Transmettez-lui ses identifiants ou envoyez-lui le lien de connexion depuis l’onglet Compte.</p>}
-      <header className="relative isolate mt-3 flex flex-wrap items-start gap-4 overflow-hidden rounded-card border border-border bg-bg px-5 py-6 lg:px-7 lg:py-8">
-        <div aria-hidden className="absolute inset-y-0 right-0 -z-10 hidden w-[55%] bg-cover bg-center md:block" style={{ backgroundImage: "linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 40%, transparent 80%), url(/brand/v55/hero.jpg)" }} />
+      <header className="relative isolate mt-3 overflow-hidden rounded-[12px] border border-border px-5 py-7 lg:px-8 lg:py-9" style={{ background: "linear-gradient(100deg, var(--bg) 0%, var(--bg) 45%, var(--surface-2) 100%)" }}>
+        <span aria-hidden className="absolute inset-y-0 left-[52%] -z-10 hidden w-5 -skew-x-[22deg] bg-[#6b8cff] md:block" />
+        <div aria-hidden className="absolute inset-y-0 right-0 -z-20 hidden w-[42%] bg-cover bg-center opacity-35 md:block" style={{ backgroundImage: "linear-gradient(90deg, var(--surface-2) 0%, transparent 60%), url(/brand/v55/hero.jpg)" }} />
         <span aria-hidden className="acco-stripe absolute bottom-0 left-0 h-1 w-32" />
-        <LogoForm clientId={client.id} logo={client.logoMiniPath} name={client.name} externe={externe} />
-        <div className="min-w-0 flex-1">
-          <h1 className="flex flex-wrap items-center gap-2 text-[clamp(28px,3.4vw,48px)] leading-[1.05] tracking-[-0.05em]">
-            {client.reference && <StarIcon size={18} className="shrink-0 fill-yellow text-yellow" aria-label="Client référence" />}
-            <span className="min-w-0 truncate">{client.name}</span>
-            {client.formule && <Badge tone={FORMULE[client.formule].tone}>{FORMULE[client.formule].label}</Badge>}
-            {client.statut === "ARCHIVE" && <Badge tone="neutral"><ArchiveIcon size={11} /> Archivé</Badge>}
-            {client.statut === "SUSPENDU" && <Badge tone="pink">Suspendu</Badge>}
-            {!externe && <Link href={`/admin/clients/${client.id}?onglet=compte`}><Badge tone={client._count.memberships ? "green" : "pink"}>{client._count.memberships ? "Compte créé" : "Pas de compte"}</Badge></Link>}
-          </h1>
-          <p className="mt-1 text-sm text-text">
-            {client.secteur ? <>{client.secteur} · </> : null}
-            Référent <span className="font-semibold text-text-strong">{client.commercial ? teamName(client.commercial) : "personne"}</span>
-            {client.developpeur && <> · développeur <span className="font-semibold text-text-strong">{teamName(client.developpeur)}</span></>}
-            {" · "}{client._count.sites} site{client._count.sites > 1 ? "s" : ""} · {client._count.contrats} contrat{client._count.contrats > 1 ? "s" : ""}
-          </p>
+        <div className="flex flex-wrap items-start gap-4">
+          <LogoForm clientId={client.id} logo={client.logoMiniPath} name={client.name} externe={externe} />
+          <div className="min-w-0 flex-1">
+            <h1 className="flex flex-wrap items-center gap-2 text-[clamp(32px,4vw,56px)] leading-[1.02] font-extrabold tracking-[-0.05em]">
+              <span className="min-w-0 truncate">{client.name}</span>
+              {client.statut === "ARCHIVE" && <Badge tone="neutral"><ArchiveIcon size={11} /> Archivé</Badge>}
+              {client.statut === "SUSPENDU" && <Badge tone="pink">Suspendu</Badge>}
+            </h1>
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-text-strong">
+              {client.reference && <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#111] px-4 text-[13px] font-bold text-white"><StarIcon size={12} className="fill-yellow text-yellow" aria-hidden /> Référence</span>}
+              {client.formule && <Badge tone={FORMULE[client.formule].tone}>{FORMULE[client.formule].label}</Badge>}
+              {!externe && <Link href={`/admin/clients/${client.id}?onglet=compte`}><Badge tone={client._count.memberships ? "green" : "pink"}>{client._count.memberships ? "Compte créé" : "Pas de compte"}</Badge></Link>}
+              <span className="inline-flex items-center gap-1.5"><UsersRoundIcon size={15} aria-hidden /> Référent commercial : <b className="text-title">{client.commercial ? teamName(client.commercial) : "personne"}</b></span>
+              <span className="inline-flex items-center gap-1.5"><GlobeIcon size={15} aria-hidden /> Référent Dev : <b className="text-title">{client.developpeur ? teamName(client.developpeur) : "personne"}</b></span>
+              <form action={ouvrirEspaceClient.bind(null, client.id)}>
+                <button type="submit" title="Ouvrir son espace tel qu’il le voit (bandeau « Revenir à la fiche » en haut pour sortir)"
+                  className="inline-flex h-10 items-center gap-2 rounded-[8px] border border-title bg-bg px-4 text-[13px] font-bold text-title hover:bg-surface-2"><EyeIcon size={14} aria-hidden /> Se connecter à son espace</button>
+              </form>
+            </div>
+            <p className="mt-3 text-xs text-text">
+              {client.secteur ? <>{client.secteur} · </> : null}
+              {client._count.sites} site{client._count.sites > 1 ? "s" : ""} · {client._count.contrats} contrat{client._count.contrats > 1 ? "s" : ""}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {!externe && <DemanderAvisBouton clientId={client.id} client={client.name} fait={avis?.statut === "FAIT" ? fmtDate(avis.faitAt ?? avis.createdAt) : null} enAttente={avis?.statut === "A_FAIRE"} />}
+            {can(me, "archiver") && <ArchiverButton clientId={client.id} archive={client.statut === "ARCHIVE"} />}
+          </div>
         </div>
-        <form action={ouvrirEspaceClient.bind(null, client.id)}>
-          <button type="submit" title="Ouvrir son espace tel qu’il le voit (bandeau « Revenir à la fiche » en haut pour sortir)"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-bg px-3 text-xs font-semibold text-title hover:border-text"><EyeIcon size={13} aria-hidden /> Voir son espace</button>
-        </form>
-        {!externe && <DemanderAvisBouton clientId={client.id} client={client.name} fait={avis?.statut === "FAIT" ? fmtDate(avis.faitAt ?? avis.createdAt) : null} enAttente={avis?.statut === "A_FAIRE"} />}
-        {can(me, "archiver") && <ArchiverButton clientId={client.id} archive={client.statut === "ARCHIVE"} />}
       </header>
 
-      <nav className="sticky top-14 z-10 -mx-4 mt-5 border-b border-border bg-bg/95 px-4 backdrop-blur" aria-label="Onglets de la fiche">
+      <nav className="sticky top-[72px] z-10 -mx-4 mt-5 bg-bg/95 px-4 py-2.5 backdrop-blur" aria-label="Onglets de la fiche">
         <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {onglets.map(([k, label]) => (
             <li key={k} className="shrink-0">
-              <Link href={`/admin/clients/${client.id}${k === "apercu" ? "" : `?onglet=${k}`}`} className={cn("-mb-px block border-b-2 px-2.5 py-2.5 text-sm", onglet === k ? "border-title font-semibold text-title" : "border-transparent text-text hover:text-title")}>{label}</Link>
+              <Link href={`/admin/clients/${client.id}${k === "apercu" ? "" : `?onglet=${k}`}`} className={cn("block rounded-full px-4 py-2 text-[13px] font-bold", onglet === k ? "bg-[#111] text-white" : "text-text hover:bg-surface-2 hover:text-title")}>{label}</Link>
             </li>
           ))}
         </ul>

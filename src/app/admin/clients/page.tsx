@@ -77,7 +77,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   });
   const params = Object.fromEntries(Object.entries({ vue, q, c: sp.c ?? "", f: sp.f ?? "", site: sp.site ?? "", dev: sp.dev ?? "", secteur: sp.secteur ?? "", alerte: sp.alerte ?? "", tri: sp.tri ?? "" }).filter(([, v]) => v)) as Record<string, string>;
   const href = (patch: Partial<SP>) => `/admin/clients?${new URLSearchParams(Object.fromEntries(Object.entries({ ...params, ...patch }).filter(([, v]) => v)) as Record<string, string>)}`;
-  const sel = "h-9 appearance-none rounded-full border border-border bg-surface px-3 text-xs text-title outline-none hover:border-text";
+  const sel = "h-11 appearance-none rounded-[8px] border border-border bg-surface px-3 text-xs text-title outline-none hover:border-text";
   const sansContact = visibles.filter((c) => (jours(c) === null || jours(c)! >= JOURS_SANS_CONTACT) && !rdv.has(c.id)).length;
   return (
     <AdminPage title="Suivi des clients" subtitle="Un dossier par entreprise, autant de contrats et de sites que nécessaire." photo="clients" wide action={!estExterne(me) ? <Button href="/admin/clients/nouveau" size="sm"><Plus size={16} /> Nouveau client</Button> : undefined}>
@@ -87,15 +87,15 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         </div>
         <form method="get" action="/admin/clients" className="flex flex-1 flex-wrap items-center gap-2">
           <input type="hidden" name="vue" value={vue} />
-          <label className="relative min-w-40 flex-1"><SearchIcon size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden /><input name="q" defaultValue={q} placeholder="Nom, secteur, gérant, email, téléphone" className="h-9 w-full rounded-full border border-border bg-surface pr-3 pl-9 text-sm text-title placeholder:text-muted outline-none focus:border-blue" /></label>
+          <label className="relative min-w-40 flex-1"><SearchIcon size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden /><input name="q" defaultValue={q} placeholder="Nom, secteur, gérant, email, téléphone" className="h-11 w-full rounded-[8px] border border-border bg-surface pr-3 pl-9 text-sm text-title placeholder:text-muted outline-none focus:border-blue" /></label>
           <MultiSelect name="c" label="Tous les référents" defaultValue={fc} options={equipe.filter(estCommercial).map((u) => ({ value: u.id, label: teamName(u) }))} />
           <MultiSelect name="dev" label="Tous les développeurs" defaultValue={fdev} options={equipe.filter((u) => !estCommercial(u)).map((u) => ({ value: u.id, label: teamName(u) }))} />
           <MultiSelect name="f" label="Toutes formules" defaultValue={ff} options={Object.entries(FORMULE).map(([k, v]) => ({ value: k, label: v.label }))} />
           <MultiSelect name="site" label="Tout statut de site" defaultValue={fsite} options={[{ value: "EN_CREATION", label: "Site en création" }, { value: "EN_LIGNE", label: "Site en ligne" }, { value: "aucun", label: "Sans site" }]} />
           <MultiSelect name="alerte" label="Toutes situations" defaultValue={falerte} options={[{ value: "60j", label: "Aucun échange depuis 60 j, sans RDV" }, { value: "demandes", label: "Demandes ou commandes ouvertes" }, { value: "docs", label: "Documents attendus" }, { value: "echeance", label: "Échéance de contrat sous 90 j" }, ...(finance ? [{ value: "impaye", label: "Impayé signalé" }] : [])]} />
-          <input name="secteur" defaultValue={sp.secteur ?? ""} placeholder="Secteur" className="h-9 w-28 rounded-full border border-border bg-surface px-3 text-xs text-title placeholder:text-muted outline-none" />
+          <input name="secteur" defaultValue={sp.secteur ?? ""} placeholder="Secteur" className="h-11 w-28 rounded-[8px] border border-border bg-surface px-3 text-xs text-title placeholder:text-muted outline-none" />
           <select name="tri" defaultValue={sp.tri ?? ""} className={sel} aria-label="Tri"><option value="">Références puis nom</option><option value="contact">Dernier contact (ancien d’abord)</option><option value="recent">Plus récents</option>{finance && <option value="mensuel">Mensuel décroissant</option>}</select>
-          <button type="submit" className="h-9 rounded-full border border-border px-3 text-xs text-text hover:text-title">Filtrer</button>
+          <button type="submit" className="h-11 rounded-[8px] bg-title px-4 text-xs font-bold text-bg">Filtrer</button>
         </form>
       </div>
       <p className="mb-3 text-sm text-text">{total} client{total > 1 ? "s" : ""}{sansContact ? <> · <Link href={href({ alerte: "60j" })} className="font-semibold text-pink hover:underline">{sansContact} sans échange depuis {JOURS_SANS_CONTACT} jours et sans RDV</Link></> : ""}{total > PAGE ? ` · page ${page} / ${Math.ceil(total / PAGE)}` : ""}</p>

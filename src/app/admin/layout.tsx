@@ -3,9 +3,8 @@ import { redirect } from "next/navigation";
 import { requireTeam, initials } from "@/lib/auth";
 import { can, estExterne } from "@/lib/permissions";
 import { estCommercial } from "@/lib/roles";
-import { Header } from "@/components/nav/header";
-import { AdminNav } from "./admin-nav";
-import { MessagesIcon } from "@/components/nav/messages-icon";
+import { TeamTopbar } from "@/components/nav/team-topbar";
+import { navEquipe } from "@/lib/nav-equipe";
 import { AircallDock } from "@/components/crm/aircall-dock";
 import { NavTracker } from "@/components/ui/back-link";
 
@@ -22,8 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <>
       <NavTracker />
-      <Header width="max-w-[1600px] lg:px-8" initials={initials(user)} avatarUrl={user.avatarUrl} accountHref="/admin/parametres" right={<><span className="mr-1 hidden text-xs text-text sm:inline">{externe ? "Prestataire" : "Équipe"}</span><MessagesIcon user={user} /></>} />
-      <AdminNav role={user.role} externe={externe} direction={can(user, "pilotage")} commercial={estCommercial(user)} />
+      <TeamTopbar user={user} initiales={initials(user)} {...navEquipe({ role: user.role, externe, commercial: estCommercial(user) })} direction={can(user, "pilotage")} compteHref="/admin/parametres" externe={externe} />
       {children}
       {!externe && <AircallDock />}
     </>

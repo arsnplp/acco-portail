@@ -66,7 +66,7 @@ export function Liste({ rows, team, isAdmin }: { rows: Row[]; team: Member[]; is
   return (
     <>
       {sel.size > 0 && (
-        <form action={appliquer} className="sticky top-14 z-20 mt-4 flex flex-wrap items-center gap-2 rounded-card border border-yellow/50 bg-surface p-3 shadow-lg shadow-black/20 text-sm">
+        <form action={appliquer} className="sticky top-[72px] z-20 mt-4 flex flex-wrap items-center gap-2 rounded-card border border-yellow/50 bg-surface p-3 shadow-lg shadow-black/20 text-sm">
           <span className="font-semibold text-title">{sel.size} sélectionnée{sel.size > 1 ? "s" : ""}</span>
           <select value={action} onChange={(e) => setAction(e.target.value as typeof action)} className={input} aria-label="Action">
             <option value="statut">Changer le statut</option><option value="relance">Changer la date de relance</option>{isAdmin && <option value="commercial">Réattribuer</option>}
