@@ -29,7 +29,7 @@ import { can, estExterne } from "@/lib/permissions";
 import { ProductionBloc } from "./production";
 import { SeoRecap, type SeoQuery } from "./seo";
 
-const ONGLETS_SITE = [["demandes", "Demandes"], ["historique", "Historique"], ["seo", "SEO"], ["reglages", "Réglages et production"]] as const;
+const ONGLETS_SITE = [["demandes", "Demandes"], ["historique", "Historique"], ["seo", "SEO"], ["blog", "Blog"], ["reglages", "Réglages et production"]] as const;
 type OngletSite = (typeof ONGLETS_SITE)[number][0];
 
 export default async function SiteAdminPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ onglet?: string }> }) {
@@ -174,6 +174,26 @@ export default async function SiteAdminPage({ params, searchParams }: { params: 
         </>
       )}
 
+      {onglet === "blog" && (
+        blog ? (
+          <>
+            <SectionTitle icon={NewspaperIcon} action={<Link href={`/admin/blog/${site.id}`} className="text-sm text-text hover:text-title">Gérer les blogs</Link>}>Blog <span className="text-sm font-normal text-text">{blog.derniersPublies.length} publié{blog.derniersPublies.length > 1 ? "s" : ""}</span></SectionTitle>
+            <div className={`rounded-card border px-4 py-3 text-sm ${blog.enRetard ? "border-pink/60 bg-pink/10 text-pink" : "border-border bg-surface text-green"}`}>{blog.enRetard ? `Aucun article publié le ${fmtLundi(blog.dernierLundi)} : à rattraper.` : `Dernier lundi (${fmtLundi(blog.dernierLundi)}) : article publié.`}{blog.prochain ? <span className="block text-xs text-text">Prochain lundi : {blog.prochain.titre}</span> : <span className="block text-xs text-yellow">Prochain lundi : rien de prévu.</span>}</div>
+            {blog.derniersPublies.length > 0 && (
+              <ul className="mt-3 divide-y divide-border rounded-card border border-border bg-surface">
+                {blog.derniersPublies.map((a) => <li key={a.id} className="px-3 py-2.5 text-sm"><p className="truncate font-medium text-title">{a.url ? <a href={a.url} target="_blank" rel="noreferrer" className="hover:underline">{a.titre}</a> : a.titre}</p><p className="text-xs text-text">publié le {a.publieAt ? fmtDateShort(a.publieAt) : "—"}</p></li>)}
+              </ul>
+            )}
+          </>
+        ) : (
+          <div className="rounded-[10px] border border-border bg-surface p-6 text-sm text-text">
+            <p className="font-bold text-title">Pas de blog actif sur ce site.</p>
+            <p className="mt-1">Le suivi des articles apparaît ici dès que le site a un abonnement blog.{site.articles.length > 0 ? ` ${site.articles.length} article${site.articles.length > 1 ? "s" : ""} déjà enregistré${site.articles.length > 1 ? "s" : ""}.` : ""}</p>
+            <Link href={`/admin/blog/${site.id}`} className="mt-3 inline-flex h-10 items-center rounded-[8px] border border-title px-4 text-[13px] font-bold text-title hover:bg-surface-2">Ouvrir les blogs de ce site</Link>
+          </div>
+        )
+      )}
+
       {onglet === "reglages" && (
         <>
         <ProductionBloc siteId={site.id} externe={externe} />
@@ -218,17 +238,6 @@ export default async function SiteAdminPage({ params, searchParams }: { params: 
               </p>
               <form action={syncReviewsAction.bind(null, site.id)}><SubmitButton size="sm" variant="secondary" pendingLabel="Synchro…">Synchroniser les avis</SubmitButton></form>
             </Card>
-          </>
-        )}
-        {blog && (
-          <>
-            <SectionTitle icon={NewspaperIcon} action={<Link href={`/admin/blog/${site.id}`} className="text-sm text-text hover:text-title">Gérer les blogs</Link>}>Blog <span className="text-sm font-normal text-text">{blog.derniersPublies.length} publié{blog.derniersPublies.length > 1 ? "s" : ""}</span></SectionTitle>
-            <div className={`rounded-card border px-4 py-3 text-sm ${blog.enRetard ? "border-pink/60 bg-pink/10 text-pink" : "border-border bg-surface text-green"}`}>{blog.enRetard ? `Aucun article publié le ${fmtLundi(blog.dernierLundi)} : à rattraper.` : `Dernier lundi (${fmtLundi(blog.dernierLundi)}) : article publié.`}{blog.prochain ? <span className="block text-xs text-text">Prochain lundi : {blog.prochain.titre}</span> : <span className="block text-xs text-yellow">Prochain lundi : rien de prévu.</span>}</div>
-            {blog.derniersPublies.length > 0 && (
-              <ul className="mt-3 divide-y divide-border rounded-card border border-border bg-surface">
-                {blog.derniersPublies.map((a) => <li key={a.id} className="px-3 py-2.5 text-sm"><p className="truncate font-medium text-title">{a.url ? <a href={a.url} target="_blank" rel="noreferrer" className="hover:underline">{a.titre}</a> : a.titre}</p><p className="text-xs text-text">publié le {a.publieAt ? fmtDateShort(a.publieAt) : "—"}</p></li>)}
-              </ul>
-            )}
           </>
         )}
         <SiteForms gestion={gestion} datesOk={can(me, "dates_production")} properties={properties} locations={locations} devs={devs.map((u) => ({ id: u.id, name: teamName(u) }))} site={{ id: site.id, name: site.name, url: site.url, previewUrl: site.previewUrl, screenshotUrl: site.screenshotUrl, status: site.status, projectStep: site.projectStep, searchConsoleProp: site.searchConsoleProp, googleLocationId: site.googleLocationId, repoUrl: site.repoUrl, repoBranch: site.repoBranch, repoRoot: site.repoRoot, developpeurId: site.developpeurId, deadlineV1: site.deadlineV1 ? parisDay(site.deadlineV1) : "", deadlineV2: site.deadlineV2 ? parisDay(site.deadlineV2) : "", deadlineLivraison: site.deadlineLivraison ? parisDay(site.deadlineLivraison) : "" }} />
