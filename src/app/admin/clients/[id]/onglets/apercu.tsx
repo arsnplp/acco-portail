@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangleIcon, ArrowRightIcon, BellIcon, ListChecksIcon, PencilLineIcon, BotIcon, CalendarIcon, CreditCardIcon, FileSignatureIcon, GlobeIcon, HistoryIcon, LayersIcon, LockIcon, MailIcon, MapPinIcon, MessageSquareIcon, PhoneIcon, PlusIcon, StarIcon, UserCheckIcon, UsersIcon } from "lucide-react";
+import { AlertTriangleIcon, ArrowRightIcon, TargetIcon, BellIcon, ListChecksIcon, PencilLineIcon, BotIcon, CalendarIcon, CreditCardIcon, FileSignatureIcon, GlobeIcon, HistoryIcon, LayersIcon, LockIcon, MailIcon, MapPinIcon, MessageSquareIcon, PhoneIcon, PlusIcon, StarIcon, UserCheckIcon, UsersIcon } from "lucide-react";
 import { BoutonTrait, Panneau } from "@/components/ui/v55";
 import { DocumentsDrive, NoterEchange, TacheRapide } from "../apercu-forms";
 import { TacheButtons } from "../forms";
@@ -25,7 +25,7 @@ export async function Apercu({ clientId, me, finance, externe, ia }: Ctx & { ia:
   const now = new Date();
   const [client, bref, interactions, taches, rdvs, docsAttendus, commandes, modifs, notes, synthese, delegations] = await Promise.all([
     prisma.client.findUniqueOrThrow({ where: { id: clientId }, include: {
-      sites: { orderBy: { createdAt: "asc" }, include: { developpeur: { select: { firstName: true, email: true } }, subscriptions: { where: { status: "ACTIF" }, select: { label: true } } } },
+      sites: { orderBy: { createdAt: "asc" }, include: { developpeur: { select: { firstName: true, email: true } }, subscriptions: { where: { status: "ACTIF" }, select: { label: true, module: true } } } },
       contrats: { orderBy: { createdAt: "desc" }, select: { id: true, reference: true, titre: true, statut: true, formule: true, montantMensuelHt: true, montantPonctuelHt: true, moyenPaiement: true, signeAt: true, debutEngagement: true, finEngagement: true, preavisJours: true, reconductionMois: true, premierPaiementAt: true, impayeAt: true, regulariseAt: true, parentId: true, site: { select: { name: true } } } },
       contacts: { orderBy: [{ principal: "desc" }, { createdAt: "asc" }] },
       crmProspect: { select: { id: true, contacts: { orderBy: [{ principal: "desc" }, { createdAt: "asc" }] } } },
@@ -42,6 +42,7 @@ export async function Apercu({ clientId, me, finance, externe, ia }: Ctx & { ia:
     prisma.setting.findUnique({ where: { key: `synthese_client:${clientId}` } }),
     client_delegations(clientId),
   ]);
+  const abonnementsClient = await prisma.subscription.findMany({ where: { clientId, siteId: null, status: "ACTIF" }, select: { label: true } });
   const drive = (await prisma.setting.findUnique({ where: { key: `drive_client:${clientId}` } }))?.value ?? null;
   const equipe = externe ? [] : await prisma.user.findMany({ where: { role: { in: MODULES.suivi } }, orderBy: { firstName: "asc" }, select: { id: true, firstName: true, ...SELECT_EQUIPE } });
   const peutAttribuer = !externe && (can(me, "attribuer") || (await agitCommeReferent(me.id, client)));
@@ -54,6 +55,19 @@ export async function Apercu({ clientId, me, finance, externe, ia }: Ctx & { ia:
     ...(externe ? [] : client.contrats.filter((c) => c.statut === "ENVOYE" || c.statut === "CONSULTE").map((c) => ({ tone: "blue" as const, texte: `Contrat ${c.reference} ${CONTRAT_STATUT[c.statut].label.toLowerCase()}, non signé`, href: `/admin/contrats/${c.id}` }))),
     ...(externe ? [] : client.contrats.filter((c) => c.statut === "SIGNE" && c.finEngagement && c.finEngagement > now && c.finEngagement.getTime() - now.getTime() < 90 * 86400_000).map((c) => ({ tone: "blue" as const, texte: `Échéance ${c.reference} le ${fmtDate(c.finEngagement!)} (préavis ${c.preavisJours} j)`, href: `/admin/contrats/${c.id}` }))),
     ...((bref.jours === null || bref.jours >= JOURS_SANS_CONTACT) && bref.rdvAVenir === 0 ? [{ tone: "pink" as const, texte: `Aucun échange depuis ${bref.jours === null ? "le début" : `${bref.jours} jours`}, pas de RDV prévu`, href: lien(clientId, "taches") }] : []),
+  ];
+  // Les 4 prestations de la maquette : actives si le client y a souscrit, grisées sinon (clic = proposer depuis Prestations & marketing).
+  const libelles = [...client.sites.flatMap((x) => x.subscriptions.map((a) => a.label)), ...abonnementsClient.map((a) => a.label)];
+  const souscrit = (re: RegExp) => libelles.some((l) => re.test(l));
+  const etapes = [...new Set(client.sites.map((x) => (x.status === "EN_CREATION" ? stepLabel(x.projectStep) : SITE_STATUS[x.status].label)))];
+  const ongletPresta = lien(clientId, "sites");
+  const prestations = [
+    { id: "web", nom: "Site web", icon: GlobeIcon, tuile: "bg-[#2e6bff]", image: "/brand/v55/web.jpg", actif: client.sites.length > 0,
+      href: client.sites.length === 1 ? `/admin/sites/${client.sites[0].id}` : ongletPresta,
+      lignes: client.sites.length ? [`Statut${client.sites.length > 1 ? `s (${client.sites.length} sites)` : ""} : ${etapes.join(" / ")}`, `Modification en cours : ${modifs.length ? "Oui" : "Non"}`] : ["Aucun site"] },
+    { id: "google", nom: "Fiche Google", icon: TargetIcon, tuile: "bg-[#ef4444]", image: "/brand/v55/google.jpg", actif: souscrit(/google|avis/i) || client.sites.some((x) => x.subscriptions.some((a) => a.module === "AVIS")), href: ongletPresta, lignes: [] as string[] },
+    { id: "branding", nom: "Branding", icon: LayersIcon, tuile: "bg-[#eab308]", image: "/brand/v55/branding.jpg", actif: souscrit(/branding|identit|logo|charte/i), href: ongletPresta, lignes: ["Identité visuelle · Studio"] },
+    { id: "social", nom: "Réseaux sociaux", icon: UsersIcon, tuile: "bg-[#22c55e]", image: "/brand/v55/social.jpg", actif: souscrit(/r[ée]seaux|community|social|instagram|facebook/i), href: ongletPresta, lignes: ["Community management"] },
   ];
   const demandes = [
     ...modifs.map((m) => ({ texte: `${m.title} (${m.site.name})`, etat: m.status === "A_VALIDER" ? "À valider" : "À traiter", href: "/admin/modifications" })),
@@ -202,24 +216,17 @@ export async function Apercu({ clientId, me, finance, externe, ia }: Ctx & { ia:
         <section className="rounded-[10px] border border-border bg-surface p-4">
           <h2 className="mb-3 flex items-center gap-2 px-1 font-title text-[17px] font-extrabold tracking-[-0.035em] text-title"><LayersIcon size={18} strokeWidth={1.8} aria-hidden /> Prestations du client</h2>
           <div className="grid gap-2.5">
-            {client.sites.map((s, n) => {
-              const tuile = ["bg-[#2e6bff]", "bg-[#ef4444]", "bg-[#eab308]", "bg-[#22c55e]"][n % 4];
-              const actif = s.status === "EN_LIGNE";
-              return (
-                <Link key={s.id} href={`/admin/sites/${s.id}`} className="group relative flex min-h-[96px] items-center gap-3 overflow-hidden rounded-[10px] bg-[#111] px-4 py-4 text-white" style={{ backgroundImage: "linear-gradient(90deg, #111 40%, rgba(17,17,17,.72)), url(/brand/v55/hero.jpg)", backgroundSize: "cover", backgroundPosition: "center" }}>
-                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-[10px] ${tuile}`}><GlobeIcon size={20} strokeWidth={1.8} aria-hidden /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-title text-[16px] font-extrabold tracking-[-0.03em]">{s.name}</span>
-                    <span className="block truncate text-[11px] text-white/85">{s.status === "EN_CREATION" ? `Étape : ${stepLabel(s.projectStep)}` : s.url ?? SITE_STATUS[s.status].label}{s.developpeur ? ` · ${teamName(s.developpeur)}` : ""}</span>
-                    {s.subscriptions.length > 0 && <span className="block truncate text-[11px] text-white/70">{s.subscriptions.map((x) => x.label).join(" · ")}</span>}
-                  </span>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${actif ? "bg-[#d3f4e0] text-[#0c7a3f]" : "bg-white/85 text-[#262626]"}`}>{actif ? "✓ En ligne" : SITE_STATUS[s.status].label}</span>
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-black transition-transform group-hover:translate-x-0.5"><ArrowRightIcon size={15} aria-hidden /></span>
-                </Link>
-              );
-            })}
-            {client.sites.length === 0 && <p className="px-1 text-sm text-text">Aucun site pour l’instant.</p>}
-            <Link href={lien(clientId, "sites")} className="flex items-center gap-3 rounded-[10px] border border-border px-4 py-3.5 text-[14px] font-bold text-title hover:border-title"><GlobeIcon size={17} strokeWidth={1.7} aria-hidden /><span className="flex-1">Détail des sites</span><ArrowRightIcon size={15} aria-hidden /></Link>
+            {prestations.map((p) => (
+              <Link key={p.id} href={p.href} className={`group relative flex min-h-[100px] items-center gap-3.5 overflow-hidden rounded-[12px] px-4 py-4 text-white ${p.actif ? "bg-[#111]" : "bg-[#777]"}`} style={{ backgroundImage: p.actif ? `linear-gradient(90deg, #0b0b0c 38%, rgba(11,11,12,.55)), url(${p.image})` : `linear-gradient(90deg, rgba(110,110,110,.96) 40%, rgba(130,130,130,.8)), url(${p.image})`, backgroundSize: "cover", backgroundPosition: "center", filter: p.actif ? undefined : "grayscale(1)" }}>
+                <span className={`flex size-12 shrink-0 items-center justify-center rounded-[10px] ${p.actif ? p.tuile : "bg-white/25"}`}><p.icon size={22} strokeWidth={1.8} aria-hidden /></span>
+                <span className="min-w-0 flex-1">
+                  <span className={`block font-title text-[17px] leading-tight font-extrabold tracking-[-0.03em] ${p.actif ? "" : "text-white/90"}`}>{p.nom}</span>
+                  {p.lignes.map((l) => <span key={l} className={`block truncate text-[11px] ${p.actif ? "text-white/85" : "text-white/80"}`}>{l}</span>)}
+                </span>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${p.actif ? "bg-[#d3f4e0] text-[#0c7a3f]" : "bg-white/80 text-[#8a8a8a]"}`}>{p.actif ? "✓ Actif" : "✕ Non souscrit"}</span>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-black transition-transform group-hover:translate-x-0.5"><ArrowRightIcon size={16} aria-hidden /></span>
+              </Link>
+            ))}
             <DocumentsDrive clientId={clientId} url={drive} modifiable={!externe} />
             {!externe && <Link href={`/admin/contrats/nouveau?client=${clientId}`} className="flex items-center gap-3 rounded-[10px] border border-border px-4 py-3.5 text-[14px] font-bold text-title hover:border-title"><PlusIcon size={17} strokeWidth={1.7} aria-hidden /><span className="flex-1">Nouveau contrat</span><ArrowRightIcon size={15} aria-hidden /></Link>}
           </div>
