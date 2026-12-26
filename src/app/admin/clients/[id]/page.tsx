@@ -28,7 +28,10 @@ import { DemandesOnglet } from "./onglets/demandes";
 import { DocumentsOnglet } from "./onglets/documents";
 import { IntelligenceOnglet } from "./onglets/intelligence";
 import { SatisfactionOnglet } from "./onglets/satisfaction";
-import { ONGLETS, ONGLETS_PRINCIPAUX, type Onglet } from "./onglets/ctx";
+import { ONGLETS, type Onglet } from "./onglets/ctx";
+
+/** Onglets en pastilles (charte V5.5) ; les autres apparaissent en liens discrets à droite. */
+const PRINCIPAUX: readonly string[] = ["apercu", "contacts", "documents", "sites", "activite", "contrats", "intelligence"];
 
 type SP = { acces?: string; onglet?: string; canal?: string; site?: string; qui?: string; periode?: string; contact?: string };
 
@@ -98,7 +101,7 @@ export default async function ClientDetailPage({ params, searchParams }: { param
       <nav className="sticky top-[72px] z-10 -mx-4 mt-5 bg-bg/95 px-4 py-2.5 backdrop-blur" aria-label="Onglets de la fiche">
         <div className="flex items-center gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <ul className="flex gap-1">
-            {onglets.filter(([k]) => (ONGLETS_PRINCIPAUX as readonly string[]).includes(k)).map(([k, label]) => {
+            {onglets.filter(([k]) => PRINCIPAUX.includes(k)).map(([k, label]) => {
               const actif = onglet === k || (k === "activite" && (onglet === "emails" || onglet === "appels"));
               return (
                 <li key={k} className="shrink-0">
@@ -108,7 +111,7 @@ export default async function ClientDetailPage({ params, searchParams }: { param
             })}
           </ul>
           <ul className="ml-auto flex shrink-0 gap-3 text-[12px]">
-            {onglets.filter(([k]) => !(ONGLETS_PRINCIPAUX as readonly string[]).includes(k) && k !== "emails" && k !== "appels").map(([k, label]) => (
+            {onglets.filter(([k]) => !PRINCIPAUX.includes(k) && k !== "emails" && k !== "appels").map(([k, label]) => (
               <li key={k}><Link href={`/admin/clients/${client.id}?onglet=${k}`} className={cn("whitespace-nowrap hover:text-title", onglet === k ? "font-bold text-title underline underline-offset-4" : "text-text")}>{label}</Link></li>
             ))}
           </ul>

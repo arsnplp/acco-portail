@@ -10,6 +10,4 @@ export const ONGLETS = [
   ["contrats", "Facturation"], ["intelligence", "Intelligence client"],
   ["taches", "Tâches & RDV"], ["demandes", "Demandes"], ["compte", "Compte"], ["satisfaction", "Satisfaction"], ["emails", "Emails"], ["appels", "Appels"],
 ] as const;
-/** Onglets montés en pastilles ; les suivants apparaissent en liens discrets à droite. */
-export const ONGLETS_PRINCIPAUX = ["apercu", "contacts", "documents", "sites", "activite", "contrats", "intelligence"] as const;
 export type Onglet = (typeof ONGLETS)[number][0];
