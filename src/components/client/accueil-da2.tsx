@@ -6,13 +6,13 @@ import { cn } from "@/lib/cn";
 /** Bandeau d'accueil (maquette validée) : surtitre, « Bonjour Prénom ! », accroche, pastille Mon espace client et portrait détouré sur pastille rouge. */
 export function HeroAccueil({ prenom, salutation = "Bonjour" }: { prenom?: string | null; salutation?: string }) {
   return (
-    <section className="relative -mx-4 -mt-5 mb-2.5 h-[196px] overflow-hidden px-4 pt-3">
-      <img src="/bannieres/portrait-accueil.png" alt="" aria-hidden width={1122} height={1402} className="pointer-events-none absolute -right-5 top-0 w-[226px] select-none" />
+    <section className="relative -mx-4 -mt-5 mb-2.5 min-h-[196px] pb-3 overflow-hidden px-4 pt-3">
+      <img src="/bannieres/portrait-accueil.png" alt="" aria-hidden width={1122} height={1402} className="pointer-events-none absolute -right-5 top-0 w-[min(55%,226px)] select-none" />
       <div className="relative max-w-[62%]">
         <p className="flex items-center gap-3 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[2.6px] text-title"><span className="h-px w-7 bg-title" aria-hidden /> Votre espace Acco</p>
-        <h1 className="mt-1.5 text-[35px] font-extrabold leading-[1.02] text-title">{prenom ? <>{salutation}<br />{prenom} !</> : `${salutation} !`}</h1>
-        <p className="mt-2 whitespace-nowrap text-[16px] leading-[1.3] text-text-strong">Vous êtes bon.<br /><span className="font-bold text-title">Faites-le savoir.</span></p>
-        <Link href="/compte" className="relative mt-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--lavande)] px-3.5 py-2 text-[13px] font-semibold text-title"><UserRound size={15} strokeWidth={2} /> Mon espace client</Link>
+        <h1 className="mt-1.5 break-words text-[clamp(28px,8.5vw,35px)] font-extrabold leading-[1.02] text-title">{prenom ? <>{salutation}<br />{prenom} !</> : `${salutation} !`}</h1>
+        <p className="mt-2 whitespace-nowrap text-[16px] leading-[1.3] text-text-strong">Vous êtes bon.<br /><span className="bg-yellow px-1 font-bold text-black">Faites-le savoir.</span></p>
+        <Link href="/compte" className="relative mt-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-border bg-surface px-3.5 py-2 text-[13px] font-semibold text-title"><UserRound size={15} strokeWidth={2} /> Mon espace client</Link>
       </div>
     </section>
   );
@@ -22,7 +22,7 @@ export function HeroAccueil({ prenom, salutation = "Bonjour" }: { prenom?: strin
 export function CarteNotifications({ titre, texte, bouton, onClick, disabled, note }: { titre: string; texte: string; bouton?: string; onClick?: () => void; disabled?: boolean; note?: React.ReactNode }) {
   return (
     <section className="relative mb-2.5 overflow-hidden rounded-[22px] bg-[#111111] p-3 text-white">
-      <span aria-hidden className="absolute -right-9 -top-12 size-[88px] rounded-full bg-yellow" />
+      <span aria-hidden className="absolute right-0 top-0 h-1 w-12 bg-yellow" />
       <div className="relative z-10 flex gap-4">
         <span className="relative mt-0.5 flex w-[48px] shrink-0 items-start justify-center">
           <svg width="46" height="46" viewBox="0 0 56 56" fill="none" aria-hidden>
@@ -70,10 +70,10 @@ export function CarteParrainage() {
 export function Raccourci({ href, icon: Icon, titre, texte, couleur }: { href: string; icon: LucideIcon; titre: string; texte: string; couleur: "bg-blue" | "bg-pink" | "bg-green" | "bg-yellow" }) {
   return (
     <Link href={href} className="relative flex min-h-[88px] flex-col overflow-hidden rounded-[18px] bg-surface p-2.5 pb-2 text-title shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
-      <span aria-hidden className={cn("absolute -right-6 -top-6 size-[54px] rounded-full", couleur)} />
+      <span aria-hidden className={cn("absolute right-0 top-0 h-1 w-8", couleur)} />
       <Icon size={22} strokeWidth={1.7} className="relative" />
-      <p className="relative mt-1.5 whitespace-nowrap text-[12.5px] font-extrabold leading-tight">{titre}</p>
-      <p className="relative mt-0.5 pr-4 text-[9px] leading-[1.25] text-text">{texte}</p>
+      <p className="relative mt-1.5 text-[12.5px] font-extrabold leading-tight">{titre}</p>
+      <p className="relative mt-0.5 pr-4 text-[11px] leading-[1.25] text-text">{texte}</p>
       <span className="absolute bottom-2 right-2 flex size-6 items-center justify-center rounded-full bg-surface-2 text-title"><ArrowRight size={12} strokeWidth={2.4} /></span>
     </Link>
   );
@@ -104,14 +104,14 @@ export function TitreDa2({ children, lien, href, id, grand }: { children: React.
 
 const COINS = ["bg-yellow", "bg-blue", "bg-pink", "bg-green"] as const;
 
-/** Carte « Quoi de neuf » (maquette) : icône dans un rond beige, trait vertical, titre, texte, site, date en haut à droite, quart de cercle coloré en bas à droite. */
+/** Carte « Quoi de neuf » (maquette) : icône sur fond neutre, trait vertical, titre, texte, site, date en haut à droite, quart de cercle coloré en bas à droite. */
 export function CarteActu({ href, icon: Icon, titre, texte, site, date, index, nonLue, alerte }: { href?: string; icon: LucideIcon; titre: string; texte?: string | null; site?: string | null; date: string; index: number; nonLue?: boolean; alerte?: boolean }) {
   const coin = COINS[index % COINS.length];
   const corps = (
     <>
-      <span aria-hidden className={cn("absolute -bottom-9 -right-9 size-[92px] rounded-full", coin)} />
+      <span aria-hidden className={cn("absolute bottom-0 right-0 h-1 w-12", coin)} />
       <div className="relative flex gap-2.5">
-        <span className={cn("mt-0.5 flex size-[38px] shrink-0 items-center justify-center rounded-full bg-[#ece6df]", alerte ? "text-pink" : "text-title")}><Icon size={18} strokeWidth={1.9} /></span>
+        <span className={cn("mt-0.5 flex size-[38px] shrink-0 items-center justify-center rounded-full bg-surface-2", alerte ? "text-pink" : "text-title")}><Icon size={18} strokeWidth={1.9} /></span>
         <span className="w-px shrink-0 self-stretch bg-border" aria-hidden />
         <div className="min-w-0 flex-1 pr-2">
           <div className="flex items-start justify-between gap-3">
@@ -163,14 +163,14 @@ export function TuilesStats({ stats, anime }: { stats: StatsAccueil; anime?: boo
   const tuiles: { href: string; icone: React.ReactNode; valeur: string; label: string; delta: string | null }[] = [
     { href: stats.hrefResultats, icone: <TrendingUp size={32} strokeWidth={2.6} className="text-blue" />, valeur: nb(stats.visites), label: "Visites site", delta: pct(stats.dVisites) },
     { href: stats.hrefResultats, icone: <GoogleG />, valeur: nb(stats.impressions), label: "Impressions", delta: pct(stats.dImpressions) },
-    { href: stats.hrefAvis, icone: <Star size={32} strokeWidth={0} fill="#f6c90e" />, valeur: nb(stats.avis), label: "Nouveaux avis", delta: stats.dAvis === null ? null : `${stats.dAvis >= 0 ? "+" : "−"}${Math.abs(stats.dAvis)}` },
+    { href: stats.hrefAvis, icone: <Star size={32} strokeWidth={0} fill="#eab308" />, valeur: nb(stats.avis), label: "Nouveaux avis", delta: stats.dAvis === null ? null : `${stats.dAvis >= 0 ? "+" : "−"}${Math.abs(stats.dAvis)}` },
   ];
   return (
     <div className={cn("mb-2.5 grid grid-cols-3 gap-2.5", anime && "da2-entree")}>
       {tuiles.map((t, i) => (
         <Link key={i} href={t.href} className="flex flex-col items-center rounded-[22px] bg-surface px-2 pb-3 pt-3.5 text-center shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
           <span className="flex h-9 items-center justify-center">{t.icone}</span>
-          <span className="mt-2 text-[24px] font-extrabold leading-none tracking-[-0.03em] text-title">{t.valeur}</span>
+          <span className="mt-2 font-title text-[clamp(18px,5vw,24px)] font-extrabold leading-none tracking-[-0.03em] text-title">{t.valeur}</span>
           <span className="mt-1 text-[12px] leading-tight text-text">{t.label}</span>
           {t.delta && <span className="mt-2 rounded-full bg-[#d3f4e0] px-2.5 py-0.5 text-[12px] font-bold text-[#0c7a3f]">{t.delta}</span>}
         </Link>
