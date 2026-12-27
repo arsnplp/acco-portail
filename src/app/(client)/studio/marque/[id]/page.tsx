@@ -16,6 +16,8 @@ export default async function DaStudioPage({ params, searchParams }: { params: P
   const volet: VoletCharte = (await searchParams).v === "esprit" ? "esprit" : "identite";
   const { site, apercu } = await requireClientSite(id);
   const charte = await prisma.charte.findUnique({ where: { siteId: site.id }, include: { pieces: { orderBy: { createdAt: "asc" } } } });
+  const client = await prisma.client.findUnique({ where: { id: site.clientId }, select: { logoPath: true } });
+  const logoUrl = charte?.publieeAt && client?.logoPath ? await signedUrl("documents", client.logoPath, 3600) : null;
   const pieces = charte?.publieeAt ? await Promise.all(charte.pieces.map(async (p) => ({ ...p, url: await signedUrl("site-assets", p.storagePath, 3600), image: /^image\//.test(p.contentType ?? "") }))) : [];
   return (
     <Page className="pt-2">
@@ -28,8 +30,8 @@ export default async function DaStudioPage({ params, searchParams }: { params: P
         {charte?.publieeAt && <p className="relative mb-4 inline-flex items-center gap-2 rounded-full bg-[#d3f4e0] px-3.5 py-2 text-[14px] font-bold text-[#0c7a3f]"><CheckIcon size={16} strokeWidth={2.5} /> Identité validée par ACCO</p>}
         {charte?.publieeAt && <div className="relative"><VoletsCharte base={`/studio/marque/${site.id}`} volet={volet} /></div>}
       </div>
-      {!charte?.publieeAt ? <Empty icon={PaletteIcon} title="Votre DA arrive" text="À la livraison de votre site, vous retrouverez ici sa charte graphique : couleurs, polices, logo à télécharger et conseils pour rester cohérent partout." /> : (
-        <RecapCharte c={lireCharte(charte.contenu)} pieces={pieces} volet={volet} />
+      {!charte?.publieeAt ? <Empty icon={PaletteIcon} title="Votre DA arrive" text="À la livraison de votre site, vous retrouverez ici sa charte graphique : couleurs, polices, logo, liens vers vos fichiers de marque et conseils pour rester cohérent partout." /> : (
+        <RecapCharte c={lireCharte(charte.contenu)} pieces={pieces} logoUrl={logoUrl} volet={volet} />
       )}
     </Page>
   );

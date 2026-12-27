@@ -36,10 +36,11 @@ export function VoletsCharte({ base, volet }: { base: string; volet: VoletCharte
 }
 
 /** Récapitulatif de la charte, en lecture : côté client (« Votre DA ») et en aperçu côté équipe. */
-export function RecapCharte({ c, pieces, volet = "identite" }: { c: Charte; pieces: PieceAffichee[]; volet?: VoletCharte }) {
+/** `logoUrl` : logo de la fiche client, montré quand la DA n'a pas de logo déposé (les fichiers de marque sont sur Drive). */
+export function RecapCharte({ c, pieces, volet = "identite", logoUrl = null }: { c: Charte; pieces: PieceAffichee[]; volet?: VoletCharte; logoUrl?: string | null }) {
   const logos = pieces.filter((p) => p.kind === "logo"), photos = pieces.filter((p) => p.kind === "photo" && p.image && p.url);
   const drive = { logos: c.lienLogos || c.lienDrive, photos: c.lienPhotos || c.lienDrive, polices: c.lienPolices || c.lienDrive };
-  const logoPrincipal = logos.find((p) => p.image && p.url) ?? null;
+  const logoPrincipal = logos.find((p) => p.image && p.url)?.url ?? logoUrl;
   const style = [c.densite && ["Espacements", lab(DENSITES, c.densite)], c.formes && ["Formes", lab(FORMES, c.formes)], c.mode && ["Clair / sombre", lab(MODES, c.mode)]].filter(Boolean) as [string, string][];
 
   if (volet === "esprit") {
@@ -80,7 +81,7 @@ export function RecapCharte({ c, pieces, volet = "identite" }: { c: Charte; piec
               <span aria-hidden className="absolute left-[10%] top-[26%] h-5 w-[3px] -rotate-[60deg] rounded-full bg-yellow" />
               <span aria-hidden className="absolute right-[12%] top-[22%] size-[62%] rotate-6 rounded-[14px] bg-[#f3efea]" />
               <span className="relative flex size-[62%] -rotate-3 items-center justify-center rounded-[14px] bg-white p-3 shadow-[0_6px_18px_rgba(17,17,17,0.12)]">
-                {logoPrincipal ? <img src={logoPrincipal.url!} alt="" className="max-h-full max-w-full object-contain" /> : <ImageIcon className="text-text" />}
+                {logoPrincipal ? <img src={logoPrincipal} alt="" className="max-h-full max-w-full object-contain" /> : <ImageIcon className="text-text" />}
               </span>
             </div>
             <div className="min-w-0 flex-1">
