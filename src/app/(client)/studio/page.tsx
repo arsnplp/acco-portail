@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { Page } from "@/components/page";
 import { Art, type ArtKind } from "./art";
 import { QuotaStudio } from "./quota";
+import { lireReseaux } from "@/lib/reseaux";
 
 export const metadata = { title: "Studio" };
 
@@ -18,6 +19,8 @@ const ENTREES: { kind: ArtKind; titre: string; texte: string; href: string; imag
 /** Studio ACCO : la marque, la création, la bibliothèque et la stratégie du client (maquette V3). */
 export default async function StudioPage() {
   const { client } = await requireClientContext();
+  const reseaux = await lireReseaux(client.id);
+  const aValider = reseaux.posts.filter((p) => p.statut === "A_VALIDER").length;
   const offres = await prisma.offer.findMany({ where: { isArchived: false }, orderBy: { order: "asc" }, take: 2, select: { id: true, name: true, benefit: true, slug: true } });
   return (
     <Page className="pt-2">
@@ -25,6 +28,8 @@ export default async function StudioPage() {
       <h1 className="mt-3 text-[27px] font-extrabold leading-tight tracking-[-0.03em] text-title">Votre marque. Votre créativité.</h1>
       <p className="mt-2 text-[16px] leading-snug text-text">Tout ce dont {client.name} a besoin pour communiquer avec cohérence.</p>
       <div className="mt-5"><QuotaStudio clientId={client.id} lien /></div>
+      {aValider > 0 && <Link href="/studio/reseaux" className="mt-4 flex items-center justify-between gap-3 rounded-[18px] bg-title px-4 py-3.5 text-bg"><span><span className="block text-[15px] font-extrabold">{aValider > 1 ? `${aValider} posts attendent votre validation` : "Un post attend votre validation"}</span><span className="text-[13px] text-bg/75">Relisez-le et validez-le avant publication.</span></span><span className="shrink-0 text-[15px] font-bold">Voir ↗</span></Link>}
+      {aValider === 0 && reseaux.posts.length > 0 && <Link href="/studio/reseaux" className="mt-4 block text-[14px] font-semibold text-title underline underline-offset-4">Mes réseaux sociaux : publications prévues et publiées ↗</Link>}
       <div className="mt-4 grid gap-4">
         {ENTREES.map((e, i) => (
           <Link key={e.href} href={e.href} className="block rounded-[22px] bg-surface p-2.5 pb-4 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">

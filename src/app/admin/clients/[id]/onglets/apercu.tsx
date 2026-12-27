@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { chiffresReseaux, lireReseaux } from "@/lib/reseaux";
 import { charteRenseignee, lireCharte } from "@/lib/charte";
 import { Bascule } from "@/components/ui/onglets";
 import { AlertTriangleIcon, ArrowRightIcon, BellIcon, CalendarIcon, CheckIcon, ClockIcon, GlobeIcon, LayersIcon, MailIcon, MessageSquareIcon, PencilIcon, PhoneIcon, PlusIcon, ServerIcon, StarIcon, TargetIcon, UsersIcon, XIcon } from "lucide-react";
@@ -54,7 +55,7 @@ export async function Apercu({ clientId, finance, externe, sp }: Ctx) {
   const libelles = [...client.sites.flatMap((x) => x.subscriptions.map((a) => a.label)), ...abonnementsClient.map((a) => a.label)];
   const souscrit = (re: RegExp) => libelles.some((l) => re.test(l));
   const etapes = [...new Set(client.sites.map((x) => (x.status === "EN_CREATION" ? stepLabel(x.projectStep) : SITE_STATUS[x.status].label)))];
-  const ongletPresta = lien(clientId, "sites");
+  const rs = chiffresReseaux(await lireReseaux(clientId));
   const daPubliee = client.sites.some((x) => x.charte?.publieeAt);
   const daCommencee = client.sites.some((x) => charteRenseignee(lireCharte(x.charte?.contenu)));
   const prestations = [
@@ -63,7 +64,7 @@ export async function Apercu({ clientId, finance, externe, sp }: Ctx) {
     { id: "google", nom: "Fiche Google", icon: TargetIcon, actif: souscrit(/google|avis/i) || client.sites.some((x) => x.subscriptions.some((a) => a.module === "AVIS")), href: `/admin/clients/${clientId}/fiche-google`,
       lignes: [`Note de la fiche : ${noteFiche(ficheG)} %`, `Avis : ${avisG.moyenne === null ? "—" : `${avisG.moyenne.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} ★`} (${avisG.total})${avisG.sansReponse ? ` · ${avisG.sansReponse} sans réponse` : ""}`] },
     { id: "branding", nom: "Branding", icon: ServerIcon, actif: souscrit(/branding|identit|logo|charte/i), href: `/admin/clients/${clientId}/branding`, lignes: [`DA : ${daPubliee ? "publiée" : daCommencee ? "à publier" : client.sites.length ? "à rédiger" : "pas de site"}`, "Identité visuelle · Studio"] },
-    { id: "social", nom: "Réseaux sociaux", icon: UsersIcon, actif: souscrit(/r[ée]seaux|community|social|instagram|facebook/i), href: ongletPresta, lignes: ["Community management"] },
+    { id: "social", nom: "Réseaux sociaux", icon: UsersIcon, actif: souscrit(/r[ée]seaux|community|social|instagram|facebook/i), href: `/admin/clients/${clientId}/reseaux`, lignes: [`Posts ce mois : ${rs.publiesMois}${rs.objectif ? ` / ${rs.objectif}` : ""}`, rs.aValider || rs.aModifier ? `${rs.aValider ? `${rs.aValider} à valider par le client` : ""}${rs.aValider && rs.aModifier ? " · " : ""}${rs.aModifier ? `${rs.aModifier} à modifier` : ""}` : "Community management"] },
   ];
 
   const demandes = [
