@@ -28,6 +28,7 @@ import { DemandesOnglet } from "./onglets/demandes";
 import { DocumentsOnglet } from "./onglets/documents";
 import { IntelligenceOnglet } from "./onglets/intelligence";
 import { SatisfactionOnglet } from "./onglets/satisfaction";
+import { ModelesOnglet } from "./onglets/modeles";
 import { ONGLETS, type Onglet } from "./onglets/ctx";
 
 type SP = { acces?: string; onglet?: string; canal?: string; site?: string; qui?: string; periode?: string; contact?: string };
@@ -105,6 +106,7 @@ export default async function ClientDetailPage({ params, searchParams }: { param
         {onglet === "taches" && <TachesOnglet {...ctx} />}
         {onglet === "demandes" && <DemandesOnglet {...ctx} />}
         {onglet === "documents" && <DocumentsOnglet {...ctx} />}
+        {onglet === "modeles" && <ModelesOnglet {...ctx} />}
         {onglet === "intelligence" && ia && <IntelligenceOnglet {...ctx} />}
         {onglet === "satisfaction" && !externe && <SatisfactionOnglet {...ctx} />}
       </div>

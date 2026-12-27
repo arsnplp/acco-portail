@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { featureEnabled, getSecret } from "@/lib/settings";
 import { lireCharte, lab, DENSITES, FORMES, MODES, type Charte } from "@/lib/charte";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { modeleDeCreation } from "@/lib/modeles";
 
 // ─── Formats ────────────────────────────────────────────────
 
@@ -73,7 +74,8 @@ export function lirePhotos(raw: unknown): PhotoJointe[] {
 const COIN_LOGO = "haut gauche";
 const vide = (v: string, defaut = "non précisé") => v.trim() || defaut;
 
-export function promptDirecteurArtistique(c: ContexteClient, format: FormatStudio, titre: string, idee: string, nbPhotos = 0) {
+/** `modele` : modèle choisi par le client (image de référence jointe en premier, avant ses photos). */
+export function promptDirecteurArtistique(c: ContexteClient, format: FormatStudio, titre: string, idee: string, nbPhotos = 0, modele: { titre: string } | null = null) {
   const f = FORMATS_STUDIO[format];
   const ch = c.charte;
   const couleurs = ch.couleurs.length ? ch.couleurs.map((x) => `${x.nom} ${x.hex}${x.usage ? ` (${x.usage})` : ""}`).join(", ") : "aucune couleur définie";
@@ -117,10 +119,19 @@ FORMAT : ${format} (${f.dimensions}, ${f.usage})
 
 DEMANDE DU CLIENT
 Titre : ${titre}
-Idée : ${idee}${nbPhotos ? `
+Idée : ${idee}${modele ? `
+
+MODÈLE À REPRENDRE (prioritaire sur ta règle 4 de composition)
+Le client a choisi dans sa collection le modèle « ${modele.titre} » : c'est la PREMIÈRE image jointe ci-dessous${nbPhotos ? ", avant ses photos" : ""}. Le visuel doit reprendre ce modèle, adapté à sa demande, en restant fidèle au modèle.
+- Garde sa mise en page : grille, emplacement et taille du titre, des blocs de texte et de l'image, marges, hiérarchie, équilibre des pleins et des vides.
+- Garde son style graphique : aplats, formes, cadres, traitement de la typographie, ambiance et type d'image (photo détourée, pleine page, illustration…).
+- Adapte seulement le contenu : les textes (écris ceux de la demande, ne recopie jamais le texte du modèle), le sujet de l'image selon la demande${nbPhotos ? " et les photos du client" : ""}, et les proportions au format ${format}.
+- Couleurs : garde celles du modèle si elles sont dans la charte ; sinon, remplace chacune par la couleur de la charte la plus proche.
+- Dans "composition", décris précisément (en anglais) la mise en page du modèle à reproduire, élément par élément, avec les positions. Ne propose pas une autre composition.
+- Le logo est ajouté ensuite en haut à gauche : si le modèle place un logo ailleurs, laisse cette zone sans logo.` : ""}${nbPhotos ? `
 
 PHOTOS DU CLIENT
-Le client a joint ${nbPhotos} photo${nbPhotos > 1 ? "s" : ""} (ci-dessous, dans l'ordre : Photo 1${nbPhotos > 1 ? `, Photo 2${nbPhotos > 2 ? "…" : ""}` : ""}). Ce sont ses vrais produits, son vrai lieu ou sa vraie équipe : le visuel doit être construit avec elles, sans inventer un autre sujet.
+Le client a joint ${nbPhotos} photo${nbPhotos > 1 ? "s" : ""} (ci-dessous, ${modele ? "après le modèle, " : ""}dans l'ordre : Photo 1${nbPhotos > 1 ? `, Photo 2${nbPhotos > 2 ? "…" : ""}` : ""}). Ce sont ses vrais produits, son vrai lieu ou sa vraie équipe : le visuel doit être construit avec elles, sans inventer un autre sujet.
 - Regarde-les avant de choisir la composition : elle doit mettre en valeur ce qu'elles montrent réellement.
 - Dans "photo", indique en anglais quelle photo sert de sujet principal ("Photo 1"…), ce qu'elle montre, et comment l'utiliser (cadrage, détourage ou fond conservé, lumière à harmoniser). Les autres photos peuvent servir d'éléments secondaires ou être laissées de côté si elles n'apportent rien.
 - Le sujet doit rester fidèle : même produit, mêmes formes, mêmes couleurs, mêmes détails. Seuls le cadrage, la lumière et le décor autour peuvent être améliorés.
@@ -130,15 +141,16 @@ Le client a joint ${nbPhotos} photo${nbPhotos > 1 ? "s" : ""} (ci-dessous, dans 
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
-export function promptImage(b: BriefDA, format: FormatStudio, nbPhotos = 0) {
+export function promptImage(b: BriefDA, format: FormatStudio, nbPhotos = 0, avecModele = false) {
   const f = FORMATS_STUDIO[format];
   const cols = [`dominant ${b.couleurs.dominante}`, HEX.test(b.couleurs.secondaire) ? `secondary ${b.couleurs.secondaire}` : "", HEX.test(b.couleurs.accent) ? `accent ${b.couleurs.accent}` : ""].filter(Boolean).join(", ");
   return `Professional graphic design for a local French business, ${f.en}.
 Designed by an experienced human graphic designer — editorial, intentional, print-quality.
 
 LAYOUT: ${b.composition}
-PHOTOGRAPHY: ${b.photo}${nbPhotos ? `
-CLIENT PHOTOS: ${nbPhotos} real photo${nbPhotos > 1 ? "s are" : " is"} attached, in order (Photo 1${nbPhotos > 1 ? ", Photo 2…" : ""}). Build the design from them: the subject shown must stay the same real product, place or person — same shape, colors, textures and details. Do not replace it with a generated look-alike, do not alter faces. You may recrop, clean the background, extend the scene and harmonize the light so it fits the layout.` : ""}
+PHOTOGRAPHY: ${b.photo}${avecModele ? `
+REFERENCE TEMPLATE: the FIRST attached image is the design template chosen by the client. Reproduce it faithfully: same layout and grid, same placement and scale of the headline, text blocks and image, same margins, same graphic style (flat color areas, shapes, frames, type treatment) and the same mood. Only adapt the content: the headline and subline below replace the template text, the subject follows the request${nbPhotos ? " and the client photos" : ""}, the proportions fit the ${f.en} format, and colors stay within the palette below. Never copy the template's text, logo, brand mark or watermark.` : ""}${nbPhotos ? `
+CLIENT PHOTOS: ${nbPhotos} real photo${nbPhotos > 1 ? "s are" : " is"} attached${avecModele ? " after the template" : ""}, in order (Photo 1${nbPhotos > 1 ? ", Photo 2…" : ""}). Build the design from them: the subject shown must stay the same real product, place or person — same shape, colors, textures and details. Do not replace it with a generated look-alike, do not alter faces. You may recrop, clean the background, extend the scene and harmonize the light so it fits the layout.` : ""}
 COLOR PALETTE (use only these, flat solid colors): ${cols}.
 TYPOGRAPHY: ${b.typo}. Render this exact French text, spelled exactly, nothing else:
 - Headline: "${b.titre}"${b.sous_titre ? `\n- Subline: "${b.sous_titre}"` : ""}
@@ -203,10 +215,11 @@ export async function preparerPhotos(originaux: (Buffer | null)[]): Promise<Buff
   return pretes;
 }
 
-async function briefDirecteurArtistique(c: ContexteClient, format: FormatStudio, titre: string, idee: string, modele: string, photos: Buffer[] = []) {
-  const { system, user } = promptDirecteurArtistique(c, format, titre, idee, photos.length);
-  // Avec des photos : le directeur artistique les regarde (entrée image du modèle texte).
-  const contenu = photos.length ? [{ type: "text", text: user }, ...photos.map((ph) => ({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${ph.toString("base64")}` } }))] : user;
+async function briefDirecteurArtistique(c: ContexteClient, format: FormatStudio, titre: string, idee: string, modele: string, photos: Buffer[] = [], gabarit: { titre: string; image: Buffer } | null = null) {
+  const { system, user } = promptDirecteurArtistique(c, format, titre, idee, photos.length, gabarit);
+  // Avec un modèle ou des photos : le directeur artistique les regarde (entrée image du modèle texte), le modèle en premier.
+  const images = gabarit ? [gabarit.image, ...photos] : photos;
+  const contenu = images.length ? [{ type: "text", text: user }, ...images.map((ph) => ({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${ph.toString("base64")}` } }))] : user;
   const r = await openai("chat/completions", { model: modele, response_format: { type: "json_object" }, max_completion_tokens: 6000, messages: [{ role: "system", content: system }, { role: "user", content: contenu }] });
   const texte = ((r.choices as { message?: { content?: string } }[])?.[0]?.message?.content ?? "").trim();
   return lireBrief(JSON.parse(texte));
@@ -291,13 +304,17 @@ export async function genererCreation(creationId: string) {
     const r = await reglagesStudio();
     const charte = cr.siteId ? lireCharte((await prisma.charte.findFirst({ where: { siteId: cr.siteId, publieeAt: { not: null } }, select: { contenu: true } }))?.contenu) : lireCharte(null);
     const photos = await preparerPhotos(await Promise.all(lirePhotos(cr.photos).map((ph) => telecharger("documents", ph.path))));
-    const brief = await briefDirecteurArtistique({ nom: cr.client.name, secteur: cr.client.secteur ?? "", ville: ville(cr.client.address), charte }, cr.format, cr.titre, cr.idee, r.modeleTexte, photos);
+    // Modèle choisi par le client : image de référence, toujours en première position.
+    const modele = await modeleDeCreation(cr.id);
+    const imageModele = modele ? (await preparerPhotos([await telecharger("documents", modele.path)]))[0] ?? null : null;
+    const gabarit = modele && imageModele ? { titre: modele.titre, image: imageModele } : null;
+    const brief = await briefDirecteurArtistique({ nom: cr.client.name, secteur: cr.client.secteur ?? "", ville: ville(cr.client.address), charte }, cr.format, cr.titre, cr.idee, r.modeleTexte, photos, gabarit);
     if ("refus" in brief) {
       await prisma.studioCreation.update({ where: { id: cr.id }, data: { statut: "REFUSEE", erreur: brief.refus, brief } });
       return;
     }
     await prisma.studioCreation.update({ where: { id: cr.id }, data: { brief } });
-    const brute = await genererImage(promptImage(brief, cr.format, photos.length), cr.format, r.modeleImage, r.qualite, photos);
+    const brute = await genererImage(promptImage(brief, cr.format, photos.length, !!gabarit), cr.format, r.modeleImage, r.qualite, gabarit ? [gabarit.image, ...photos] : photos);
     const finale = await composerFinal(brute, cr.format, await logosClient(cr.clientId, cr.siteId));
     const path = `studio/${cr.clientId}/${cr.id}.jpg`;
     const { error } = await createSupabaseAdmin().storage.from("documents").upload(path, finale, { contentType: "image/jpeg", upsert: true });

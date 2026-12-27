@@ -6,6 +6,6 @@ export const lien = (clientId: string, onglet: string) => `/admin/clients/${clie
 
 export const ONGLETS = [
   ["apercu", "Vue d’ensemble"], ["compte", "Compte"], ["sites", "Sites"], ["contrats", "Contrats et abonnements"], ["contacts", "Contacts"], ["activite", "Activité"],
-  ["emails", "Emails"], ["appels", "Appels"], ["taches", "Tâches & RDV"], ["demandes", "Demandes"], ["documents", "Documents"], ["intelligence", "Intelligence client"], ["satisfaction", "Satisfaction et parrainage"],
+  ["emails", "Emails"], ["appels", "Appels"], ["taches", "Tâches & RDV"], ["demandes", "Demandes"], ["documents", "Documents"], ["modeles", "Modèles du Studio"], ["intelligence", "Intelligence client"], ["satisfaction", "Satisfaction et parrainage"],
 ] as const;
 export type Onglet = (typeof ONGLETS)[number][0];
