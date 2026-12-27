@@ -69,8 +69,8 @@ html[data-theme="light"] { color-scheme: light; }
   --color-claude: var(--claude);
   --color-violet: var(--violet);
 
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-title: var(--font-poppins), var(--font-inter), system-ui, sans-serif;
+  --font-sans: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  --font-title: Arial, "Helvetica Neue", Helvetica, sans-serif;
 
   --radius-card: var(--radius);
   --radius-sm: var(--radius-sm);
@@ -84,13 +84,13 @@ html {
 body {
   background: var(--bg);
   color: var(--text-strong);
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
 }
 
 h1, h2, h3 {
-  font-family: var(--font-poppins), var(--font-inter), system-ui, sans-serif;
+  font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
   color: var(--title);
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -172,7 +172,7 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
   color-scheme: light;
   background: var(--bg);
   color: var(--text-strong);
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
 }
 .da2 .brand-logo { filter: invert(1); }
 .da2 :is(h1, h2, h3) { letter-spacing: -0.035em; }
@@ -225,9 +225,9 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
 :where(main) :is(input:not([type="checkbox"], [type="radio"]), select, textarea).rounded-card { border-radius: 7px; }
 
 /* ─── Fiche client V5.5 : recopie fidèle de la maquette ACCO_LAB_APP_V5_5 (classes acco-* de theme_v55.css) ───
-   Titres en Inter très gras (850-950) comme la maquette, pas en Poppins. */
-.fiche55 { font-family: var(--font-inter), Arial, sans-serif; color: #0b0b0b; }
-.fiche55 h1, .fiche55 h2, .fiche55 h3 { font-family: var(--font-inter), Arial, sans-serif; color: #08090b; }
+   Titres très gras (850-950) en Arial, comme la maquette telle qu’elle s’affiche. */
+.fiche55 { font-family: Arial, "Helvetica Neue", Helvetica, sans-serif; color: #0b0b0b; }
+.fiche55 h1, .fiche55 h2, .fiche55 h3 { font-family: Arial, "Helvetica Neue", Helvetica, sans-serif; color: #08090b; }
 .fiche55 svg { flex-shrink: 0; }
 .acco-hero { height: 210px; border-radius: 0 0 18px 18px; background: linear-gradient(112deg, #fff 4%, #f6f7fa 62%, #dfe4ec 100%); position: relative; padding: 23px 34px 32px; overflow: hidden; margin: 0 0 23px; }
 .acco-hero::before { content: ""; position: absolute; z-index: 0; right: 0; top: 0; width: 54%; height: 100%; background: linear-gradient(90deg, rgba(251,252,255,.9), rgba(255,255,255,0) 37%), url("/brand/v55/hero.jpg") right center / cover no-repeat; }
