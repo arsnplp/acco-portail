@@ -10,6 +10,7 @@ import { enBref } from "@/lib/en-bref";
 import { timelineClient, CANAUX_CONTACT } from "@/lib/timeline";
 import { JOURS_SANS_CONTACT } from "@/lib/alertes";
 import { lien, type Ctx } from "./ctx";
+import { avisDuClient, lireFiche, noteFiche } from "@/lib/fiche-google";
 import { BoutonAppel } from "@/components/crm/bouton-appel";
 
 const gmail = (email: string) => `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}`;
@@ -35,6 +36,7 @@ export async function Apercu({ clientId, finance, externe, sp }: Ctx) {
     prisma.subscription.findMany({ where: { clientId, siteId: null, status: "ACTIF" }, select: { label: true } }),
     prisma.setting.findUnique({ where: { key: `drive_client:${clientId}` } }),
   ]);
+  const [ficheG, avisG] = await Promise.all([lireFiche(clientId), avisDuClient(clientId)]);
   const contacts = dedupe([...client.contacts, ...(client.crmProspect?.contacts ?? [])]);
 
   const alertes = [
@@ -54,7 +56,8 @@ export async function Apercu({ clientId, finance, externe, sp }: Ctx) {
   const prestations = [
     { id: "web", nom: "Site web", icon: GlobeIcon, actif: client.sites.length > 0, href: `/admin/clients/${clientId}/site-web`,
       lignes: client.sites.length ? [`Statut${client.sites.length > 1 ? `s (${client.sites.length} sites)` : ""} : ${etapes.join(" / ")}`, `Modification en cours : ${modifs.length ? "Oui" : "Non"}`] : ["Aucun site"] },
-    { id: "google", nom: "Fiche Google", icon: TargetIcon, actif: souscrit(/google|avis/i) || client.sites.some((x) => x.subscriptions.some((a) => a.module === "AVIS")), href: ongletPresta, lignes: [] as string[] },
+    { id: "google", nom: "Fiche Google", icon: TargetIcon, actif: souscrit(/google|avis/i) || client.sites.some((x) => x.subscriptions.some((a) => a.module === "AVIS")), href: `/admin/clients/${clientId}/fiche-google`,
+      lignes: [`Note de la fiche : ${noteFiche(ficheG)} %`, `Avis : ${avisG.moyenne === null ? "—" : `${avisG.moyenne.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} ★`} (${avisG.total})${avisG.sansReponse ? ` · ${avisG.sansReponse} sans réponse` : ""}`] },
     { id: "branding", nom: "Branding", icon: ServerIcon, actif: souscrit(/branding|identit|logo|charte/i), href: ongletPresta, lignes: ["Identité visuelle · Studio"] },
     { id: "social", nom: "Réseaux sociaux", icon: UsersIcon, actif: souscrit(/r[ée]seaux|community|social|instagram|facebook/i), href: ongletPresta, lignes: ["Community management"] },
   ];
@@ -173,7 +176,7 @@ export async function Apercu({ clientId, finance, externe, sp }: Ctx) {
               <span className="acco-service-icon"><p.icon size={22} strokeWidth={1.8} aria-hidden /></span>
               <span className="acco-service-text">
                 <strong>{p.nom}</strong>
-                {p.id === "web" ? p.lignes.map((l) => <span key={l} className="acco-web-stat">{l}</span>) : p.lignes.map((l) => <small key={l}>{l}</small>)}
+                {p.id === "web" || p.id === "google" ? p.lignes.map((l) => <span key={l} className="acco-web-stat">{l}</span>) : p.lignes.map((l) => <small key={l}>{l}</small>)}
               </span>
               <span className={`acco-service-state${p.actif ? " on" : ""}`}>{p.actif ? <><CheckIcon size={10} className="mr-0.5 inline" strokeWidth={3} aria-hidden />Actif</> : <><XIcon size={10} className="mr-0.5 inline" strokeWidth={3} aria-hidden />Non souscrit</>}</span>
               <span className="acco-service-chevron"><ArrowRightIcon size={16} aria-hidden /></span>

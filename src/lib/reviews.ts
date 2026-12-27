@@ -4,6 +4,7 @@ import { suggestReviewReply } from "@/lib/ai";
 import { notifyClient } from "@/lib/notify";
 import { hasModule } from "@/lib/offers";
 import { journal, marquerSync } from "@/lib/connecteurs";
+import { lireFiche, modifierFiche } from "@/lib/fiche-google";
 
 /** Synchronise les avis d'un site (module AVIS actif). Notifie chaque nouvel avis et prépare une réponse. */
 export async function syncReviews(siteId: string, opts: { notify?: boolean } = { notify: true }) {
@@ -17,6 +18,8 @@ export async function syncReviews(siteId: string, opts: { notify?: boolean } = {
   try { page = await provider.fetchReviews(locationId); } catch (e) { await journal("business_profile", "erreur", `${site.name} : ${(e as Error).message}`); throw e; }
   const source = "GOOGLE";
   let created = 0;
+  // Espace Fiche Google : en mode automatique, chaque nouvel avis reçoit la réponse rédigée par l'IA, publiée tout de suite.
+  const auto = (await lireFiche(site.clientId)).mode === "AUTO";
   for (const r of page.reviews) {
     const existing = await prisma.review.findUnique({ where: { siteId_externalId: { siteId, externalId: r.externalId } } });
     if (existing) {
@@ -25,13 +28,25 @@ export async function syncReviews(siteId: string, opts: { notify?: boolean } = {
     }
     // Réponse gabarit (sans IA) ; une rédaction Claude se demande sur clic (proposerReponseAvis).
     const suggestedReply = r.reply ? null : await suggestReviewReply({ businessName: site.client.name, authorName: r.authorName, rating: r.rating, text: r.text });
-    await prisma.review.create({ data: { siteId, source, externalId: r.externalId, authorName: r.authorName, authorPhotoUrl: r.authorPhotoUrl ?? null, rating: r.rating, text: r.text, reply: r.reply, repliedAt: r.repliedAt, suggestedReply, publishedAt: r.publishedAt } });
+    const cree = await prisma.review.create({ data: { siteId, source, externalId: r.externalId, authorName: r.authorName, authorPhotoUrl: r.authorPhotoUrl ?? null, rating: r.rating, text: r.text, reply: r.reply, repliedAt: r.repliedAt, suggestedReply, publishedAt: r.publishedAt } });
     created++;
+    let repondu = false;
+    if (auto && !r.reply && Date.now() - r.publishedAt.getTime() < 30 * 86400_000) {
+      try {
+        const texte = await suggestReviewReply({ businessName: site.client.name, authorName: r.authorName, rating: r.rating, text: r.text, ia: true });
+        await provider.reply(locationId, r.externalId, texte);
+        await prisma.review.update({ where: { id: cree.id }, data: { reply: texte, repliedAt: new Date(), suggestedReply: texte } });
+        await modifierFiche(site.clientId, "Réponse automatique", `Réponse automatique publiée à l’avis ${r.rating}/5 de ${r.authorName}`, () => {});
+        repondu = true;
+      } catch (e) {
+        await journal("business_profile", "erreur", `${site.name} : réponse automatique impossible (${(e as Error).message})`);
+      }
+    }
     if (opts.notify && !r.reply && Date.now() - r.publishedAt.getTime() < 30 * 86400_000) {
       await notifyClient({
         clientId: site.clientId, siteId, kind: "NOUVEL_AVIS", pref: "reviews",
         title: `Nouvel avis ${r.rating}/5 de ${r.authorName}`,
-        body: r.text ? r.text.slice(0, 120) : "Sans commentaire. Une réponse est prête à publier.",
+        body: r.text ? r.text.slice(0, 120) : repondu ? "Sans commentaire. Une réponse a été publiée." : "Sans commentaire. Une réponse est prête à publier.",
         href: `/sites/${siteId}/avis`,
       });
     }
