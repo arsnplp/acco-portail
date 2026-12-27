@@ -10,7 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { featureEnabled, getSecret } from "@/lib/settings";
 import { lireCharte, lab, DENSITES, FORMES, MODES, type Charte } from "@/lib/charte";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
-import { modeleDeCreation } from "@/lib/modeles";
+import { modeleDeCreation, retoucheDeCreation } from "@/lib/modeles";
 
 // ─── Formats ────────────────────────────────────────────────
 
@@ -297,10 +297,51 @@ export async function composerFinal(image: Buffer, format: FormatStudio, logos: 
 
 const ville = (adresse: string | null) => adresse?.match(/\d{5}\s+([^,\n]+)/)?.[1]?.trim() ?? "";
 
+/** Retouche : consigne pour modifier une image existante sans la refaire (une seule modification, tout le reste identique). */
+export function promptRetouche(demande: string, avecLogo = false) {
+  return [
+    "EDIT THIS IMAGE. It is a finished social-media visual made for a French bakery client. Return the SAME image with ONE change only.",
+    `THE CHANGE (written by the client, in French): «${demande}»`,
+    "Apply exactly this change and nothing else. Keep everything that is not concerned by the change strictly identical: layout and composition, framing, colors and background, typography and every text (same words, same spelling, same accents, same position, same size), photos, products, lighting, textures, margins.",
+    "If the change asks for new or different text, write it in French with correct spelling and accents, in the same typeface and style as the existing texts.",
+    avecLogo
+      ? "The round logo badge in the top-left corner must stay exactly where it is, unchanged; never redraw, move or add a logo."
+      : "The top-left corner is reserved for the brand logo, which is added afterwards: keep that area as it is, and never draw or add any logo.",
+    "Do not add watermarks, borders, extra text or extra elements that were not asked for.",
+  ].join("\n");
+}
+
+/** Génère une retouche : repart de l'image source (version sans logo si elle existe), applique la modification, remet le logo. */
+async function genererRetouche(cr: { id: string; clientId: string; siteId: string | null; format: FormatStudio }, retouche: { source: string; demande: string }) {
+  const r = await reglagesStudio();
+  const brut = await telecharger("documents", retouche.source.replace(/\.jpg$/, "-brut.jpg"));
+  const [image] = await preparerPhotos([brut ?? (await telecharger("documents", retouche.source))]);
+  if (!image) throw new Error("Image d'origine introuvable");
+  const brute = await genererImage(promptRetouche(retouche.demande, !brut), cr.format, r.modeleImage, r.qualite, [image]);
+  return { brute, finale: await composerFinal(brute, cr.format, await logosClient(cr.clientId, cr.siteId)) };
+}
+
+async function enregistrerImages(cr: { id: string; clientId: string }, brute: Buffer, finale: Buffer) {
+  const path = `studio/${cr.clientId}/${cr.id}.jpg`;
+  const bucket = createSupabaseAdmin().storage.from("documents");
+  const { error } = await bucket.upload(path, finale, { contentType: "image/jpeg", upsert: true });
+  if (error) throw new Error(error.message);
+  // Version sans logo, gardée pour les retouches (on retouche l'image brute puis on remet le logo une seule fois).
+  await bucket.upload(path.replace(/\.jpg$/, "-brut.jpg"), await sharp(brute).jpeg({ quality: 90 }).toBuffer(), { contentType: "image/jpeg", upsert: true }).catch(() => null);
+  return path;
+}
+
 export async function genererCreation(creationId: string) {
   const cr = await prisma.studioCreation.findUniqueOrThrow({ where: { id: creationId }, include: { client: { select: { id: true, name: true, secteur: true, address: true } } } });
   if (!estFormat(cr.format)) throw new Error("format inconnu");
   try {
+    const retouche = await retoucheDeCreation(cr.id);
+    if (retouche) {
+      const { brute, finale } = await genererRetouche({ ...cr, format: cr.format }, retouche);
+      const path = await enregistrerImages(cr, brute, finale);
+      await prisma.studioCreation.update({ where: { id: cr.id }, data: { statut: "PRETE", imagePath: path, erreur: null } });
+      return;
+    }
     const r = await reglagesStudio();
     const charte = cr.siteId ? lireCharte((await prisma.charte.findFirst({ where: { siteId: cr.siteId, publieeAt: { not: null } }, select: { contenu: true } }))?.contenu) : lireCharte(null);
     const photos = await preparerPhotos(await Promise.all(lirePhotos(cr.photos).map((ph) => telecharger("documents", ph.path))));
@@ -316,9 +357,7 @@ export async function genererCreation(creationId: string) {
     await prisma.studioCreation.update({ where: { id: cr.id }, data: { brief } });
     const brute = await genererImage(promptImage(brief, cr.format, photos.length, !!gabarit), cr.format, r.modeleImage, r.qualite, gabarit ? [gabarit.image, ...photos] : photos);
     const finale = await composerFinal(brute, cr.format, await logosClient(cr.clientId, cr.siteId));
-    const path = `studio/${cr.clientId}/${cr.id}.jpg`;
-    const { error } = await createSupabaseAdmin().storage.from("documents").upload(path, finale, { contentType: "image/jpeg", upsert: true });
-    if (error) throw new Error(error.message);
+    const path = await enregistrerImages(cr, brute, finale);
     await prisma.studioCreation.update({ where: { id: cr.id }, data: { statut: "PRETE", imagePath: path, erreur: null } });
   } catch (e) {
     console.warn("[studio] génération impossible :", (e as Error).message);

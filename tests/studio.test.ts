@@ -131,3 +131,14 @@ describe("Studio : modèle choisi", () => {
     expect(img).toContain("attached after the template");
   });
 });
+
+describe("Studio : retouche", () => {
+  it("demande une seule modification et garde le reste", async () => {
+    const { promptRetouche } = await import("@/lib/studio");
+    const p = promptRetouche("fond vert sapin");
+    expect(p).toContain("«fond vert sapin»");
+    expect(p).toMatch(/ONE change only/);
+    expect(p).toMatch(/never draw or add any logo/);
+    expect(promptRetouche("x", true)).toMatch(/logo badge in the top-left corner must stay/);
+  });
+});
