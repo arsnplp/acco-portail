@@ -28,7 +28,7 @@ export default async function BibliothequePage({ searchParams }: { searchParams:
   const cats = ["Tout", "Créations", "Documents"];
   const filtre = f && cats.includes(f) ? f : "Tout";
   // Logos, photos et polices se téléchargent depuis Drive (liens de la DA), pas depuis l'app.
-  const drives = chartes.map((ch) => ({ site: ch.site.name, c: lireCharte(ch.contenu) })).map(({ site, c }) => ({ site, liens: ([["Dossier de la marque", c.lienDrive], ["Logos", c.lienLogos], ["Photos", c.lienPhotos], ["Polices", c.lienPolices]] as const).filter(([, l]) => l) })).filter((d) => d.liens.length);
+  const drives = chartes.map((ch) => ({ site: ch.site.name, c: lireCharte(ch.contenu) })).map(({ site, c }) => ({ site, liens: ([["Dossier de la marque", c.lienDrive], ["Logos", c.lienLogos], ["Photos", c.lienPhotos]] as const).filter(([, l]) => l) })).filter((d) => d.liens.length);
   const visibles = items.filter((i) => filtre === "Tout" || i.cat === filtre);
   return (
     <Page title="Ma bibliothèque." subtitle="Vos ressources au même endroit, prêtes à être utilisées.">
@@ -36,7 +36,7 @@ export default async function BibliothequePage({ searchParams }: { searchParams:
       {drives.length > 0 && (
         <section className="mb-5 rounded-card border border-border bg-surface p-4">
           <p className="flex items-center gap-2 text-[15px] font-bold text-title"><FolderIcon size={17} aria-hidden /> Mes fichiers de marque</p>
-          <p className="mt-0.5 text-[13px] text-text">Logo, photos et polices, à télécharger depuis votre dossier Drive.</p>
+          <p className="mt-0.5 text-[13px] text-text">Logo, photos et fichiers de marque, à télécharger depuis votre dossier Drive.</p>
           {drives.map((d) => <div key={d.site} className="mt-3">{drives.length > 1 && <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-text">{d.site}</p>}<div className="flex flex-wrap gap-2">{d.liens.map(([l, href]) => <a key={l} href={href} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-title px-3.5 text-[12px] font-bold text-bg">{l} <ExternalLinkIcon size={12} aria-hidden /></a>)}</div></div>)}
         </section>
       )}

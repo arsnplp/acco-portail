@@ -39,7 +39,7 @@ export function VoletsCharte({ base, volet }: { base: string; volet: VoletCharte
 /** `logoUrl` : logo de la fiche client, montré quand la DA n'a pas de logo déposé (les fichiers de marque sont sur Drive). */
 export function RecapCharte({ c, pieces, volet = "identite", logoUrl = null }: { c: Charte; pieces: PieceAffichee[]; volet?: VoletCharte; logoUrl?: string | null }) {
   const logos = pieces.filter((p) => p.kind === "logo"), photos = pieces.filter((p) => p.kind === "photo" && p.image && p.url);
-  const drive = { logos: c.lienLogos || c.lienDrive, photos: c.lienPhotos || c.lienDrive, polices: c.lienPolices || c.lienDrive };
+  const drive = { logos: c.lienLogos || c.lienDrive, photos: c.lienPhotos || c.lienDrive };
   const logoPrincipal = logos.find((p) => p.image && p.url)?.url ?? logoUrl;
   const style = [c.densite && ["Espacements", lab(DENSITES, c.densite)], c.formes && ["Formes", lab(FORMES, c.formes)], c.mode && ["Clair / sombre", lab(MODES, c.mode)]].filter(Boolean) as [string, string][];
 
@@ -112,7 +112,6 @@ export function RecapCharte({ c, pieces, volet = "identite", logoUrl = null }: {
             {c.policeTextes && <div className="rounded-[16px] bg-surface-2 p-3.5"><p className="text-[32px] leading-none text-title">Aa</p><p className="mt-2 text-[17px] font-extrabold leading-tight text-title">{c.policeTextes}</p><p className="mt-0.5 text-[12px] text-text">Textes et informations</p></div>}
           </div>
           {c.policesNote && <p className="mt-3 whitespace-pre-line text-[14px] text-title">{c.policesNote}</p>}
-          {drive.polices && <div className="mt-3"><BoutonDrive href={drive.polices} label="Mes polices sur Drive" /></div>}
         </Bloc>
       )}
       <Bloc icon={ImageIcon} t="Mon univers photographique">
@@ -131,7 +130,7 @@ export function RecapCharte({ c, pieces, volet = "identite", logoUrl = null }: {
       {style.length > 0 && <Bloc icon={LayoutIcon} t="Style"><ul className="divide-y divide-border text-[14px]">{style.map(([l, v]) => <li key={l} className="flex justify-between py-2"><span className="text-text">{l}</span><span className="font-bold text-title">{v}</span></li>)}</ul></Bloc>}
       {c.lienDrive && (
         <Bloc icon={FolderIcon} t="Tous mes fichiers de marque">
-          <p className="text-[14px] text-text">Logos, photos, polices et autres fichiers, à télécharger depuis votre dossier Drive.</p>
+          <p className="text-[14px] text-text">Logos, photos et autres fichiers, à télécharger depuis votre dossier Drive.</p>
           <div className="mt-3"><BoutonDrive href={c.lienDrive} label="Ouvrir le dossier Drive" /></div>
         </Bloc>
       )}

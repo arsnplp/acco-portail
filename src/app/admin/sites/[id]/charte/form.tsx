@@ -94,12 +94,11 @@ export function CharteSiteForm({ siteId, init, contexte }: { siteId: string; ini
         )}
         {(info.ok || info.error) && <p className={cn("mt-2 text-xs", info.error ? "text-pink" : "text-green")}>{info.error ?? info.ok}</p>}
       </section>
-      <S t="Fichiers sur Drive" aide="Le client télécharge logo, photos et polices depuis Drive : collez les liens (raccourcis acceptés). Seul le dossier de la marque est indispensable ; les autres liens sont facultatifs et, vides, renvoient vers lui.">
+      <S t="Fichiers sur Drive" aide="Le client télécharge logo, photos et fichiers de marque depuis Drive : collez les liens (raccourcis acceptés). Seul le dossier de la marque est indispensable ; les autres liens sont facultatifs et, vides, renvoient vers lui.">
         <div className="grid gap-2 sm:grid-cols-2">
           <Field label="Dossier de la marque"><Input type="url" value={c.lienDrive} onChange={(e) => maj("lienDrive", e.target.value.trim())} placeholder="https://drive.google.com/… ou lien raccourci" /></Field>
           <Field label="Logos (facultatif)"><Input type="url" value={c.lienLogos} onChange={(e) => maj("lienLogos", e.target.value.trim())} placeholder="https://…" /></Field>
           <Field label="Photos (facultatif)"><Input type="url" value={c.lienPhotos} onChange={(e) => maj("lienPhotos", e.target.value.trim())} placeholder="https://…" /></Field>
-          <Field label="Polices (facultatif)"><Input type="url" value={c.lienPolices} onChange={(e) => maj("lienPolices", e.target.value.trim())} placeholder="https://…" /></Field>
         </div>
       </S>
       <p className="text-xs font-semibold uppercase tracking-wide text-text">Volet 1 · Identité visuelle</p>

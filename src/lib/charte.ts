@@ -22,11 +22,11 @@ export type Charte = {
   // 05 conseils Acco
   conseils: Puce[];
   note: string; // bon à savoir (règles d'usage du logo…)
-  // fichiers sur Drive (lien raccourci accepté) : le client y télécharge logo, photos, polices ; l'app ne montre qu'un aperçu
-  lienDrive: string; lienLogos: string; lienPhotos: string; lienPolices: string;
+  // fichiers sur Drive (lien raccourci accepté) : le client y télécharge logo, photos et le reste ; l'app ne montre qu'un aperçu
+  lienDrive: string; lienLogos: string; lienPhotos: string;
 };
 
-export const CHARTE_VIDE: Charte = { couleurs: [], policeTitres: "", policeTextes: "", policesNote: "", photoTexte: "", photoPuces: [], densite: "", formes: "", mode: "", espritTexte: "", adjectifs: [], ressenti: "", ton: "", privilegier: "", eviter: "", conseils: [], note: "", lienDrive: "", lienLogos: "", lienPhotos: "", lienPolices: "" };
+export const CHARTE_VIDE: Charte = { couleurs: [], policeTitres: "", policeTextes: "", policesNote: "", photoTexte: "", photoPuces: [], densite: "", formes: "", mode: "", espritTexte: "", adjectifs: [], ressenti: "", ton: "", privilegier: "", eviter: "", conseils: [], note: "", lienDrive: "", lienLogos: "", lienPhotos: "" };
 
 export const DENSITES: { key: string; label: string; aide: string }[] = [
   { key: "aere", label: "Aéré", aide: "beaucoup d’espace, on respire" }, { key: "equilibre", label: "Équilibré", aide: "ni trop, ni trop peu" }, { key: "dense", label: "Dense", aide: "beaucoup d’infos visibles d’un coup" },
@@ -59,7 +59,7 @@ export function lireCharte(raw: unknown): Charte {
     espritTexte: str(o, "espritTexte", 800) || str(o, "ambiance", 800), adjectifs: (Array.isArray(o.adjectifs) ? o.adjectifs : []).filter((a): a is string => typeof a === "string" && !!a.trim()).map((a) => a.trim().slice(0, 30)).slice(0, 10), ressenti: str(o, "ressenti", 400),
     ton: str(o, "ton", 600), privilegier: str(o, "privilegier", 400), eviter: str(o, "eviter", 400),
     conseils: puces(o.conseils), note: str(o, "note", 3000),
-    lienDrive: lien(o, "lienDrive"), lienLogos: lien(o, "lienLogos"), lienPhotos: lien(o, "lienPhotos"), lienPolices: lien(o, "lienPolices"),
+    lienDrive: lien(o, "lienDrive"), lienLogos: lien(o, "lienLogos"), lienPhotos: lien(o, "lienPhotos"),
   };
 }
 
