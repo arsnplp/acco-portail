@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { charteRenseignee, lireCharte } from "@/lib/charte";
 import { Bascule } from "@/components/ui/onglets";
 import { AlertTriangleIcon, ArrowRightIcon, BellIcon, CalendarIcon, CheckIcon, ClockIcon, GlobeIcon, LayersIcon, MailIcon, MessageSquareIcon, PencilIcon, PhoneIcon, PlusIcon, ServerIcon, StarIcon, TargetIcon, UsersIcon, XIcon } from "lucide-react";
 import { DocumentsDrive, NoterEchange, TacheCase, TacheRapide } from "../apercu-forms";
@@ -22,7 +23,7 @@ export async function Apercu({ clientId, finance, externe, sp }: Ctx) {
   const vueRdv = sp.vue === "rdv";
   const [client, bref, interactions, taches, rdvs, docsAttendus, commandes, modifs, abonnementsClient, driveSetting] = await Promise.all([
     prisma.client.findUniqueOrThrow({ where: { id: clientId }, include: {
-      sites: { orderBy: { createdAt: "asc" }, select: { status: true, projectStep: true, subscriptions: { where: { status: "ACTIF" }, select: { label: true, module: true } } } },
+      sites: { orderBy: { createdAt: "asc" }, select: { status: true, projectStep: true, charte: { select: { contenu: true, publieeAt: true } }, subscriptions: { where: { status: "ACTIF" }, select: { label: true, module: true } } } },
       contrats: { select: { id: true, reference: true, statut: true, finEngagement: true, preavisJours: true, impayeAt: true, regulariseAt: true } },
       contacts: { orderBy: [{ principal: "desc" }, { createdAt: "asc" }] },
       crmProspect: { select: { contacts: { orderBy: [{ principal: "desc" }, { createdAt: "asc" }] } } },
@@ -54,12 +55,14 @@ export async function Apercu({ clientId, finance, externe, sp }: Ctx) {
   const souscrit = (re: RegExp) => libelles.some((l) => re.test(l));
   const etapes = [...new Set(client.sites.map((x) => (x.status === "EN_CREATION" ? stepLabel(x.projectStep) : SITE_STATUS[x.status].label)))];
   const ongletPresta = lien(clientId, "sites");
+  const daPubliee = client.sites.some((x) => x.charte?.publieeAt);
+  const daCommencee = client.sites.some((x) => charteRenseignee(lireCharte(x.charte?.contenu)));
   const prestations = [
     { id: "web", nom: "Site web", icon: GlobeIcon, actif: client.sites.length > 0, href: `/admin/clients/${clientId}/site-web`,
       lignes: client.sites.length ? [`Statut${client.sites.length > 1 ? `s (${client.sites.length} sites)` : ""} : ${etapes.join(" / ")}`, `Modification en cours : ${modifs.length ? "Oui" : "Non"}`] : ["Aucun site"] },
     { id: "google", nom: "Fiche Google", icon: TargetIcon, actif: souscrit(/google|avis/i) || client.sites.some((x) => x.subscriptions.some((a) => a.module === "AVIS")), href: `/admin/clients/${clientId}/fiche-google`,
       lignes: [`Note de la fiche : ${noteFiche(ficheG)} %`, `Avis : ${avisG.moyenne === null ? "—" : `${avisG.moyenne.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} ★`} (${avisG.total})${avisG.sansReponse ? ` · ${avisG.sansReponse} sans réponse` : ""}`] },
-    { id: "branding", nom: "Branding", icon: ServerIcon, actif: souscrit(/branding|identit|logo|charte/i), href: ongletPresta, lignes: ["Identité visuelle · Studio"] },
+    { id: "branding", nom: "Branding", icon: ServerIcon, actif: souscrit(/branding|identit|logo|charte/i), href: `/admin/clients/${clientId}/branding`, lignes: [`DA : ${daPubliee ? "publiée" : daCommencee ? "à publier" : client.sites.length ? "à rédiger" : "pas de site"}`, "Identité visuelle · Studio"] },
     { id: "social", nom: "Réseaux sociaux", icon: UsersIcon, actif: souscrit(/r[ée]seaux|community|social|instagram|facebook/i), href: ongletPresta, lignes: ["Community management"] },
   ];
 

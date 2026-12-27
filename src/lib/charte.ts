@@ -67,6 +67,12 @@ export function nettoyerCharte(raw: unknown): Charte {
 
 export const charteRenseignee = (c: Charte) => !!(c.couleurs.length || c.policeTitres || c.policeTextes || c.espritTexte || c.conseils.length);
 
+/** Part de la DA remplie (0 à 100) : couleurs, polices, logo, photos, esprit, ton, conseils. */
+export function remplissageCharte(c: Charte, kinds: string[]) {
+  const points = [c.couleurs.length > 0, !!(c.policeTitres || c.policeTextes), kinds.includes("logo"), kinds.includes("photo") || !!c.photoTexte, !!c.espritTexte, !!c.ton, c.conseils.length > 0];
+  return Math.round((points.filter(Boolean).length / points.length) * 100);
+}
+
 export async function chargerCharte(siteId: string) {
   return prisma.charte.upsert({ where: { siteId }, create: { siteId }, update: {}, include: { pieces: { orderBy: { createdAt: "asc" } } } });
 }

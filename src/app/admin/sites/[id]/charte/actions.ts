@@ -11,7 +11,7 @@ import { logActivite } from "@/lib/activite";
 import { notifyClient } from "@/lib/notify";
 
 export type CharteState = { error?: string; ok?: string };
-const revalider = (siteId: string) => { revalidatePath(`/admin/sites/${siteId}/charte`); revalidatePath(`/admin/sites/${siteId}`); revalidatePath(`/sites/${siteId}`, "layout"); };
+const revalider = (siteId: string) => { revalidatePath("/admin/clients/[id]/branding", "page"); revalidatePath(`/admin/sites/${siteId}/charte`); revalidatePath(`/admin/sites/${siteId}`); revalidatePath(`/sites/${siteId}`, "layout"); };
 
 /** L'équipe enregistre la charte du site (JSON nettoyé). */
 export async function saveCharteSite(siteId: string, _prev: CharteState, fd: FormData): Promise<CharteState> {
