@@ -22,9 +22,11 @@ export type Charte = {
   // 05 conseils Acco
   conseils: Puce[];
   note: string; // bon à savoir (règles d'usage du logo…)
+  // fichiers sur Drive (lien raccourci accepté) : le client y télécharge logo, photos, polices ; l'app ne montre qu'un aperçu
+  lienDrive: string; lienLogos: string; lienPhotos: string; lienPolices: string;
 };
 
-export const CHARTE_VIDE: Charte = { couleurs: [], policeTitres: "", policeTextes: "", policesNote: "", photoTexte: "", photoPuces: [], densite: "", formes: "", mode: "", espritTexte: "", adjectifs: [], ressenti: "", ton: "", privilegier: "", eviter: "", conseils: [], note: "" };
+export const CHARTE_VIDE: Charte = { couleurs: [], policeTitres: "", policeTextes: "", policesNote: "", photoTexte: "", photoPuces: [], densite: "", formes: "", mode: "", espritTexte: "", adjectifs: [], ressenti: "", ton: "", privilegier: "", eviter: "", conseils: [], note: "", lienDrive: "", lienLogos: "", lienPhotos: "", lienPolices: "" };
 
 export const DENSITES: { key: string; label: string; aide: string }[] = [
   { key: "aere", label: "Aéré", aide: "beaucoup d’espace, on respire" }, { key: "equilibre", label: "Équilibré", aide: "ni trop, ni trop peu" }, { key: "dense", label: "Dense", aide: "beaucoup d’infos visibles d’un coup" },
@@ -38,6 +40,8 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 export const hexOk = (v: string) => HEX.test(v);
 
 const str = (o: Record<string, unknown>, k: string, max = 2000) => (typeof o[k] === "string" ? (o[k] as string).trim().slice(0, max) : "");
+/** Lien https uniquement (dossier Drive, lien raccourci…). */
+const lien = (o: Record<string, unknown>, k: string) => { const v = str(o, k, 500); return /^https:\/\/\S+$/.test(v) ? v : ""; };
 const puces = (v: unknown, max = 12): Puce[] => (Array.isArray(v) ? v : []).map((p) => (p && typeof p === "object" ? { titre: str(p as Record<string, unknown>, "titre", 120), texte: str(p as Record<string, unknown>, "texte", 600) } : null)).filter((p): p is Puce => !!p && !!(p.titre || p.texte)).slice(0, max);
 
 /** Lecture tolérante du JSON stocké (les anciennes chartes à 5 couleurs fixes sont converties). */
@@ -55,6 +59,7 @@ export function lireCharte(raw: unknown): Charte {
     espritTexte: str(o, "espritTexte", 800) || str(o, "ambiance", 800), adjectifs: (Array.isArray(o.adjectifs) ? o.adjectifs : []).filter((a): a is string => typeof a === "string" && !!a.trim()).map((a) => a.trim().slice(0, 30)).slice(0, 10), ressenti: str(o, "ressenti", 400),
     ton: str(o, "ton", 600), privilegier: str(o, "privilegier", 400), eviter: str(o, "eviter", 400),
     conseils: puces(o.conseils), note: str(o, "note", 3000),
+    lienDrive: lien(o, "lienDrive"), lienLogos: lien(o, "lienLogos"), lienPhotos: lien(o, "lienPhotos"), lienPolices: lien(o, "lienPolices"),
   };
 }
 
@@ -69,7 +74,7 @@ export const charteRenseignee = (c: Charte) => !!(c.couleurs.length || c.policeT
 
 /** Part de la DA remplie (0 à 100) : couleurs, polices, logo, photos, esprit, ton, conseils. */
 export function remplissageCharte(c: Charte, kinds: string[]) {
-  const points = [c.couleurs.length > 0, !!(c.policeTitres || c.policeTextes), kinds.includes("logo"), kinds.includes("photo") || !!c.photoTexte, !!c.espritTexte, !!c.ton, c.conseils.length > 0];
+  const points = [c.couleurs.length > 0, !!(c.policeTitres || c.policeTextes), kinds.includes("logo") || !!c.lienLogos || !!c.lienDrive, kinds.includes("photo") || !!c.photoTexte || !!c.lienPhotos, !!c.espritTexte, !!c.ton, c.conseils.length > 0];
   return Math.round((points.filter(Boolean).length / points.length) * 100);
 }
 

@@ -1,9 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import { CheckIcon, DownloadIcon, XIcon, PaletteIcon, ImageIcon, SparklesIcon, MessageCircleIcon, LightbulbIcon, InfoIcon, LayoutIcon, FolderIcon, type LucideIcon } from "lucide-react";
+import { CheckIcon, ExternalLinkIcon, XIcon, PaletteIcon, ImageIcon, SparklesIcon, MessageCircleIcon, LightbulbIcon, InfoIcon, LayoutIcon, FolderIcon, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { DENSITES, FORMES, MODES, PIECE_KINDS, lab, type Charte } from "@/lib/charte";
-import { fmtDate } from "@/lib/format";
+import { DENSITES, FORMES, MODES, lab, type Charte } from "@/lib/charte";
 
 export type PieceAffichee = { id: string; kind: string; fileName: string; contentType: string | null; sizeBytes: number; createdAt: Date; url: string | null; image: boolean; action?: React.ReactNode };
 export type VoletCharte = "identite" | "esprit";
@@ -17,6 +16,11 @@ const Bloc = ({ icon: Icon, aa, t, children }: { icon?: LucideIcon; aa?: boolean
     </h2>
     {children}
   </section>
+);
+
+/** Bouton vers un dossier Drive : les fichiers de marque se téléchargent depuis Drive, pas depuis l'app. */
+const BoutonDrive = ({ href, label }: { href: string; label: string }) => (
+  <a href={href} target="_blank" rel="noreferrer" className="inline-flex h-10 max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-[#111111] px-3.5 text-[12px] font-bold text-white"><FolderIcon size={14} strokeWidth={2.2} className="shrink-0" /> {label} <ExternalLinkIcon size={12} className="shrink-0 opacity-70" /></a>
 );
 
 /** Onglets du récap : « Mon identité visuelle » / « Mon esprit de marque & conseils ». `base` = URL de la page, le volet passe en ?v=. */
@@ -33,7 +37,8 @@ export function VoletsCharte({ base, volet }: { base: string; volet: VoletCharte
 
 /** Récapitulatif de la charte, en lecture : côté client (« Votre DA ») et en aperçu côté équipe. */
 export function RecapCharte({ c, pieces, volet = "identite" }: { c: Charte; pieces: PieceAffichee[]; volet?: VoletCharte }) {
-  const logos = pieces.filter((p) => p.kind === "logo"), photos = pieces.filter((p) => p.kind === "photo" && p.image && p.url), autres = pieces.filter((p) => p.kind !== "logo" && p.kind !== "photo");
+  const logos = pieces.filter((p) => p.kind === "logo"), photos = pieces.filter((p) => p.kind === "photo" && p.image && p.url);
+  const drive = { logos: c.lienLogos || c.lienDrive, photos: c.lienPhotos || c.lienDrive, polices: c.lienPolices || c.lienDrive };
   const logoPrincipal = logos.find((p) => p.image && p.url) ?? null;
   const style = [c.densite && ["Espacements", lab(DENSITES, c.densite)], c.formes && ["Formes", lab(FORMES, c.formes)], c.mode && ["Clair / sombre", lab(MODES, c.mode)]].filter(Boolean) as [string, string][];
 
@@ -67,7 +72,7 @@ export function RecapCharte({ c, pieces, volet = "identite" }: { c: Charte; piec
 
   return (
     <div className="grid gap-3">
-      {(logoPrincipal || logos.length > 0) && (
+      {(logoPrincipal || logos.length > 0 || drive.logos) && (
         <section className="rounded-[22px] bg-surface p-3.5 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
           <div className="flex items-center gap-4">
             <div className="relative flex h-[150px] w-[34%] shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-[#d3f4e0]">
@@ -81,10 +86,7 @@ export function RecapCharte({ c, pieces, volet = "identite" }: { c: Charte; piec
             <div className="min-w-0 flex-1">
               <h2 className="text-[20px] font-extrabold tracking-[-0.02em] text-title">Mon logo</h2>
               <p className="mt-1 text-[13px] leading-snug text-text">Votre logo officiel, prêt à être utilisé sur vos supports de communication.</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {logos.map((p) => <a key={p.id} href={p.url ?? "#"} target="_blank" rel="noreferrer" className="inline-flex h-10 max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-[#111111] px-3 text-[12px] font-bold text-white"><DownloadIcon size={14} strokeWidth={2.2} className="shrink-0" /> {logos.length > 1 ? p.fileName : "Télécharger mon logo"}</a>)}
-              </div>
-              {logos.length === 1 && <p className="mt-2 text-[12px] text-text">{logos[0].fileName.split(".").pop()?.toUpperCase()} · {Math.round(logos[0].sizeBytes / 1024)} Ko</p>}
+              {drive.logos && <div className="mt-3"><BoutonDrive href={drive.logos} label="Mes logos sur Drive" /></div>}
             </div>
           </div>
         </section>
@@ -109,24 +111,27 @@ export function RecapCharte({ c, pieces, volet = "identite" }: { c: Charte; piec
             {c.policeTextes && <div className="rounded-[16px] bg-surface-2 p-3.5"><p className="text-[32px] leading-none text-title">Aa</p><p className="mt-2 text-[17px] font-extrabold leading-tight text-title">{c.policeTextes}</p><p className="mt-0.5 text-[12px] text-text">Textes et informations</p></div>}
           </div>
           {c.policesNote && <p className="mt-3 whitespace-pre-line text-[14px] text-title">{c.policesNote}</p>}
+          {drive.polices && <div className="mt-3"><BoutonDrive href={drive.polices} label="Mes polices sur Drive" /></div>}
         </Bloc>
       )}
       <Bloc icon={ImageIcon} t="Mon univers photographique">
           {c.photoTexte && <p className="text-[14px] leading-relaxed text-title">{c.photoTexte}</p>}
-          {photos.length === 0 ? (
+          {photos.length === 0 ? (drive.photos ? null : (
             <ul className={`grid grid-cols-2 gap-2 ${c.photoTexte ? "mt-3" : ""}`} aria-label="Emplacements des photos du site">
               {[0, 1, 2].map((i) => <li key={i} className={`flex items-center justify-center rounded-[16px] bg-surface-2 text-text/50 ${i === 0 ? "col-span-2 aspect-[16/9]" : "aspect-square"}`}><ImageIcon size={i === 0 ? 30 : 24} strokeWidth={1.5} /></li>)}
             </ul>
-          ) : (
+          )) : (
             <ul className={`grid gap-2 ${c.photoTexte ? "mt-3" : ""} ${photos.length === 1 ? "grid-cols-1" : photos.length <= 4 ? "grid-cols-2" : "grid-cols-3"}`}>
               {photos.map((p, i) => <li key={p.id} className={`overflow-hidden rounded-[16px] bg-surface-2 ${photos.length === 1 ? "aspect-[16/10]" : photos.length === 3 && i === 0 ? "col-span-2 aspect-[16/9]" : "aspect-square"}`}><img src={p.url!} alt="" className="size-full object-cover" /></li>)}
             </ul>
           )}
+          {drive.photos && <div className="mt-3"><BoutonDrive href={drive.photos} label="Mes photos sur Drive" /></div>}
       </Bloc>
       {style.length > 0 && <Bloc icon={LayoutIcon} t="Style"><ul className="divide-y divide-border text-[14px]">{style.map(([l, v]) => <li key={l} className="flex justify-between py-2"><span className="text-text">{l}</span><span className="font-bold text-title">{v}</span></li>)}</ul></Bloc>}
-      {autres.length > 0 && (
-        <Bloc icon={FolderIcon} t="Autres fichiers">
-          <ul className="grid gap-2">{autres.map((p) => <li key={p.id} className="flex items-center gap-3 rounded-[16px] bg-surface-2 p-2.5"><span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-surface text-[10px] font-bold uppercase text-text">{p.fileName.split(".").pop()?.slice(0, 4)}</span><div className="min-w-0 flex-1"><p className="truncate text-[14px] font-bold text-title">{p.fileName}</p><p className="text-[11px] text-text">{PIECE_KINDS[p.kind] ?? p.kind} · {fmtDate(p.createdAt)} · {Math.round(p.sizeBytes / 1024)} Ko</p></div>{p.url && <a href={p.url} target="_blank" rel="noreferrer" className="text-[13px] font-bold text-title underline underline-offset-2">Télécharger</a>}{p.action}</li>)}</ul>
+      {c.lienDrive && (
+        <Bloc icon={FolderIcon} t="Tous mes fichiers de marque">
+          <p className="text-[14px] text-text">Logos, photos, polices et autres fichiers, à télécharger depuis votre dossier Drive.</p>
+          <div className="mt-3"><BoutonDrive href={c.lienDrive} label="Ouvrir le dossier Drive" /></div>
         </Bloc>
       )}
       {!logoPrincipal && c.couleurs.length === 0 && !c.policeTitres && !c.photoTexte && <p className="text-sm text-text">Cette partie n’est pas encore renseignée.</p>}
