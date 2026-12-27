@@ -1,4 +1,5 @@
 import { UrlSelect } from "@/components/crm/url-select";
+import { Bascule } from "@/components/ui/onglets";
 import Link from "next/link";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -90,9 +91,7 @@ export default async function CalendrierPage({ searchParams }: { searchParams: P
           <Link href={href({ d: nextD })} aria-label="Suivant" className="flex size-9 items-center justify-center rounded-full border border-border text-text hover:text-title"><ChevronRightIcon size={17} /></Link>
         </div>
         <h1 className="text-xl capitalize">{titre}</h1>
-        <div className="ml-auto flex rounded-full border border-border p-0.5 text-sm">
-          {VUES.map((x) => <Link key={x.v} href={href({ vue: x.v })} className={cn("rounded-full px-3 py-1.5", vue === x.v ? "bg-title font-semibold text-bg" : "text-text hover:text-title")}>{x.label}</Link>)}
-        </div>
+        <Bascule className="ml-auto" label="Vue du calendrier" items={VUES.map((x) => ({ href: href({ vue: x.v }), label: x.label, actif: vue === x.v }))} />
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
         <UrlSelect className="w-full sm:w-56" label="Agenda de" value={chips.some((c) => c.id === who) ? who : "me"} options={chips.map((c) => ({ value: c.id, label: c.label, href: href({ c: c.id }) }))} />

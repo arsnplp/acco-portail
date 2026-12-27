@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Onglets } from "@/components/ui/onglets";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { can } from "@/lib/permissions";
@@ -34,7 +35,7 @@ export default async function PilotagePage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const onglet: Onglet = (ONGLETS.some(([k]) => k === sp.onglet) ? sp.onglet : "vue") as Onglet;
   const nav = (
-    <nav className="mb-5 -mx-4 border-b border-border px-4"><ul className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{ONGLETS.map(([k, l]) => <li key={k} className="shrink-0"><Link replace href={`/admin/pilotage${k === "vue" ? "" : `?onglet=${k}`}`} className={cn("-mb-px block border-b-2 px-2.5 py-2.5 text-sm", onglet === k ? "border-title font-semibold text-title" : "border-transparent text-text hover:text-title")}>{l}</Link></li>)}</ul></nav>
+    <Onglets className="mt-0 mb-6" label="Sections du pilotage" items={ONGLETS.map(([k, l]) => ({ href: `/admin/pilotage${k === "vue" ? "" : `?onglet=${k}`}`, label: l, actif: onglet === k }))} />
   );
   return (
     <AdminPage title="Pilotage" subtitle="Les chiffres de l’agence : finance, commercial, production et clients." photo="pilotage" sombre wide>

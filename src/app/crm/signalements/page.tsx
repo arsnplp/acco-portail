@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bascule } from "@/components/ui/onglets";
 import { CheckIcon, MegaphoneIcon } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { commerciaux } from "@/lib/commerciaux";
@@ -34,9 +35,6 @@ export default async function SignalementsPage({ searchParams }: { searchParams:
   ]);
   const items = vue === "faits" ? faits : enCours;
   const countOf = (id: string) => counts.find((c) => c.versId === id)?._count ?? 0;
-  const onglet = (v: string, label: string, n: number) => (
-    <Link href={href({ v })} className={cn("rounded-full px-3 py-1.5 text-sm", vue === v ? "bg-title font-semibold text-bg" : "text-text hover:text-title")}>{label} <span className={vue === v ? "opacity-70" : "text-xs"}>{n}</span></Link>
-  );
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 lg:px-8 lg:py-8">
@@ -45,7 +43,7 @@ export default async function SignalementsPage({ searchParams }: { searchParams:
           <h1 className="text-2xl">Signalements</h1>
           <p className="mt-1 text-sm text-text">Demandes de la Direction aux commerciaux sur des fiches prospects : en cours, puis faites pour vérification.</p>
         </div>
-        <div className="flex rounded-full border border-border p-0.5">{onglet("cours", "En cours", enCours.length)}{onglet("faits", "Faits", nFaits)}</div>
+        <Bascule label="Signalements en cours ou faits" items={[{ href: href({ v: "cours" }), label: `En cours ${enCours.length}`, actif: vue === "cours" }, { href: href({ v: "faits" }), label: `Faits ${nFaits}`, actif: vue === "faits" }]} />
       </div>
 
       <div className="mt-5 flex gap-2 overflow-x-auto pb-1">

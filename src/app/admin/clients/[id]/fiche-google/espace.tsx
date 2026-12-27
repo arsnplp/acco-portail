@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Onglets } from "@/components/ui/onglets";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, BellIcon, CheckIcon, ClockIcon, ExternalLinkIcon, ListChecksIcon, MessageSquareIcon, NewspaperIcon, SettingsIcon, StarIcon } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -6,7 +7,7 @@ import type { CurrentUser } from "@/lib/auth";
 import { estExterne } from "@/lib/permissions";
 import { teamName, fmtDayTime } from "@/lib/crm";
 import { fmtDate } from "@/lib/format";
-import { businessApiEnabled } from "@/lib/reviews-provider";
+import { businessApiEnabled, getReviewsProvider } from "@/lib/reviews-provider";
 import { ACCES_LABEL, CHECKLIST, avisDuClient, avisParMois, lireFiche, noteFiche } from "@/lib/fiche-google";
 import { ActionsPublication, BasculeMode, BoutonSynchro, CaseChecklist, CaseDemande, FormReglages, NouvelleDemande, NouvellePublication, ReponseAvis } from "./forms";
 
@@ -44,9 +45,7 @@ export async function FicheGoogleEspace({ me, id, sp }: { me: CurrentUser; id: s
         </div>
         {client.gmbUrl && <a href={client.gmbUrl} target="_blank" rel="noreferrer" className="acco-portalbtn">Ouvrir sur Google <ExternalLinkIcon size={14} aria-hidden /></a>}
       </div>
-      <nav className="acco-client-tabs" aria-label="Onglets de la fiche Google">
-        {ONGLETS.map(([k, l]) => <Link replace key={k} href={k === "demandes" ? base : `${base}?onglet=${k}`} className={onglet === k ? "active" : ""}>{l}{k === "avis" && avis.sansReponse > 0 ? ` (${avis.sansReponse})` : ""}</Link>)}
-      </nav>
+      <Onglets label="Onglets de la fiche Google" items={ONGLETS.map(([k, l]) => ({ href: k === "demandes" ? base : `${base}?onglet=${k}`, label: <>{l}{k === "avis" && avis.sansReponse > 0 ? ` (${avis.sansReponse})` : ""}</>, actif: onglet === k }))} />
 
       {onglet === "demandes" && <Demandes clientId={id} fiche={fiche} />}
       {onglet === "avis" && <Avis clientId={id} fiche={fiche} avis={avis} />}
@@ -68,7 +67,7 @@ export async function FicheGoogleEspace({ me, id, sp }: { me: CurrentUser; id: s
       )}
       {onglet === "publications" && <Publications clientId={id} fiche={fiche} />}
       {onglet === "historique" && <Historique fiche={fiche} avis={avis.avis} />}
-      {onglet === "reglages" && <Reglages clientId={id} gmbUrl={client.gmbUrl} fiche={fiche} externe={estExterne(me)} lies={avis.lies} />}
+      {onglet === "reglages" && <Reglages clientId={id} gmbUrl={client.gmbUrl} fiche={fiche} externe={estExterne(me)} locationId={avis.locationId} synchroLe={avis.synchroLe} />}
     </main>
   );
 }
@@ -105,9 +104,9 @@ function Avis({ clientId, fiche, avis }: { clientId: string; fiche: Fiche; avis:
   return (
     <div className="acco-client-columns">
       <div className="acco-client-left">
-        <Carte icon={MessageSquareIcon} titre="Avis et réponses" className="exchange" action={avis.lies.length > 0 ? <BoutonSynchro clientId={clientId} /> : undefined}>
-          {avis.lies.length === 0 && <p className="acco-empty">Aucun site n’est relié à la fiche Google : les avis ne remontent pas encore (voir Réglages).</p>}
-          {avis.lies.length > 0 && tries.length === 0 && <p className="acco-empty">Aucun avis pour l’instant.</p>}
+        <Carte icon={MessageSquareIcon} titre="Avis et réponses" className="exchange" action={avis.relie ? <BoutonSynchro clientId={clientId} /> : undefined}>
+          {!avis.relie && <p className="acco-empty">La fiche Google n’est pas encore reliée : les avis ne remontent pas (voir Réglages).</p>}
+          {avis.relie && tries.length === 0 && <p className="acco-empty">Aucun avis pour l’instant.</p>}
           {tries.map((r) => (
             <article key={r.id} className="border-b border-[#edeff2] py-3.5 last:border-b-0">
               <div className="flex items-center gap-2 text-[13px]">
@@ -202,32 +201,28 @@ function Historique({ fiche, avis }: { fiche: Fiche; avis: AvisClient["avis"] })
   );
 }
 
-async function Reglages({ clientId, gmbUrl, fiche, externe, lies }: { clientId: string; gmbUrl: string | null; fiche: Fiche; externe: boolean; lies: AvisClient["lies"] }) {
-  const [api, membres, sites] = await Promise.all([
+async function Reglages({ clientId, gmbUrl, fiche, externe, locationId, synchroLe }: { clientId: string; gmbUrl: string | null; fiche: Fiche; externe: boolean; locationId: string | null; synchroLe: Date | null }) {
+  const [api, membres] = await Promise.all([
     businessApiEnabled(),
     prisma.user.findMany({ where: { role: { not: "CLIENT" } }, orderBy: { firstName: "asc" }, select: { id: true, firstName: true, email: true, role: true } }),
-    prisma.site.findMany({ where: { clientId }, select: { id: true, name: true, googleLocationId: true } }),
   ]);
+  // Fiches Google accessibles au compte Acco connecté (si l'API est branchée) : la fiche se choisit dans la liste.
+  const fiches = api && !externe ? await ((await getReviewsProvider())?.listLocations().catch(() => []) ?? []) : [];
   return (
     <div className="acco-client-columns">
       <Carte icon={SettingsIcon} titre="Réglages de la fiche">
         {externe ? (
           <div className="space-y-1 text-[13px]"><p>{gmbUrl ? <a href={gmbUrl} target="_blank" rel="noreferrer" className="text-[#2458f5] hover:underline">{gmbUrl}</a> : "Lien de la fiche non renseigné."}</p><p>{ACCES_LABEL[fiche.acces]}</p></div>
         ) : (
-          <FormReglages clientId={clientId} gmbUrl={gmbUrl} acces={fiche.acces} prestataireId={fiche.prestataireId} membres={membres.map((m) => ({ id: m.id, nom: `${teamName(m)}${m.role === "EXPERT" ? " (prestataire)" : ""}` }))} />
+          <FormReglages clientId={clientId} gmbUrl={gmbUrl} acces={fiche.acces} prestataireId={fiche.prestataireId} locationId={locationId} fiches={fiches.map((f) => ({ id: f.id, nom: `${f.title}${f.address ? ` · ${f.address}` : ""}` }))}
+            membres={membres.map((m) => ({ id: m.id, nom: `${teamName(m)}${m.role === "EXPERT" ? " (prestataire)" : ""}` }))} />
         )}
       </Carte>
       <Carte icon={ExternalLinkIcon} titre="Connexion à Google">
         <p className="text-[13px]"><b>API Google Business Profile :</b> {api ? "activée" : "non activée (Paramètres → Connecteurs)"}</p>
-        <p className="mt-3 text-[11px] font-bold tracking-[0.06em] text-[#626b7e] uppercase">Site relié à la fiche (source des avis)</p>
-        {sites.length === 0 && <p className="acco-empty">Ce client n’a pas de site.</p>}
-        {sites.map((s) => (
-          <Link key={s.id} href={`/admin/sites/${s.id}?onglet=reglages`} className="acco-request-row">
-            <span>{s.name}</span>
-            <small>{s.googleLocationId ? "Relié" : "Non relié : choisir la fiche"}</small>
-          </Link>
-        ))}
-        {lies.length === 0 && sites.length > 0 && <p className="mt-2 text-[11px] text-[#788092]">La fiche se choisit dans les réglages du site (module Avis actif), puis les avis remontent ici.</p>}
+        <p className="mt-2 text-[13px]"><b>Fiche reliée :</b> {locationId ? <span className="break-all">{fiches.find((f) => f.id === locationId)?.title ?? locationId}</span> : "aucune"}</p>
+        <p className="mt-2 text-[13px]"><b>Dernière synchronisation :</b> {synchroLe ? fmtDayTime(synchroLe) : "jamais"}</p>
+        <p className="mt-3 text-[11px] text-[#788092]">La fiche appartient au client, qu’il ait un site ou non. Une fois reliée, les avis remontent chaque jour et à la demande (onglet Avis).</p>
       </Carte>
     </div>
   );

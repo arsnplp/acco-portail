@@ -63,7 +63,6 @@ export async function updateSite(siteId: string, _prev: ActionState, formData: F
         goLiveAutoriseAt: goesLive && !before.goLiveAutoriseAt ? new Date() : before.goLiveAutoriseAt,
         goLiveAutoriseParId: goesLive && !before.goLiveAutoriseAt ? admin.id : before.goLiveAutoriseParId,
         searchConsoleProp,
-        googleLocationId: gestion ? d.googleLocationId?.trim() || null : before.googleLocationId,
         repoUrl: d.repoUrl?.trim() || null,
         repoBranch: d.repoBranch?.trim() || null,
         repoRoot: d.repoRoot?.trim().replace(/^\/+|\/+$/g, "") || null,
@@ -150,14 +149,6 @@ export async function syncSearchConsole(siteId: string, _prev: SyncState, formDa
   if (!res.real) return { error: "Chiffres de démo : Google n’est pas connecté ou la propriété Search Console du site est vide." };
   if (res.months === 0) return { error: "Google n’a renvoyé aucun mois : la propriété est-elle la bonne ?" };
   return { ok: `${res.months} mois récupérés depuis Google. Récap mensuel automatique activé. ${recap}` };
-}
-
-export async function syncReviewsAction(siteId: string) {
-  await requireGestionnaire();
-  const { syncReviews } = await import("@/lib/reviews");
-  await syncReviews(siteId, { notify: true });
-  revalidatePath(`/admin/sites/${siteId}`);
-  revalidatePath(`/sites/${siteId}/avis`);
 }
 
 export async function checkSiteNow(siteId: string) {

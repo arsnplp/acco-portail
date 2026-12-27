@@ -1,4 +1,5 @@
 import { PromptFormulaire } from "./prompt-formulaire";
+import { Onglets } from "@/components/ui/onglets";
 import { isGestionnaire, requireTeam } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -12,9 +13,8 @@ import { CHANGE_STATUS, SITE_STATUS } from "@/lib/labels";
 import { fmtDateShort, daysUntil } from "@/lib/format";
 import { parisDay, teamName } from "@/lib/crm";
 import { SiteForms } from "./forms";
-import { addAssetRequest, syncReviewsAction, checkSiteNow } from "../actions";
+import { addAssetRequest, checkSiteNow } from "../actions";
 import { Dot } from "@/components/ui/badge";
-import { businessApiEnabled, getReviewsProvider } from "@/lib/reviews-provider";
 import { searchConsoleConfigured, listProperties } from "@/lib/google-search";
 import { SyncSearchConsoleForm, RecapHistory } from "./sync-form";
 import { connectedGoogleEmail } from "@/lib/google-oauth";
@@ -57,9 +57,7 @@ export default async function SiteAdminPage({ params, searchParams }: { params: 
   const externe = estExterne(me);
   const devs = await prisma.user.findMany({ where: { role: { in: ["ADMIN", "DEV", "EXPERT", "SPECIALISTE"] } }, orderBy: { firstName: "asc" }, select: { id: true, firstName: true, email: true } });
   const [googleOn, googleEmail, properties] = gestion && site.status === "EN_LIGNE" ? await Promise.all([searchConsoleConfigured(), connectedGoogleEmail(), listProperties()]) : [false, null, []];
-  const avisActive = site.subscriptions.some((x) => x.module === "AVIS");
-  const [bizApi, aiOn, turnstileSiteKey] = await Promise.all([businessApiEnabled(), aiConfigured(), getSecret("turnstile_site_key")]);
-  const locations = gestion && avisActive && bizApi ? await ((await getReviewsProvider())?.listLocations().catch(() => []) ?? []) : [];
+  const [aiOn, turnstileSiteKey] = await Promise.all([aiConfigured(), getSecret("turnstile_site_key")]);
   // Récap mensuel : vert si le mois écoulé est synchronisé et l'envoi automatique actif.
   const cible = moisDuRecap();
   const last = site.searchStats[0];
@@ -73,7 +71,6 @@ export default async function SiteAdminPage({ params, searchParams }: { params: 
   const fmtParis = (d: Date, withTime = false) => d.toLocaleString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric", ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}) });
   const envois = envoisRaw.map((r) => ({ mois: monthLabel(r.year, r.month), sentAt: r.sentAt ? fmtParis(r.sentAt) : null, clicks: r.clicks }));
   const prochainTxt = !prochain ? "" : prochain.enRetard ? "dans l’heure (envoi du mois en cours)" : fmtParis(prochain.date, true);
-  const reviewCount = avisActive ? await prisma.review.count({ where: { siteId: site.id } }) : 0;
   const [modifsFaites, commandes, docsAttendus] = await Promise.all([
     prisma.changeRequest.findMany({ where: { siteId: site.id, status: "TERMINEE" }, orderBy: { updatedAt: "desc" }, take: 30, select: { id: true, title: true, completedAt: true, updatedAt: true } }),
     prisma.order.findMany({ where: { siteId: site.id, status: "A_TRAITER" }, include: { offer: { select: { name: true } } } }),
@@ -83,11 +80,7 @@ export default async function SiteAdminPage({ params, searchParams }: { params: 
 
   return (
     <AdminPage title={site.name} back={{ href: `/admin/clients/${site.clientId}`, label: site.client.name }} action={<Badge tone={SITE_STATUS[site.status].tone}>{SITE_STATUS[site.status].label}</Badge>}>
-      <nav className="mt-2 mb-6 flex flex-wrap gap-1" aria-label="Onglets de la prestation">
-        {ONGLETS_SITE.map(([k, label]) => (
-          <Link replace key={k} href={`/admin/sites/${site.id}${k === "demandes" ? "" : `?onglet=${k}`}`} className={`rounded-full px-4 py-2 text-[13px] font-bold ${onglet === k ? "bg-[#111] text-white" : "text-text hover:bg-surface-2 hover:text-title"}`}>{label}</Link>
-        ))}
-      </nav>
+      <Onglets className="mt-0" label="Onglets de la prestation" items={ONGLETS_SITE.map(([k, label]) => ({ href: `/admin/sites/${site.id}${k === "demandes" ? "" : `?onglet=${k}`}`, label, actif: onglet === k }))} />
 
       {onglet === "demandes" && (
         <>
@@ -228,19 +221,9 @@ export default async function SiteAdminPage({ params, searchParams }: { params: 
           {site.subscriptions.length === 0 && <p className="text-sm text-text">Aucun abonnement actif sur ce site.</p>}
           {site.subscriptions.map((s) => <Badge key={s.id} tone={s.module === "NONE" ? "neutral" : "green"}>{s.label}</Badge>)}
         </div>
-        {gestion && avisActive && (
-          <>
-            <SectionTitle icon={StarIcon}>Avis Google</SectionTitle>
-            <Card className="space-y-2">
-              <p className="text-xs text-text">
-                {bizApi ? (site.googleLocationId ? `Fiche liée : ${site.googleLocationId}` : <span className="text-yellow">Choisissez la fiche Google dans les paramètres ci-dessous.</span>) : "Mode démo : avis d’exemple tant que Google n’a pas validé l’accès à l’API Business Profile (à activer dans Paramètres → Clés et services)."}
-                {" "}{reviewCount} avis en base · dernière synchro : {site.reviewsSyncedAt ? fmtDateShort(site.reviewsSyncedAt) : "jamais"}.
-              </p>
-              <form action={syncReviewsAction.bind(null, site.id)}><SubmitButton size="sm" variant="secondary" pendingLabel="Synchro…">Synchroniser les avis</SubmitButton></form>
-            </Card>
-          </>
-        )}
-        <SiteForms gestion={gestion} datesOk={can(me, "dates_production")} properties={properties} locations={locations} devs={devs.map((u) => ({ id: u.id, name: teamName(u) }))} site={{ id: site.id, name: site.name, url: site.url, previewUrl: site.previewUrl, screenshotUrl: site.screenshotUrl, status: site.status, projectStep: site.projectStep, searchConsoleProp: site.searchConsoleProp, googleLocationId: site.googleLocationId, repoUrl: site.repoUrl, repoBranch: site.repoBranch, repoRoot: site.repoRoot, developpeurId: site.developpeurId, deadlineV1: site.deadlineV1 ? parisDay(site.deadlineV1) : "", deadlineV2: site.deadlineV2 ? parisDay(site.deadlineV2) : "", deadlineLivraison: site.deadlineLivraison ? parisDay(site.deadlineLivraison) : "" }} />
+        <SectionTitle icon={StarIcon}>Fiche Google et avis</SectionTitle>
+        <Card className="text-sm text-text">La fiche Google, ses avis et ses réponses se gèrent dans l’espace Fiche Google du client (avec ou sans site). <Link href={`/admin/clients/${site.clientId}/fiche-google`} className="font-bold text-blue hover:underline">Ouvrir la Fiche Google</Link></Card>
+        <SiteForms gestion={gestion} datesOk={can(me, "dates_production")} properties={properties} devs={devs.map((u) => ({ id: u.id, name: teamName(u) }))} site={{ id: site.id, name: site.name, url: site.url, previewUrl: site.previewUrl, screenshotUrl: site.screenshotUrl, status: site.status, projectStep: site.projectStep, searchConsoleProp: site.searchConsoleProp, repoUrl: site.repoUrl, repoBranch: site.repoBranch, repoRoot: site.repoRoot, developpeurId: site.developpeurId, deadlineV1: site.deadlineV1 ? parisDay(site.deadlineV1) : "", deadlineV2: site.deadlineV2 ? parisDay(site.deadlineV2) : "", deadlineLivraison: site.deadlineLivraison ? parisDay(site.deadlineLivraison) : "" }} />
         </>
       )}
     </AdminPage>

@@ -25,7 +25,7 @@ export async function conseilsPourClient(clientId: string): Promise<Conseil[]> {
 export async function conseilsPourSite(siteId: string, force = false): Promise<Conseil[]> {
   const site = await prisma.site.findUnique({
     where: { id: siteId },
-    include: { client: { select: { name: true, gmbUrl: true, crmProspect: { select: { infos: true, lead: { select: { donnees: true } } } } } }, articles: { where: { statut: "PUBLIE" }, orderBy: { publieAt: "desc" }, take: 1 }, reviews: { orderBy: { publishedAt: "desc" }, take: 1 }, subscriptions: { where: { status: "ACTIF" }, select: { label: true, module: true, offer: { select: { name: true } } } }, _count: { select: { contactRequests: { where: { createdAt: { gte: new Date(Date.now() - 30 * 86400_000) } } } } } },
+    include: { client: { select: { name: true, gmbUrl: true, googleLocationId: true, reviewTotal: true, reviews: { orderBy: { publishedAt: "desc" }, take: 1, select: { publishedAt: true } }, crmProspect: { select: { infos: true, lead: { select: { donnees: true } } } } } }, articles: { where: { statut: "PUBLIE" }, orderBy: { publieAt: "desc" }, take: 1 }, subscriptions: { where: { status: "ACTIF" }, select: { label: true, module: true, offer: { select: { name: true } } } }, _count: { select: { contactRequests: { where: { createdAt: { gte: new Date(Date.now() - 30 * 86400_000) } } } } } },
   });
   if (!site) return [];
   if (!force && site.conseils && site.conseilsAt && Date.now() - site.conseilsAt.getTime() < 7 * 86400_000) {
@@ -35,8 +35,8 @@ export async function conseilsPourSite(siteId: string, force = false): Promise<C
 
   const infos = (site.client.crmProspect?.infos ?? site.client.crmProspect?.lead?.donnees ?? null) as LeadRow | null;
   const j = (d: Date | null | undefined) => (d ? Math.floor((Date.now() - d.getTime()) / 86400_000) : null);
-  const dernierAvis = j(site.reviews[0]?.publishedAt), dernierArticle = j(site.articles[0]?.publieAt);
-  const gmb = !!(site.client.gmbUrl || site.googleLocationId);
+  const dernierAvis = j(site.client.reviews[0]?.publishedAt), dernierArticle = j(site.articles[0]?.publieAt);
+  const gmb = !!(site.client.gmbUrl || site.client.googleLocationId);
   // Ce qu'ACCO fait déjà pour ce site (14.4) : on ne demande jamais au client de refaire une prestation vendue.
   const services = site.subscriptions.map((s) => `${s.label} ${s.offer?.name ?? ""} ${s.module}`.toLowerCase());
   const accoGereGoogle = services.some((s) => /google|gbp|fiche|avis/.test(s));
@@ -44,7 +44,7 @@ export async function conseilsPourSite(siteId: string, force = false): Promise<C
   const regles: Conseil[] = [];
   if (!gmb && !accoGereGoogle) regles.push({ id: "gmb", titre: "Créez (ou reliez) votre fiche Google", texte: "C’est la première chose que vos clients voient quand ils cherchent votre activité près de chez eux : adresse, horaires, photos, avis. Sans fiche, vous êtes invisible sur Google Maps.", priorite: 1, href: "https://www.google.com/business/", externe: true });
   else if (!accoGereGoogle) regles.push({ id: "gmb-post", titre: "Postez une actualité sur votre fiche Google", texte: "Une photo ou une info par semaine (nouveauté, promo, horaires) garde votre fiche vivante et la fait remonter dans Google Maps.", priorite: 2, href: site.client.gmbUrl ?? "https://business.google.com/", externe: true });
-  if ((site.reviewTotal ?? 0) < 20 || dernierAvis === null || dernierAvis > 45) regles.push({ id: "avis", titre: "Demandez des avis à vos clients satisfaits", texte: `${site.reviewTotal ? `Vous avez ${site.reviewTotal} avis` : "Vous avez peu d’avis"}${dernierAvis !== null ? `, le dernier date d’il y a ${dernierAvis} jours` : ""}. Un mot en fin de prestation, un QR code en caisse ou un message après coup suffisent.`, priorite: 1, href: `/sites/${siteId}/avis` });
+  if ((site.client.reviewTotal ?? 0) < 20 || dernierAvis === null || dernierAvis > 45) regles.push({ id: "avis", titre: "Demandez des avis à vos clients satisfaits", texte: `${site.client.reviewTotal ? `Vous avez ${site.client.reviewTotal} avis` : "Vous avez peu d’avis"}${dernierAvis !== null ? `, le dernier date d’il y a ${dernierAvis} jours` : ""}. Un mot en fin de prestation, un QR code en caisse ou un message après coup suffisent.`, priorite: 1, href: `/sites/${siteId}/avis` });
   if (accoGereContenu) regles.push({ id: "contenu-acco", titre: "Vos contenus et votre référencement sont pris en charge", texte: "Nous rédigeons et publions pour vous. Votre meilleure contribution : nous envoyer vos actualités, photos et idées de sujets.", priorite: 3, href: `/sites/${siteId}/documents` });
   else if (dernierArticle === null || dernierArticle > 60) regles.push({ id: "blog", titre: "Publiez une actualité sur votre site", texte: "Une nouvelle par mois (conseils, coulisses, réponses aux questions fréquentes) apporte de nouvelles visites depuis Google. Dites-nous le sujet.", priorite: 2, href: `/sites/${siteId}/blog` });
   if (infos && !infos.Facebook && !infos.Instagram) regles.push({ id: "reseaux", titre: "Animez vos réseaux sociaux", texte: "Aucune page Facebook ou Instagram trouvée. Une page simple avec vos réalisations et vos horaires rassure et renvoie vers votre site.", priorite: 2 });

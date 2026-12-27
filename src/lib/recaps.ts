@@ -107,7 +107,7 @@ export async function buildRecap(siteId: string, year: number, month: number, op
   const start = new Date(year, month - 1, 1), end = new Date(year, month, 1);
   const [contactCount, reviewCount] = await Promise.all([
     prisma.contactRequest.count({ where: { siteId, createdAt: { gte: start, lt: end } } }),
-    prisma.review.count({ where: { siteId, publishedAt: { gte: start, lt: end } } }),
+    prisma.review.count({ where: { clientId: site.clientId, publishedAt: { gte: start, lt: end } } }),
   ]);
   const topQueries = (stats.topQueries as { query: string; clicks: number }[]) ?? [];
   // Rédaction : gabarit sans IA en automatique (00.6) ; Claude seulement via redigerRecapIA (sur clic).

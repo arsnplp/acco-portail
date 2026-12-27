@@ -79,7 +79,7 @@ export async function marquerDemande(clientId: string, id: string, fait: boolean
 
 /** Avis : vérifie que l'avis appartient bien à un site de ce client. */
 async function avisDuClient(clientId: string, reviewId: string) {
-  return prisma.review.findFirst({ where: { id: reviewId, site: { clientId } }, select: { id: true, siteId: true, authorName: true, rating: true } });
+  return prisma.review.findFirst({ where: { id: reviewId, clientId }, select: { id: true, authorName: true, rating: true } });
 }
 
 export async function publierReponse(clientId: string, reviewId: string, _p: EtatFG, fd: FormData): Promise<EtatFG> {
@@ -89,7 +89,7 @@ export async function publierReponse(clientId: string, reviewId: string, _p: Eta
   const texte = String(fd.get("reponse") ?? "").trim().slice(0, 4000);
   if (!texte) return { error: "La réponse est vide." };
   const { publishReply } = await import("@/lib/reviews");
-  try { await publishReply(avis.siteId, avis.id, texte); } catch (e) { return { error: (e as Error).message }; }
+  try { await publishReply(clientId, avis.id, texte); } catch (e) { return { error: (e as Error).message }; }
   await modifierFiche(clientId, par, `Réponse publiée à l’avis ${avis.rating}/5 de ${avis.authorName}`, () => {});
   rafraichir(clientId);
   return { ok: "Réponse publiée sur Google." };
@@ -100,19 +100,19 @@ export async function proposerReponseIA(clientId: string, reviewId: string) {
   const avis = await avisDuClient(clientId, reviewId);
   if (!avis) return;
   const { proposerReponseAvis } = await import("@/lib/reviews");
-  await proposerReponseAvis(avis.siteId, avis.id, me.id);
+  await proposerReponseAvis(clientId, avis.id, me.id);
   rafraichir(clientId);
 }
 
 export async function synchroniserAvis(clientId: string): Promise<EtatFG> {
   await acces(clientId);
-  const sites = await prisma.site.findMany({ where: { clientId, googleLocationId: { not: null } }, select: { id: true } });
-  if (!sites.length) return { error: "Aucun site n’est lié à une fiche Google (Réglages)." };
   const { syncReviews } = await import("@/lib/reviews");
-  let nouveaux = 0;
-  try { for (const s of sites) nouveaux += (await syncReviews(s.id, { notify: true })).created; } catch (e) { return { error: (e as Error).message }; }
-  rafraichir(clientId);
-  return { ok: nouveaux ? `${nouveaux} nouvel${nouveaux > 1 ? "s" : ""} avis.` : "Avis à jour." };
+  try {
+    const r = await syncReviews(clientId, { notify: true });
+    if ("skipped" in r && r.skipped) return { error: r.skipped === "pas de fiche Google liée" ? "Aucune fiche Google n’est reliée (Réglages)." : "L’API Google Business Profile n’est pas activée (Paramètres → Connecteurs)." };
+    rafraichir(clientId);
+    return { ok: r.created ? `${r.created} nouvel${r.created > 1 ? "s" : ""} avis.` : "Avis à jour." };
+  } catch (e) { return { error: (e as Error).message }; }
 }
 
 export async function enregistrerReglages(clientId: string, _p: EtatFG, fd: FormData): Promise<EtatFG> {
@@ -122,8 +122,10 @@ export async function enregistrerReglages(clientId: string, _p: EtatFG, fd: Form
   if (url) { try { if (new URL(url).protocol !== "https:") throw 0; } catch { return { error: "Collez le lien complet de la fiche (https://…)." }; } }
   const accesAcco = String(fd.get("acces") ?? "AUCUN") as AccesAcco;
   const prestataireId = String(fd.get("prestataireId") ?? "") || null;
+  const googleLocationId = String(fd.get("googleLocationId") ?? "").trim() || null;
+  if (googleLocationId && !/^accounts\/[^/]+\/locations\/[^/]+$/.test(googleLocationId)) return { error: "Identifiant de fiche attendu : accounts/…/locations/…" };
   if (prestataireId && !(await prisma.user.count({ where: { id: prestataireId, role: { not: "CLIENT" } } }))) return { error: "Membre introuvable." };
-  await prisma.client.update({ where: { id: clientId }, data: { gmbUrl: url || null } });
+  await prisma.client.update({ where: { id: clientId }, data: { gmbUrl: url || null, googleLocationId } });
   await modifierFiche(clientId, par, "Réglages de la fiche modifiés", (f) => {
     f.acces = ["PROPRIETAIRE", "GESTIONNAIRE", "AUCUN"].includes(accesAcco) ? accesAcco : "AUCUN";
     f.prestataireId = prestataireId;

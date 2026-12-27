@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bascule } from "@/components/ui/onglets";
 import { ListChecksIcon } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireTeam } from "@/lib/auth";
@@ -48,7 +49,7 @@ export default async function TachesPage({ searchParams }: { searchParams: Promi
   return (
     <AdminPage title="Tâches" subtitle="Les tâches de l’équipe, client par client." photo="services" wide>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex rounded-full border border-border p-0.5 text-sm"><Link href={href({ vue: "moi", qui: "" })} className={cn("rounded-full px-3 py-1.5", vue === "moi" ? "bg-title font-semibold text-bg" : "text-text hover:text-title")}>Mes tâches</Link><Link href={href({ vue: "equipe" })} className={cn("rounded-full px-3 py-1.5", vue === "equipe" ? "bg-title font-semibold text-bg" : "text-text hover:text-title")}>Équipe</Link></div>
+        <Bascule label="Tâches de qui" items={[{ href: href({ vue: "moi", qui: "" }), label: "Mes tâches", actif: vue === "moi" }, { href: href({ vue: "equipe" }), label: "Équipe", actif: vue === "equipe" }]} />
         <form method="get" action="/admin/taches" className="flex flex-1 flex-wrap items-center gap-2">
           <input type="hidden" name="vue" value={vue} />
           {vue === "equipe" && <MultiSelect name="qui" label="Toute l’équipe" defaultValue={fqui} options={membres.map((m) => ({ value: m.id, label: m.name }))} />}

@@ -13,14 +13,12 @@ export async function SatisfactionOnglet({ clientId }: Ctx) {
     referralsMade: { orderBy: { createdAt: "desc" }, include: { referred: { select: { id: true, name: true } } } },
     referredBy: { include: { referrer: { select: { id: true, name: true } } } },
     reviewPrompts: { orderBy: { shownAt: "desc" }, take: 10 },
-    sites: { select: { id: true, name: true, reviewAverage: true, reviewTotal: true, reviewsSyncedAt: true } },
   } });
   return (
     <div className="space-y-6">
       <SectionTitle icon={StarIcon}>Satisfaction</SectionTitle>
       <ul className="divide-y divide-border rounded-card border border-border bg-surface text-sm">
-        {client.sites.map((s) => <li key={s.id} className="px-4 py-2"><span className="text-title">{s.name}</span> <span className="text-xs text-text">· {s.reviewAverage ? `${s.reviewAverage.toFixed(1)}/5 sur ${s.reviewTotal ?? 0} avis Google (relevé le ${s.reviewsSyncedAt ? fmtDate(s.reviewsSyncedAt) : "—"})` : "pas d’avis relevés (API Business Profile non activée ou fiche non liée)"}</span></li>)}
-        {client.sites.length === 0 && <li className="px-4 py-2 text-text">Aucun site.</li>}
+        <li className="px-4 py-2"><span className="text-title">Fiche Google</span> <span className="text-xs text-text">· {client.reviewAverage ? `${client.reviewAverage.toFixed(1)}/5 sur ${client.reviewTotal ?? 0} avis Google (relevé le ${client.reviewsSyncedAt ? fmtDate(client.reviewsSyncedAt) : "—"})` : "pas d’avis relevés (API Business Profile non activée ou fiche non reliée)"}</span></li>
       </ul>
       {client.reviewPrompts.length > 0 && <p className="text-xs text-text">Sollicitations d’avis affichées au client : {client.reviewPrompts.map((p) => `${p.trigger.toLowerCase().replace(/_/g, " ")} (${fmtDate(p.shownAt)}, ${p.state.toLowerCase()})`).join(" · ")}</p>}
       <p className="text-xs text-muted">Questionnaires de satisfaction : à mettre en place (section 15, non tranché) ; aucun score n’est inventé.</p>

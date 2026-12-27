@@ -65,21 +65,20 @@ export const noteFiche = (f: FicheGoogle) => Math.round((CHECKLIST.filter(([k]) 
 
 export const nouvelId = () => Math.random().toString(36).slice(2, 10);
 
-/** Avis Google du client (tous ses sites liés à une fiche) et chiffres clés. */
+/** Avis Google du client (sa fiche reliée, avec ou sans site) et chiffres clés. */
 export async function avisDuClient(clientId: string) {
-  const sites = await prisma.site.findMany({ where: { clientId }, select: { id: true, name: true, googleLocationId: true, reviewAverage: true, reviewTotal: true, reviewsSyncedAt: true } });
-  const ids = sites.map((s) => s.id);
-  const avis = ids.length ? await prisma.review.findMany({ where: { siteId: { in: ids } }, orderBy: { publishedAt: "desc" }, take: 300 }) : [];
-  const lies = sites.filter((s) => s.googleLocationId);
-  const totalGoogle = lies.reduce((a, s) => a + (s.reviewTotal ?? 0), 0);
-  const moyenneGoogle = totalGoogle ? lies.reduce((a, s) => a + (s.reviewAverage ?? 0) * (s.reviewTotal ?? 0), 0) / totalGoogle : null;
-  const moyenneLocale = avis.length ? avis.reduce((a, r) => a + r.rating, 0) / avis.length : null;
+  const [client, avis] = await Promise.all([
+    prisma.client.findUniqueOrThrow({ where: { id: clientId }, select: { googleLocationId: true, reviewAverage: true, reviewTotal: true, reviewsSyncedAt: true } }),
+    prisma.review.findMany({ where: { clientId }, orderBy: { publishedAt: "desc" }, take: 300 }),
+  ]);
   return {
-    sites, lies, avis,
-    total: totalGoogle || avis.length,
-    moyenne: moyenneGoogle ?? moyenneLocale,
+    relie: !!client.googleLocationId,
+    locationId: client.googleLocationId,
+    avis,
+    total: client.reviewTotal ?? avis.length,
+    moyenne: client.reviewAverage ?? (avis.length ? avis.reduce((a, r) => a + r.rating, 0) / avis.length : null),
     sansReponse: avis.filter((r) => !r.reply).length,
-    synchroLe: lies.map((s) => s.reviewsSyncedAt).filter(Boolean).sort((a, b) => b!.getTime() - a!.getTime())[0] ?? null,
+    synchroLe: client.reviewsSyncedAt,
   };
 }
 

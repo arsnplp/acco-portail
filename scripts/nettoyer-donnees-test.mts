@@ -80,9 +80,9 @@ if (url && key) {
 console.log(`✓ ${dc.count} client(s) de démo et ${accounts.length} compte(s) de test supprimés`);
 
 // 4. Avis d'exemple
-const sitesAvis = await prisma.review.findMany({ where: { source: "DEMO" }, distinct: ["siteId"], select: { siteId: true } });
+const clientsAvis = await prisma.review.findMany({ where: { source: "DEMO" }, distinct: ["clientId"], select: { clientId: true } });
 const rv = await prisma.review.deleteMany({ where: { source: "DEMO" } });
-await prisma.site.updateMany({ where: { id: { in: sitesAvis.map((s) => s.siteId) } }, data: { reviewAverage: null, reviewTotal: null, reviewsSyncedAt: null } });
+await prisma.client.updateMany({ where: { id: { in: clientsAvis.map((c) => c.clientId) } }, data: { reviewAverage: null, reviewTotal: null, reviewsSyncedAt: null } });
 console.log(`✓ ${rv.count} avis d’exemple supprimé(s)`);
 
 // 5. Chiffres de démo

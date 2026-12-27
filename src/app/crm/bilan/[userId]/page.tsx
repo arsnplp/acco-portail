@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bascule } from "@/components/ui/onglets";
 import { notFound, redirect } from "next/navigation";
 import type { PeriodeBilan } from "@prisma/client";
 import { ChevronLeftIcon, ChevronRightIcon, ClipboardListIcon, HistoryIcon, TargetIcon } from "lucide-react";
@@ -42,9 +43,7 @@ export default async function BilanPage({ params, searchParams }: { params: Prom
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <Avatar initials={initialsOf(teamName(u))} src={u.avatarUrl} size={44} />
         <div><h1 className="text-2xl">{teamName(u)}</h1><p className="text-sm text-text">Bilan individuel · résultats lus dans Prospection et Suivi</p></div>
-        <div className="ml-auto flex rounded-full border border-border p-0.5 text-sm">
-          {PERIODES.map((p) => <Link key={p.key} href={href({ periode: p.key, debut: new Date() })} className={cn("rounded-full px-3 py-1.5", periode === p.key ? "bg-title font-semibold text-bg" : "text-text hover:text-title")}>{p.label}</Link>)}
-        </div>
+        <Bascule className="ml-auto" label="Période" items={PERIODES.map((p) => ({ href: href({ periode: p.key, debut: new Date() }), label: p.label, actif: periode === p.key }))} />
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-2 rounded-card border border-border bg-surface px-3 py-2">

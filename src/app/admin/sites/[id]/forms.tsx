@@ -9,9 +9,9 @@ import { SectionTitle } from "@/components/ui/card";
 import { PROJECT_STEPS } from "@/lib/labels";
 import { PlusIcon, SettingsIcon } from "lucide-react";
 
-type SiteInfo = { id: string; name: string; url: string | null; previewUrl: string | null; screenshotUrl: string | null; status: SiteStatus; projectStep: ProjectStep; searchConsoleProp: string | null; googleLocationId: string | null; repoUrl: string | null; repoBranch: string | null; repoRoot: string | null; developpeurId: string | null; deadlineV1: string; deadlineV2: string; deadlineLivraison: string };
+type SiteInfo = { id: string; name: string; url: string | null; previewUrl: string | null; screenshotUrl: string | null; status: SiteStatus; projectStep: ProjectStep; searchConsoleProp: string | null; repoUrl: string | null; repoBranch: string | null; repoRoot: string | null; developpeurId: string | null; deadlineV1: string; deadlineV2: string; deadlineLivraison: string };
 
-export function SiteForms({ site, gestion = false, datesOk = false, properties = [], locations = [], devs = [] }: { site: SiteInfo; gestion?: boolean; datesOk?: boolean; properties?: string[]; locations?: { id: string; title: string; address?: string }[]; devs?: { id: string; name: string }[] }) {
+export function SiteForms({ site, gestion = false, datesOk = false, properties = [], devs = [] }: { site: SiteInfo; gestion?: boolean; datesOk?: boolean; properties?: string[]; devs?: { id: string; name: string }[] }) {
   const [s1, a1] = useActionState<ActionState, FormData>(updateSite.bind(null, site.id), {});
   const [s2, a2] = useActionState<ActionState, FormData>(addHistoryEntry.bind(null, site.id), {});
   return (
@@ -47,13 +47,6 @@ export function SiteForms({ site, gestion = false, datesOk = false, properties =
           <Field label="Propriété Search Console">
             <Input name="searchConsoleProp" list="sc-properties" defaultValue={site.searchConsoleProp ?? ""} placeholder="sc-domain:monsite.fr" />
             <datalist id="sc-properties">{properties.map((p) => <option key={p} value={p} />)}</datalist>
-          </Field>
-          <Field label="Fiche Google">
-            {locations.length > 0 ? (
-              <Select name="googleLocationId" defaultValue={site.googleLocationId ?? ""}><option value="">Aucune</option>{locations.map((l) => <option key={l.id} value={l.id}>{l.title}{l.address ? ` · ${l.address}` : ""}</option>)}</Select>
-            ) : (
-              <Input name="googleLocationId" defaultValue={site.googleLocationId ?? ""} placeholder="accounts/123/locations/456" />
-            )}
           </Field>
           </>}
         </div>

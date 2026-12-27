@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bascule } from "@/components/ui/onglets";
 import { FileSignatureIcon } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireTeam } from "@/lib/auth";
@@ -11,7 +12,6 @@ import { Empty } from "@/components/ui/empty";
 import { CONTRAT_STATUT } from "@/lib/contrats";
 import { daysUntil, fmtDate, fmtPrice } from "@/lib/format";
 import { teamName, matchRecherche } from "@/lib/crm";
-import { cn } from "@/lib/cn";
 import type { ContratStatut } from "@prisma/client";
 
 export const metadata = { title: "Contrats" };
@@ -33,7 +33,7 @@ export default async function ContratsPage({ searchParams }: { searchParams: Pro
   return (
     <AdminPage title="Contrats" action={<Link href="/admin/contrats/nouveau" className="inline-flex h-9 items-center rounded-card bg-title px-3 text-sm font-semibold text-bg hover:bg-text-strong">Nouveau contrat</Link>}>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="flex rounded-full border border-border p-0.5 text-sm">{VUES.map(([k, l]) => <Link replace key={k} href={`/admin/contrats?vue=${k}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className={cn("rounded-full px-3 py-1.5", vue[0] === k ? "bg-title font-semibold text-bg" : "text-text hover:text-title")}>{l}</Link>)}</div>
+        <Bascule label="Vue des contrats" items={VUES.map(([k, l]) => ({ href: `/admin/contrats?vue=${k}${q ? `&q=${encodeURIComponent(q)}` : ""}`, label: l, actif: vue[0] === k }))} />
         <form method="get" action="/admin/contrats" className="flex flex-1 gap-2"><input type="hidden" name="vue" value={vue[0]} /><input name="q" defaultValue={q} placeholder="Référence, titre, société" className="h-10 min-w-40 flex-1 rounded-full border border-border bg-surface px-4 text-sm text-title outline-none placeholder:text-muted focus:border-blue" /><button type="submit" className="h-10 rounded-full border border-border px-4 text-sm text-text hover:text-title">Filtrer</button></form>
       </div>
       {visibles.length === 0 ? <Empty icon={FileSignatureIcon} title="Aucun contrat" text="Le générateur se lance depuis la fiche d’un prospect (Prospection) ou d’un client (Suivi)." /> : (

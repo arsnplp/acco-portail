@@ -296,6 +296,10 @@ model Client {
   engagementDebut      DateTime?
   engagementFin        DateTime?
   gmbUrl               String? // fiche Google Business Profile
+  googleLocationId     String? // fiche Google reliée (API Business Profile) : la fiche appartient au client, pas au site
+  reviewsSyncedAt      DateTime?
+  reviewAverage        Float?
+  reviewTotal          Int?
   reference            Boolean      @default(false) // client référence : épinglé en tête de liste, appui pour les argumentaires
   alerteContactAt      DateTime? // dernière alerte « aucun contact depuis 60 jours » envoyée au commercial
   logoPath             String? // logo déposé (bucket documents, dossier logos/<clientId>), recadré carré côté serveur
@@ -337,6 +341,7 @@ model Client {
   referralsMade     Referral[]         @relation("ReferralsMade")
   referredBy        Referral?          @relation("ReferredClient")
   reviewPrompts     ReviewPrompt[]
+  reviews           Review[]
   notifications     Notification[]
   referralCode      String             @unique @default(cuid())
   crmProspect       Prospect?
@@ -1158,7 +1163,8 @@ model MonthlyRecap {
 
 model Review {
   id             String       @id @default(cuid())
-  siteId         String
+  clientId       String // la fiche Google appartient au client (avec ou sans site)
+  siteId         String? // ancien rattachement (avant l'espace Fiche Google), facultatif
   source         ReviewSource @default(DEMO)
   externalId     String? // id Google
   authorName     String
@@ -1171,11 +1177,15 @@ model Review {
   publishedAt    DateTime
   createdAt      DateTime     @default(now())
 
-  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  site   Site?  @relation(fields: [siteId], references: [id], onDelete: SetNull)
 
   @@unique([siteId, externalId])
+  @@unique([clientId, externalId])
+  @@index([clientId, publishedAt])
   @@index([siteId, publishedAt])
 }
+
 
 // ─────────────────────────────────────────────────────────────
 // Demandes de modification

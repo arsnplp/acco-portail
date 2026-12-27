@@ -17,7 +17,7 @@ export async function publishReviewReply(siteId: string, reviewId: string, _prev
   const text = String(formData.get("reply") ?? "").trim();
   if (text.length < 5) return { error: "Écrivez au moins quelques mots." };
   try {
-    await publishReply(site.id, reviewId, text.slice(0, 4000));
+    await publishReply(site.clientId, reviewId, text.slice(0, 4000));
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Publication impossible." };
   }
@@ -27,7 +27,7 @@ export async function publishReviewReply(siteId: string, reviewId: string, _prev
 
 export async function regenerateSuggestion(siteId: string, reviewId: string) {
   const { site, client } = await requireClientSite(siteId);
-  const r = await prisma.review.findFirst({ where: { id: reviewId, siteId: site.id } });
+  const r = await prisma.review.findFirst({ where: { id: reviewId, clientId: client.id } });
   if (!r) return;
   const suggestedReply = await suggestReviewReply({ businessName: client.name, authorName: r.authorName, rating: r.rating, text: r.text });
   await prisma.review.update({ where: { id: r.id }, data: { suggestedReply } });
@@ -37,7 +37,7 @@ export async function regenerateSuggestion(siteId: string, reviewId: string) {
 export async function refreshReviews(siteId: string) {
   const { site } = await requireClientSite(siteId);
   if (!(await hasModule(site.id, "AVIS"))) return;
-  await syncReviews(site.id);
+  await syncReviews(site.clientId);
   revalidatePath(`/sites/${site.id}/avis`);
 }
 

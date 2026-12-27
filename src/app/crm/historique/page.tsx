@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bascule } from "@/components/ui/onglets";
 import type { EchangeType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { commerciaux } from "@/lib/commerciaux";
@@ -57,9 +58,7 @@ export default async function HistoriquePage({ searchParams }: { searchParams: P
           <h1 className="text-2xl">Historique</h1>
           <p className="mt-1 text-sm text-text">Tous les échanges notés par l’équipe{items.length === 400 ? " (les 400 plus récents)" : ""}.</p>
         </div>
-        <div className="flex rounded-full border border-border p-0.5 text-sm">
-          {PERIODES.map((x) => <Link key={x.v} href={href({ p: x.v })} className={cn("rounded-full px-3 py-1.5", String(jours) === x.v ? "bg-title font-semibold text-bg" : "text-text hover:text-title")}>{x.label}</Link>)}
-        </div>
+        <Bascule label="Période" items={PERIODES.map((x) => ({ href: href({ p: x.v }), label: x.label, actif: String(jours) === x.v }))} />
       </div>
 
       <div className="mt-5 flex gap-2 overflow-x-auto pb-1">

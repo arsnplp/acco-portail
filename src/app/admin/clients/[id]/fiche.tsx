@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Onglets } from "@/components/ui/onglets";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, GlobeIcon, LinkIcon, SettingsIcon, StarIcon, UsersIcon } from "lucide-react";
 import { ouvrirEspaceClient } from "@/app/apercu/actions";
@@ -92,11 +93,7 @@ export async function FicheClient({ me, id, sp }: { me: CurrentUser; id: string;
           <Link href={`/admin/clients/${client.id}`} className="acco-subback"><ArrowLeftIcon size={17} aria-hidden /> Revenir à la fiche</Link>
           <h1 className="acco-subtitle">{onglets.find(([k]) => k === onglet)?.[1]}</h1>
           <p className="acco-subsub">{client.name} · Référent {commercial}</p>
-          <nav className="acco-client-tabs" aria-label="Sections de la fiche">
-            {onglets.map(([k, label]) => (
-              <Link replace key={k} href={k === "apercu" ? `/admin/clients/${client.id}` : lien(client.id, k)} className={onglet === k ? "active" : ""}>{label}</Link>
-            ))}
-          </nav>
+          <Onglets label="Sections de la fiche" items={onglets.map(([k, label]) => ({ href: k === "apercu" ? `/admin/clients/${client.id}` : lien(client.id, k), label, actif: onglet === k }))} />
           {contenu}
         </>
       )}

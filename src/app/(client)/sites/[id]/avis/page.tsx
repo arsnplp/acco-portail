@@ -21,11 +21,12 @@ export default async function AvisPage({ params }: { params: Promise<{ id: strin
   const { site } = await requireClientSite(id);
   if (!(await hasModule(site.id, "AVIS"))) return <Empty icon={Star} title="Pas d’avis à afficher ici" text="Le suivi des avis Google n’est pas inclus dans vos prestations actuelles." />;
   // Aucune synchronisation au chargement (00.8) : les avis arrivent par la tâche planifiée ou sur « Actualiser ».
-  const fresh = await prisma.site.findUniqueOrThrow({ where: { id: site.id }, select: { reviewAverage: true, reviewTotal: true, reviewsSyncedAt: true } });
+  // Les avis appartiennent au client (sa fiche Google), avec ou sans site.
+  const fresh = await prisma.client.findUniqueOrThrow({ where: { id: site.clientId }, select: { reviewAverage: true, reviewTotal: true, reviewsSyncedAt: true } });
   const { start, end } = monthRange();
   const [reviews, monthCount] = await Promise.all([
-    prisma.review.findMany({ where: { siteId: site.id }, orderBy: { publishedAt: "desc" }, take: 60 }),
-    prisma.review.count({ where: { siteId: site.id, publishedAt: { gte: start, lt: end } } }),
+    prisma.review.findMany({ where: { clientId: site.clientId }, orderBy: { publishedAt: "desc" }, take: 60 }),
+    prisma.review.count({ where: { clientId: site.clientId, publishedAt: { gte: start, lt: end } } }),
   ]);
   const unanswered = reviews.filter((r) => !r.reply);
   const answered = reviews.filter((r) => r.reply);

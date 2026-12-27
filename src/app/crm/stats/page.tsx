@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bascule } from "@/components/ui/onglets";
 import type { EchangeType, ProspectStatut } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { commerciaux } from "@/lib/commerciaux";
@@ -112,11 +113,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
           <h1 className="text-2xl">Stats</h1>
           <p className="mt-1 text-sm text-text">{who ? `Les chiffres de ${teamName(team.find((u) => u.id === who) ?? me)}` : "Toute l’équipe"} {periode.key === "mois" ? " en" : ""} {periode.label}. Les no show et leurs reports ne comptent pas dans les RDV pris.</p>
         </div>
-        <div className="flex rounded-full border border-border p-0.5 text-sm">
-          {PERIODES_STATS.map((x) => (
-            <Link key={x.key} href={href({ p: x.key })} className={cn("rounded-full px-3 py-1.5", periode.key === x.key ? "bg-title font-semibold text-bg" : "text-text hover:text-title")}>{x.label}</Link>
-          ))}
-        </div>
+        <Bascule label="Période" items={PERIODES_STATS.map((x) => ({ href: href({ p: x.key }), label: x.label, actif: periode.key === x.key }))} />
       </div>
 
       {/* Sélection du commercial : filtre toute la page */}

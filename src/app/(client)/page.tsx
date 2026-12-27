@@ -155,8 +155,8 @@ async function chiffresAccueil(siteId: string | null): Promise<StatsAccueil | nu
   if (!siteId) return null;
   const [stats, avis30, avis60] = await Promise.all([
     prisma.searchStatsMonthly.findMany({ where: { siteId }, orderBy: [{ year: "desc" }, { month: "desc" }], take: 2 }),
-    prisma.review.count({ where: { siteId, publishedAt: { gte: addDays(-30) } } }),
-    prisma.review.count({ where: { siteId, publishedAt: { gte: addDays(-60), lt: addDays(-30) } } }),
+    prisma.review.count({ where: { client: { sites: { some: { id: siteId } } }, publishedAt: { gte: addDays(-30) } } }),
+    prisma.review.count({ where: { client: { sites: { some: { id: siteId } } }, publishedAt: { gte: addDays(-60), lt: addDays(-30) } } }),
   ]);
   const [cur, prev] = stats;
   if (!cur) return null;

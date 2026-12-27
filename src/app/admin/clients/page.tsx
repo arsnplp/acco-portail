@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bascule } from "@/components/ui/onglets";
 import { Plus, SearchIcon } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireTeam } from "@/lib/auth";
@@ -7,7 +8,6 @@ import { MultiSelect } from "@/components/ui/multi-select";
 import { multi } from "@/lib/filtres";
 import { Button } from "@/components/ui/button";
 import { FORMULE, SITE_STATUS } from "@/lib/labels";
-import { cn } from "@/lib/cn";
 import { clientsAvecRdvAVenir, derniersContacts, JOURS_SANS_CONTACT } from "@/lib/alertes";
 import { MODULES, SELECT_EQUIPE, estCommercial } from "@/lib/roles";
 import { matchRecherche, teamName, todayBounds } from "@/lib/crm";
@@ -82,9 +82,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   return (
     <AdminPage title="Suivi des clients" subtitle="Un dossier par entreprise, autant de contrats et de sites que nécessaire." photo="clients" wide action={!estExterne(me) ? <Button href="/admin/clients/nouveau" size="sm"><Plus size={16} /> Nouveau client</Button> : undefined}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex rounded-full border border-border p-0.5 text-sm">
-          {[["me", "Mes clients"], ["tous", "Tous les clients"], ["archives", "Archivés"]].map(([k, l]) => <Link key={k} href={href({ vue: k })} className={cn("rounded-full px-3 py-1.5", vue === k ? "bg-title font-semibold text-bg" : "text-text hover:text-title")}>{l}</Link>)}
-        </div>
+        <Bascule label="Clients affichés" items={[["me", "Mes clients"], ["tous", "Tous les clients"], ["archives", "Archivés"]].map(([k, l]) => ({ href: href({ vue: k }), label: l, actif: vue === k }))} />
         <form method="get" action="/admin/clients" className="flex flex-1 flex-wrap items-center gap-2">
           <input type="hidden" name="vue" value={vue} />
           <label className="relative min-w-40 flex-1"><SearchIcon size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden /><input name="q" defaultValue={q} placeholder="Nom, secteur, gérant, email, téléphone" className="h-11 w-full rounded-[8px] border border-border bg-surface pr-3 pl-9 text-sm text-title placeholder:text-muted outline-none focus:border-blue" /></label>

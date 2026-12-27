@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bascule } from "@/components/ui/onglets";
 import { prisma } from "@/lib/prisma";
 import { AircallBloc, GmailBloc } from "@/components/crm/echange-detail";
 import { isAircallMeta, isGmailMeta } from "@/lib/echange-meta";
@@ -34,11 +35,7 @@ export async function ActiviteOnglet({ clientId, sp, mode, externe }: Ctx & { mo
   const sel = "h-9 appearance-none rounded-full border border-border bg-surface px-3 text-xs text-title outline-none hover:border-text";
   return (
     <div>
-      <nav className="mb-4 flex gap-1" aria-label="Filtrer les échanges">
-        {([["activite", "Tout"], ["emails", "Emails"], ["appels", "Appels"]] as const).map(([k, l]) => (
-          <Link replace key={k} href={`/admin/clients/${clientId}?onglet=${k}`} className={cn("rounded-full border px-3.5 py-1.5 text-[12px] font-bold", mode === k ? "border-title bg-title text-bg" : "border-border text-text hover:border-title hover:text-title")}>{l}</Link>
-        ))}
-      </nav>
+      <Bascule className="mb-4" label="Filtrer les échanges" items={([["activite", "Tout"], ["emails", "Emails"], ["appels", "Appels"]] as const).map(([k, l]) => ({ href: `/admin/clients/${clientId}?onglet=${k}`, label: l, actif: mode === k }))} />
       {mode === "activite" && !externe && <CompteRenduForm clientId={clientId} today={parisDay()} />}
       {mode === "emails" && !externe && <div className="flex flex-wrap items-end gap-3"><SyncEmailsButton clientId={clientId} /><RattacherEmailForm clientId={clientId} /></div>}
       {inconnus.length > 0 && (
@@ -51,7 +48,7 @@ export async function ActiviteOnglet({ clientId, sp, mode, externe }: Ctx & { mo
         {mode === "activite" && (
           <select name="canal" defaultValue={canal ?? ""} className={sel} aria-label="Canal"><option value="">Tous les canaux</option>{(Object.keys(CANAL_LABEL) as Canal[]).map((c) => <option key={c} value={c}>{CANAL_LABEL[c]}</option>)}</select>
         )}
-        <div className="flex rounded-full border border-border p-0.5 text-xs">{PERIODES.map(([k, l]) => <Link key={k} href={href({ periode: k })} className={cn("rounded-full px-2.5 py-1", periode[0] === k ? "bg-title font-semibold text-bg" : "text-text hover:text-title")}>{l}</Link>)}</div>
+        <Bascule label="Période" items={PERIODES.map(([k, l]) => ({ href: href({ periode: k }), label: l, actif: periode[0] === k }))} />
         <select name="qui" defaultValue={sp.qui ?? ""} className={sel} aria-label="Collaborateur"><option value="">Toute l’équipe</option>{equipe.map((u) => <option key={u.id} value={u.id}>{teamName(u)}</option>)}</select>
         {sites.length > 1 && <select name="site" defaultValue={sp.site ?? ""} className={sel} aria-label="Site"><option value="">Tous les sites</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
         {contacts.length > 0 && <select name="contact" defaultValue={sp.contact ?? ""} className={sel} aria-label="Contact"><option value="">Tous les contacts</option>{contacts.map((c) => <option key={c} value={c}>{c}</option>)}</select>}

@@ -113,12 +113,17 @@ export function CaseDemande({ clientId, id, fait }: { clientId: string; id: stri
   );
 }
 
-export function FormReglages({ clientId, gmbUrl, acces, prestataireId, membres }: { clientId: string; gmbUrl: string | null; acces: AccesAcco; prestataireId: string | null; membres: { id: string; nom: string }[] }) {
+export function FormReglages({ clientId, gmbUrl, acces, prestataireId, locationId, fiches, membres }: { clientId: string; gmbUrl: string | null; acces: AccesAcco; prestataireId: string | null; locationId: string | null; fiches: { id: string; nom: string }[]; membres: { id: string; nom: string }[] }) {
   const [s, action, pending] = useActionState<EtatFG, FormData>(enregistrerReglages.bind(null, clientId), {});
   const label = "mb-1 block text-[11px] font-bold text-[#626b7e]";
   return (
     <form action={action} className="space-y-4">
       <div><label className={label} htmlFor="fg-url">Lien de la fiche Google</label><input id="fg-url" name="gmbUrl" type="url" defaultValue={gmbUrl ?? ""} placeholder="https://maps.app.goo.gl/… ou https://g.page/…" className={`${champ} w-full`} /></div>
+      <div><label className={label} htmlFor="fg-loc">Fiche Google reliée (source des avis)</label>
+        {fiches.length > 0
+          ? <select id="fg-loc" name="googleLocationId" defaultValue={locationId ?? ""} className={`${champ} w-full`}><option value="">Aucune</option>{fiches.map((f) => <option key={f.id} value={f.id}>{f.nom}</option>)}{locationId && !fiches.some((f) => f.id === locationId) && <option value={locationId}>{locationId}</option>}</select>
+          : <input id="fg-loc" name="googleLocationId" defaultValue={locationId ?? ""} placeholder="accounts/…/locations/… (liste disponible une fois l’API branchée)" className={`${champ} w-full`} />}
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div><label className={label} htmlFor="fg-acces">Accès d’Acco à la fiche</label>
           <select id="fg-acces" name="acces" defaultValue={acces} className={`${champ} w-full`}><option value="AUCUN">Pas encore d’accès</option><option value="GESTIONNAIRE">Acco est gestionnaire</option><option value="PROPRIETAIRE">Acco est propriétaire</option></select></div>

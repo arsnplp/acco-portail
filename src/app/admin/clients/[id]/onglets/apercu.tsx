@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bascule } from "@/components/ui/onglets";
 import { AlertTriangleIcon, ArrowRightIcon, BellIcon, CalendarIcon, CheckIcon, ClockIcon, GlobeIcon, LayersIcon, MailIcon, MessageSquareIcon, PencilIcon, PhoneIcon, PlusIcon, ServerIcon, StarIcon, TargetIcon, UsersIcon, XIcon } from "lucide-react";
 import { DocumentsDrive, NoterEchange, TacheCase, TacheRapide } from "../apercu-forms";
 import { prisma } from "@/lib/prisma";
@@ -118,10 +119,7 @@ export async function Apercu({ clientId, finance, externe, sp }: Ctx) {
         <section className="acco-client-card tasks">
           <div className="acco-card-head">
             <span className="acco-title-icon"><CheckIcon size={20} aria-hidden /></span><h2>Tâches et RDV</h2>
-            <div className="acco-task-switch">
-              <Link replace href={ici} scroll={false} className={vueRdv ? "" : "chosen"}>Tâches</Link>
-              <Link replace href={`${ici}?vue=rdv`} scroll={false} className={vueRdv ? "chosen" : ""}>RDV</Link>
-            </div>
+            <Bascule className="ml-auto" label="Tâches ou RDV" items={[{ href: ici, label: "Tâches", actif: !vueRdv }, { href: `${ici}?vue=rdv`, label: "RDV", actif: vueRdv }]} />
           </div>
           <div className="acco-card-body">
             {!vueRdv && (taches.length === 0 ? <p className="acco-empty">Aucune tâche à faire.</p> : taches.map((t) => (

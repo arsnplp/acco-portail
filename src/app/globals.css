@@ -277,7 +277,7 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
 .acco-quickform { display: flex; border: 1px solid #d8dce4; border-radius: 10px; overflow: hidden; min-width: 0; }
 .acco-quickform input { background: #fff; border: 0; outline: 0; min-width: 0; flex: 1; padding: 13px; font-size: 12px; color: #0b0b0b; }
 .acco-quickform button { width: 41px; border: 0; background: #fff; display: grid; place-items: center; color: #2458f5; }
-.acco-task-switch { margin-left: auto; display: flex; border: 1px solid #e4e6ed; border-radius: 9px; overflow: hidden; background: #fafbfc; }
+.acco-task-switch { display: inline-flex; flex: none; width: max-content; max-width: 100%; border: 1px solid #e4e6ed; border-radius: 9px; overflow: hidden; background: #fafbfc; }
 .acco-task-switch a { padding: 7px 12px; font-size: 11px; font-weight: 850; color: #0b0b0b; }
 .acco-task-switch a.chosen { background: #121316; color: #fff; }
 .acco-task-row { display: flex; align-items: center; gap: 10px; min-height: 42px; border-bottom: 1px solid #edeff2; font-size: 12px; }
@@ -370,3 +370,9 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
   .acco-service { min-height: 78px; }
   .acco-service-text strong { font-size: 16px; }
 }
+/* Onglets et bascules partagés (src/components/ui/onglets.tsx) : focus clavier discret, rien au clic. */
+.acco-client-tabs a:focus, .acco-task-switch a:focus, .acco-task-switch button:focus { outline: none; }
+.acco-client-tabs a:focus-visible, .acco-task-switch a:focus-visible, .acco-task-switch button:focus-visible { outline: 2px solid #2458f5; outline-offset: -2px; border-radius: 6px; }
+.acco-client-tabs a, .acco-task-switch a { font-family: Arial, "Helvetica Neue", Helvetica, sans-serif; }
+.acco-task-switch a { white-space: nowrap; }
+.acco-task-switch a:not(.chosen):hover { background: #f0f3ff; }
