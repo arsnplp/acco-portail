@@ -65,3 +65,15 @@ export async function modeleDeCreation(creationId: string): Promise<Modele | nul
   const m = await lireJson<Modele | null>(cleCreation(creationId), null);
   return m && typeof m.path === "string" ? m : null;
 }
+
+/**
+ * Retouche : le client demande une modification précise d'un visuel déjà généré. La nouvelle création repart de l'image
+ * source (`source`, chemin dans le bucket documents) et n'applique que `demande`. Gardé dans `studio_creation_retouche:<creationId>`.
+ */
+export type Retouche = { source: string; demande: string; depuis: string };
+const cleRetouche = (creationId: string) => `studio_creation_retouche:${creationId}`;
+export const lierRetouche = (creationId: string, r: Retouche) => ecrireJson(cleRetouche(creationId), r);
+export async function retoucheDeCreation(creationId: string): Promise<Retouche | null> {
+  const r = await lireJson<Retouche | null>(cleRetouche(creationId), null);
+  return r && typeof r.source === "string" && typeof r.demande === "string" ? r : null;
+}

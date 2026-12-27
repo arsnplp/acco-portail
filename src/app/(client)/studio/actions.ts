@@ -9,7 +9,7 @@ import { creerDemandeClient } from "@/lib/demandes-client";
 import { estFormat, genererCreation, lirePhotos, quotaStudio, studioIaActif, type PhotoJointe } from "@/lib/studio";
 import { imagesCommande } from "@/lib/blog-images";
 import { signedUrl, uploadFile } from "@/lib/storage";
-import { ajouterModele, lierModeleCreation, modeleDeCreation, retirerModele, trouverModele } from "@/lib/modeles";
+import { ajouterModele, lierModeleCreation, lierRetouche, modeleDeCreation, retirerModele, trouverModele } from "@/lib/modeles";
 
 export type CreationState = { error?: string; ok?: string };
 
@@ -83,6 +83,24 @@ export async function refaireCreation(id: string) {
   const q = await quotaStudio(client.id);
   if (q.reste <= 0) redirect(`/studio/historique/${id}?quota=1`);
   const cr = await prisma.studioCreation.create({ data: { clientId: client.id, userId: user.id, siteId: src.siteId, format: src.format, titre: src.titre, idee: src.idee, mode: "IA", ...(lirePhotos(src.photos).length && { photos: lirePhotos(src.photos) }) } });
+  const modele = await modeleDeCreation(src.id);
+  if (modele) await lierModeleCreation(cr.id, modele);
+  after(() => genererCreation(cr.id));
+  redirect(`/studio/historique/${cr.id}`);
+}
+
+/** Le client demande une modification précise d'un visuel prêt : on repart de cette image et on n'applique que sa demande. */
+export async function modifierCreation(id: string, fd: FormData) {
+  const { client, user } = await requireClientContext();
+  const demande = String(fd.get("modification") ?? "").trim().slice(0, 600);
+  const src = await prisma.studioCreation.findFirst({ where: { id, clientId: client.id } });
+  if (!src || !estFormat(src.format) || src.statut !== "PRETE" || !src.imagePath || !(await studioIaActif())) redirect("/studio/historique");
+  if (!demande) redirect(`/studio/historique/${id}`);
+  const q = await quotaStudio(client.id);
+  if (q.reste <= 0) redirect(`/studio/historique/${id}?quota=1`);
+  const idee = `${src.idee.replace(/\n\nModification demandée : [\s\S]*$/, "")}\n\nModification demandée : ${demande}`.slice(0, 2600);
+  const cr = await prisma.studioCreation.create({ data: { clientId: client.id, userId: user.id, siteId: src.siteId, format: src.format, titre: src.titre, idee, mode: "IA", ...(lirePhotos(src.photos).length && { photos: lirePhotos(src.photos) }) } });
+  await lierRetouche(cr.id, { source: src.imagePath, demande, depuis: src.id });
   const modele = await modeleDeCreation(src.id);
   if (modele) await lierModeleCreation(cr.id, modele);
   after(() => genererCreation(cr.id));
