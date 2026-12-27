@@ -94,7 +94,7 @@ export async function FicheClient({ me, id, sp }: { me: CurrentUser; id: string;
           <p className="acco-subsub">{client.name} · Référent {commercial}</p>
           <nav className="acco-client-tabs" aria-label="Sections de la fiche">
             {onglets.map(([k, label]) => (
-              <Link key={k} href={k === "apercu" ? `/admin/clients/${client.id}` : lien(client.id, k)} className={onglet === k ? "active" : ""}>{label}</Link>
+              <Link replace key={k} href={k === "apercu" ? `/admin/clients/${client.id}` : lien(client.id, k)} className={onglet === k ? "active" : ""}>{label}</Link>
             ))}
           </nav>
           {contenu}

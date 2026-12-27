@@ -85,7 +85,7 @@ export default async function SiteAdminPage({ params, searchParams }: { params: 
     <AdminPage title={site.name} back={{ href: `/admin/clients/${site.clientId}`, label: site.client.name }} action={<Badge tone={SITE_STATUS[site.status].tone}>{SITE_STATUS[site.status].label}</Badge>}>
       <nav className="mt-2 mb-6 flex flex-wrap gap-1" aria-label="Onglets de la prestation">
         {ONGLETS_SITE.map(([k, label]) => (
-          <Link key={k} href={`/admin/sites/${site.id}${k === "demandes" ? "" : `?onglet=${k}`}`} className={`rounded-full px-4 py-2 text-[13px] font-bold ${onglet === k ? "bg-[#111] text-white" : "text-text hover:bg-surface-2 hover:text-title"}`}>{label}</Link>
+          <Link replace key={k} href={`/admin/sites/${site.id}${k === "demandes" ? "" : `?onglet=${k}`}`} className={`rounded-full px-4 py-2 text-[13px] font-bold ${onglet === k ? "bg-[#111] text-white" : "text-text hover:bg-surface-2 hover:text-title"}`}>{label}</Link>
         ))}
       </nav>
 

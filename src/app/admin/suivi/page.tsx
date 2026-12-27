@@ -114,7 +114,7 @@ export default async function SuiviPage({ searchParams }: { searchParams: Promis
       <div className="mt-8 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">{raccourcis.map((r) => <Raccourci key={r.href} {...r} />)}</div>
 
       <div className="mt-7">
-        <BandeauInfo action={!externe && <div className="flex rounded-full border border-border bg-bg p-0.5"><Link href="/admin/suivi" className={cn("rounded-full px-3 py-1", moi ? "bg-title font-bold text-bg" : "text-text hover:text-title")}>Ma responsabilité</Link><Link href="/admin/suivi?vue=tous" className={cn("rounded-full px-3 py-1", !moi ? "bg-title font-bold text-bg" : "text-text hover:text-title")}>Tous les clients</Link></div>}>
+        <BandeauInfo action={!externe && <div className="flex rounded-full border border-border bg-bg p-0.5"><Link replace href="/admin/suivi" className={cn("rounded-full px-3 py-1", moi ? "bg-title font-bold text-bg" : "text-text hover:text-title")}>Ma responsabilité</Link><Link replace href="/admin/suivi?vue=tous" className={cn("rounded-full px-3 py-1", !moi ? "bg-title font-bold text-bg" : "text-text hover:text-title")}>Tous les clients</Link></div>}>
           Vue <strong className="mx-1 text-title">{moi ? "Ma responsabilité" : externe ? "Mes projets" : "Tous les clients"}</strong> · {clients.length} client{clients.length > 1 ? "s" : ""} · les chiffres viennent des objets réels (sites, tâches, demandes, contrats), chaque ligne ouvre le dossier concerné.
         </BandeauInfo>
       </div>

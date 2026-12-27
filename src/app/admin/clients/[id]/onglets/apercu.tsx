@@ -116,8 +116,8 @@ export async function Apercu({ clientId, finance, externe, sp }: Ctx) {
           <div className="acco-card-head">
             <span className="acco-title-icon"><CheckIcon size={20} aria-hidden /></span><h2>Tâches et RDV</h2>
             <div className="acco-task-switch">
-              <Link href={ici} scroll={false} className={vueRdv ? "" : "chosen"}>Tâches</Link>
-              <Link href={`${ici}?vue=rdv`} scroll={false} className={vueRdv ? "chosen" : ""}>RDV</Link>
+              <Link replace href={ici} scroll={false} className={vueRdv ? "" : "chosen"}>Tâches</Link>
+              <Link replace href={`${ici}?vue=rdv`} scroll={false} className={vueRdv ? "chosen" : ""}>RDV</Link>
             </div>
           </div>
           <div className="acco-card-body">

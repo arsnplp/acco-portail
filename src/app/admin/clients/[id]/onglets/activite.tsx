@@ -36,7 +36,7 @@ export async function ActiviteOnglet({ clientId, sp, mode, externe }: Ctx & { mo
     <div>
       <nav className="mb-4 flex gap-1" aria-label="Filtrer les échanges">
         {([["activite", "Tout"], ["emails", "Emails"], ["appels", "Appels"]] as const).map(([k, l]) => (
-          <Link key={k} href={`/admin/clients/${clientId}?onglet=${k}`} className={cn("rounded-full border px-3.5 py-1.5 text-[12px] font-bold", mode === k ? "border-title bg-title text-bg" : "border-border text-text hover:border-title hover:text-title")}>{l}</Link>
+          <Link replace key={k} href={`/admin/clients/${clientId}?onglet=${k}`} className={cn("rounded-full border px-3.5 py-1.5 text-[12px] font-bold", mode === k ? "border-title bg-title text-bg" : "border-border text-text hover:border-title hover:text-title")}>{l}</Link>
         ))}
       </nav>
       {mode === "activite" && !externe && <CompteRenduForm clientId={clientId} today={parisDay()} />}

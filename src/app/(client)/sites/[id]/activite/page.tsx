@@ -43,9 +43,9 @@ export default async function ActivitePage({ params, searchParams }: { params: P
 
       {formulaires.length > 1 && (
         <nav aria-label="Formulaires" className="mt-4 flex gap-2 overflow-x-auto [scrollbar-width:none]">
-          <Link href={`/sites/${site.id}/activite`} className={puce(!actif)}>Tous <span className="opacity-60">{requests.length}</span></Link>
+          <Link replace href={`/sites/${site.id}/activite`} className={puce(!actif)}>Tous <span className="opacity-60">{requests.length}</span></Link>
           {formulaires.map((t) => (
-            <Link key={t} href={`/sites/${site.id}/activite?formulaire=${encodeURIComponent(t)}`} className={puce(actif === t)}>{t} <span className="opacity-60">{requests.filter((r) => (r.type ?? SANS_TYPE) === t).length}</span></Link>
+            <Link replace key={t} href={`/sites/${site.id}/activite?formulaire=${encodeURIComponent(t)}`} className={puce(actif === t)}>{t} <span className="opacity-60">{requests.filter((r) => (r.type ?? SANS_TYPE) === t).length}</span></Link>
           ))}
         </nav>
       )}
