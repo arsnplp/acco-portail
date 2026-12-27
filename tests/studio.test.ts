@@ -114,3 +114,20 @@ describe("Studio : photos jointes", () => {
     expect([m.format, m.width, m.height]).toEqual(["jpeg", 1536, 1024]);
   });
 });
+
+describe("Studio : modèle choisi", () => {
+  it("sans modèle, aucune section modèle ; avec, les deux prompts demandent de reprendre le modèle (image 1) adapté à la demande", () => {
+    expect(promptDirecteurArtistique(ctx, "Publication", "Noël", "Bûches").user).not.toContain("MODÈLE À REPRENDRE");
+    expect(promptImage(brief, "Publication")).not.toContain("REFERENCE TEMPLATE");
+    const { user } = promptDirecteurArtistique(ctx, "Story", "Noël", "Bûches", 2, { titre: "Carrousel poire" });
+    expect(user).toContain("MODÈLE À REPRENDRE");
+    expect(user).toContain("« Carrousel poire »");
+    expect(user).toContain("PREMIÈRE image jointe ci-dessous, avant ses photos");
+    expect(user).toContain("ne recopie jamais le texte du modèle");
+    expect(user).toContain("après le modèle, dans l'ordre : Photo 1");
+    const img = promptImage(brief, "Story", 2, true);
+    expect(img).toContain("REFERENCE TEMPLATE: the FIRST attached image");
+    expect(img).toContain("Reproduce it faithfully");
+    expect(img).toContain("attached after the template");
+  });
+});

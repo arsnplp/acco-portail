@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon, ExternalLinkIcon, PaletteIcon, SparklesIcon } from "lucide-react";
+/* eslint-disable @next/next/no-img-element */
+import { ArrowLeftIcon, ExternalLinkIcon, LayoutTemplateIcon, PaletteIcon, SparklesIcon } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import type { CurrentUser } from "@/lib/auth";
 import { teamName } from "@/lib/crm";
 import { fmtDate } from "@/lib/format";
 import { charteRenseignee, lireCharte, remplissageCharte } from "@/lib/charte";
 import { quotaStudio } from "@/lib/studio";
-import { Onglets } from "@/components/ui/onglets";
+import { Bascule, Onglets } from "@/components/ui/onglets";
+import { modelesAvecApercu } from "@/lib/modeles";
+import { AjoutModeles, RetirerModele } from "./modeles-forms";
 import { EditeurCharte } from "@/app/admin/sites/[id]/charte/editeur";
 
 function Case({ titre, valeur, sous }: { titre: string; valeur: React.ReactNode; sous?: React.ReactNode }) {
@@ -15,15 +18,16 @@ function Case({ titre, valeur, sous }: { titre: string; valeur: React.ReactNode;
 }
 
 /** Espace Branding (clic sur la prestation de la fiche client) : on choisit le site, sa DA s'affiche et se modifie ici ; c'est elle que le client voit dans son Studio. */
-export async function EspaceBranding({ me, id, siteChoisi }: { me: CurrentUser; id: string; siteChoisi?: string }) {
+export async function EspaceBranding({ me, id, siteChoisi, vue }: { me: CurrentUser; id: string; siteChoisi?: string; vue?: string }) {
   const client = await prisma.client.findUnique({ where: { id }, select: { id: true, name: true, commercial: { select: { firstName: true, email: true } }, sites: { orderBy: { createdAt: "asc" }, select: { id: true, name: true, charte: { select: { contenu: true, publieeAt: true, pieces: { select: { kind: true } } } } } } } });
   if (!client) notFound();
   const site = client.sites.find((s) => s.id === siteChoisi) ?? client.sites.find((s) => s.charte?.publieeAt) ?? client.sites[0];
   const base = `/admin/clients/${id}/branding`;
-  const [quota, creations, derniere] = await Promise.all([
+  const [quota, creations, derniere, modeles] = await Promise.all([
     quotaStudio(id),
     prisma.studioCreation.count({ where: { clientId: id } }),
     prisma.studioCreation.findFirst({ where: { clientId: id }, orderBy: { createdAt: "desc" }, select: { titre: true, createdAt: true } }),
+    modelesAvecApercu(id),
   ]);
   const c = lireCharte(site?.charte?.contenu);
   const kinds = site?.charte?.pieces.map((p) => p.kind) ?? [];
@@ -36,6 +40,8 @@ export async function EspaceBranding({ me, id, siteChoisi }: { me: CurrentUser; 
       <Link href={`/admin/clients/${id}`} className="acco-subback"><ArrowLeftIcon size={17} aria-hidden /> Revenir à la fiche</Link>
       <h1 className="acco-subtitle">Branding</h1>
       <p className="acco-subsub">{client.name} · Référent {client.commercial ? teamName(client.commercial) : "personne"}</p>
+      <Onglets label="Sections du branding" items={[{ href: base, label: "DA", actif: vue !== "modeles" }, { href: `${base}?vue=modeles`, label: `Modèles du Studio (${modeles.length})`, actif: vue === "modeles" }]} />
+      {vue === "modeles" ? <Modeles clientId={id} modeles={modeles} /> : <>
 
       {!site ? (
         <section className="acco-client-card mt-7 p-5">
@@ -43,7 +49,7 @@ export async function EspaceBranding({ me, id, siteChoisi }: { me: CurrentUser; 
         </section>
       ) : (
         <>
-          {client.sites.length > 1 && <Onglets className="mt-6" label="Site dont on modifie la DA" items={client.sites.map((s) => ({ href: `${base}?site=${s.id}`, label: <>{s.name}{s.charte?.publieeAt ? " ✓" : ""}</>, actif: s.id === site.id }))} />}
+          {client.sites.length > 1 && <Bascule className="mt-6" label="Site dont on modifie la DA" items={client.sites.map((s) => ({ href: `${base}?site=${s.id}`, label: <>{s.name}{s.charte?.publieeAt ? " ✓" : ""}</>, actif: s.id === site.id }))} />}
           <section className="acco-client-card mt-7">
             <div className="flex flex-wrap items-center gap-4 border-b border-[#edf0f4] p-5">
               <span className="flex size-12 shrink-0 items-center justify-center rounded-[12px] bg-[#eab308] text-white"><PaletteIcon size={22} strokeWidth={1.8} aria-hidden /></span>
@@ -64,6 +70,35 @@ export async function EspaceBranding({ me, id, siteChoisi }: { me: CurrentUser; 
           <EditeurCharte me={me} siteId={site.id} />
         </>
       )}
+      </>}
     </main>
+  );
+}
+
+type ModeleApercu = Awaited<ReturnType<typeof modelesAvecApercu>>[number];
+
+/** Modèles du Studio : images de référence que le client peut choisir dans Créer ; le visuel généré reprend le modèle, adapté à sa demande. */
+function Modeles({ clientId, modeles }: { clientId: string; modeles: ModeleApercu[] }) {
+  return (
+    <section className="acco-client-card mt-7">
+      <div className="acco-card-head"><span className="acco-title-icon"><LayoutTemplateIcon size={20} aria-hidden /></span><h2>Modèles du Studio</h2></div>
+      <div className="acco-card-body">
+        <p className="mb-3 text-[12px] text-[#626b7e]">Déposez des visuels de référence (posts, stories, flyers réussis). Le client les retrouve dans Studio → Créer : s’il en choisit un, le visuel généré reprend sa mise en page et son style, adaptés à sa demande. Il peut aussi ajouter les siens.</p>
+        <AjoutModeles clientId={clientId} />
+        {modeles.length === 0 ? <p className="acco-empty mt-4">Aucun modèle pour l’instant.</p> : (
+          <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {modeles.map((m) => (
+              <li key={m.id} className="overflow-hidden rounded-[12px] border border-[#e0e4eb]">
+                {m.url ? <a href={m.url} target="_blank" rel="noreferrer"><img src={m.url} alt={m.titre} className="aspect-[4/5] w-full bg-[#f3f5f9] object-cover" /></a> : <div className="aspect-[4/5] bg-[#f3f5f9]" />}
+                <div className="flex items-start gap-2 p-2.5">
+                  <div className="min-w-0 flex-1"><p className="truncate text-[12px] font-bold">{m.titre}</p><p className="text-[10px] text-[#788092]">{m.ajoutePar === "client" ? "Ajouté par le client" : "Ajouté par l’équipe"}{m.par ? ` · ${m.par}` : ""} · {fmtDate(new Date(m.creeLe))}</p></div>
+                  <RetirerModele clientId={clientId} id={m.id} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }

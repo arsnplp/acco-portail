@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { modelesAvecApercu } from "@/lib/modeles";
 import { ExternalLinkIcon, FolderIcon, FolderOpenIcon } from "lucide-react";
 import { requireClientContext } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -16,16 +17,18 @@ export const metadata = { title: "Ma bibliothèque" };
 export default async function BibliothequePage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
   const { client } = await requireClientContext();
   const { f } = await searchParams;
-  const [chartes, docs, creations] = await Promise.all([
+  const [chartes, docs, creations, modeles] = await Promise.all([
     prisma.charte.findMany({ where: { site: { clientId: client.id }, publieeAt: { not: null } }, orderBy: { createdAt: "asc" }, select: { contenu: true, site: { select: { name: true } } } }),
     prisma.document.findMany({ where: { clientId: client.id, kind: { in: ["AUTRE", "BRIEF"] } }, orderBy: { createdAt: "desc" }, take: 30 }),
     prisma.studioCreation.findMany({ where: { clientId: client.id, statut: "PRETE", imagePath: { not: null } }, orderBy: { createdAt: "desc" }, take: 60 }),
+    modelesAvecApercu(client.id),
   ]);
   const items: { id: string; nom: string; cat: string; sous: string; url: string | null; image: boolean; lien?: string }[] = [
     ...(await Promise.all(creations.map(async (c) => ({ id: c.id, nom: c.titre, cat: "Créations", sous: `${c.format} · ${fmtDate(c.createdAt)}`, url: await signedUrl("documents", c.imagePath!, 3600), image: true, lien: `/studio/historique/${c.id}` })))),
+    ...modeles.map((m) => ({ id: m.id, nom: m.titre, cat: "Modèles", sous: `Modèle · ${m.ajoutePar === "client" ? "ajouté par vous" : "par votre équipe"}`, url: m.url, image: true, lien: "/studio/creer" })),
     ...(await Promise.all(docs.map(async (d) => ({ id: d.id, nom: d.title, cat: "Documents", sous: fmtDate(d.createdAt), url: await signedUrl("documents", d.storagePath, 3600), image: /\.(png|jpe?g|webp|gif)$/i.test(d.fileName) })))),
   ];
-  const cats = ["Tout", "Créations", "Documents"];
+  const cats = ["Tout", "Créations", "Modèles", "Documents"];
   const filtre = f && cats.includes(f) ? f : "Tout";
   // Logos, photos et polices se téléchargent depuis Drive (liens de la DA), pas depuis l'app.
   const drives = chartes.map((ch) => ({ site: ch.site.name, c: lireCharte(ch.contenu) })).map(({ site, c }) => ({ site, liens: ([["Dossier de la marque", c.lienDrive], ["Logos", c.lienLogos], ["Photos", c.lienPhotos]] as const).filter(([, l]) => l) })).filter((d) => d.liens.length);

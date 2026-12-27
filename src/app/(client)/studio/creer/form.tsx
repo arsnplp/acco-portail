@@ -7,15 +7,16 @@ import { Field, FormError, Input, Textarea } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { ImagesChamp } from "@/components/client/images-champ";
 import { demanderCreation, genererAvecDA, type CreationState } from "../actions";
+import { ChoixModele, type ModeleChoix } from "./modeles";
 
 const FORMATS: { nom: string; detail: string; image: string }[] = [
   { nom: "Publication", detail: "Carré · 1080 × 1080", image: "/studio/format-publication.jpg" }, { nom: "Flyer", detail: "A5 · recto", image: "/studio/format-flyer.jpg" }, { nom: "Affiche", detail: "A4", image: "/studio/format-affiche.jpg" },
   { nom: "Story", detail: "1080 × 1920", image: "/studio/format-story.jpg" },
 ];
 
-type Props = { formatInitial?: string | null; titreInitial?: string; ia: { actif: boolean; reste: number; quota: number }; marques: { id: string; name: string }[] };
+type Props = { formatInitial?: string | null; titreInitial?: string; ia: { actif: boolean; reste: number; quota: number }; marques: { id: string; name: string }[]; modeles: ModeleChoix[] };
 
-export function CreerForm({ formatInitial = null, titreInitial = "", ia, marques }: Props) {
+export function CreerForm({ formatInitial = null, titreInitial = "", ia, marques, modeles }: Props) {
   const [format, setFormat] = useState<string | null>(FORMATS.some((f) => f.nom === formatInitial) ? formatInitial : null);
   const [envoi, actionEquipe] = useActionState<CreationState, FormData>(demanderCreation, {});
   const [gen, actionIA] = useActionState<CreationState, FormData>(genererAvecDA, {});
@@ -49,6 +50,7 @@ export function CreerForm({ formatInitial = null, titreInitial = "", ia, marques
           {marques.length === 1 && <input type="hidden" name="siteId" value={marques[0].id} />}
           <Field label="Titre du support"><Input name="titre" required defaultValue={titreInitial} placeholder="Ex. Collection de Noël" /></Field>
           <div className="mt-3"><Field label="Décrivez votre idée"><Textarea name="idee" required placeholder="Message, offre, dates, ambiance… Ex. « Nouvelle carte d’hiver, plats mijotés, à partir du 15 décembre »" className="min-h-24" /></Field></div>
+          <div className="mt-3"><ChoixModele modeles={modeles} /></div>
           <div className="mt-3"><ImagesChamp name="photos" titre="Vos photos" invite="Ajouter vos photos (produit, lieu, équipe) à utiliser dans le visuel" /></div>
           <FormError message={gen.error ?? envoi.error} />
           {ia.actif && (

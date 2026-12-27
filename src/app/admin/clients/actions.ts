@@ -125,7 +125,7 @@ export async function uploadLogo(clientId: string, _prev: ActionState, formData:
   if (!(file instanceof File) || file.size === 0) return { error: "Choisissez un fichier." };
   try { const { enregistrerLogo } = await import("@/lib/logo"); await enregistrerLogo(clientId, file); }
   catch (e) { return { error: (e as Error).message }; }
-  revalidatePath(`/admin/clients/${clientId}`); revalidatePath("/admin/clients");
+  revalidatePath(`/admin/clients/${clientId}`, "layout"); revalidatePath("/admin/clients");
   return {};
 }
 export async function removeLogo(clientId: string) {
@@ -133,7 +133,7 @@ export async function removeLogo(clientId: string) {
   await requireClientAcces(me, clientId);
   const { supprimerLogo } = await import("@/lib/logo");
   await supprimerLogo(clientId);
-  revalidatePath(`/admin/clients/${clientId}`); revalidatePath("/admin/clients");
+  revalidatePath(`/admin/clients/${clientId}`, "layout"); revalidatePath("/admin/clients");
 }
 
 // ─── Contacts (plusieurs interlocuteurs par client, section 4.2) ─────────────────
@@ -182,7 +182,7 @@ export async function reattribuerClient(clientId: string, _prev: ActionState, fo
     prisma.contrat.updateMany({ where: { clientId, statut: "SIGNE" }, data: { commercialId: nouveauId } }),
   ]);
   await logActivite({ kind: "reattribution", texte: `Référent : ${client.commercial ? teamName(client.commercial) : "personne"} → ${nouveau ? teamName(nouveau) : "personne"}${motif ? ` · ${motif}` : ""}`, href: `/admin/clients/${clientId}`, userId: me.id, clientId });
-  revalidatePath(`/admin/clients/${clientId}`); revalidatePath("/admin/clients");
+  revalidatePath(`/admin/clients/${clientId}`, "layout"); revalidatePath("/admin/clients");
   return {};
 }
 
@@ -192,7 +192,7 @@ export async function archiverClient(clientId: string, restaurer = false) {
   if (!can(me, "archiver")) return;
   await prisma.client.update({ where: { id: clientId }, data: restaurer ? { statut: "ACTIF", archivedAt: null } : { statut: "ARCHIVE", archivedAt: new Date() } });
   await logActivite({ kind: "archivage", texte: restaurer ? "Client restauré" : "Client archivé (données conservées)", href: `/admin/clients/${clientId}`, userId: me.id, clientId });
-  revalidatePath(`/admin/clients/${clientId}`); revalidatePath("/admin/clients");
+  revalidatePath(`/admin/clients/${clientId}`, "layout"); revalidatePath("/admin/clients");
 }
 
 // ─── Tâches et rendez-vous post-signature (section 7) ─────────────────

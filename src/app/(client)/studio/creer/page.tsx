@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { modelesAvecApercu } from "@/lib/modeles";
 import { requireClientContext } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { quotaStudio, studioIaActif } from "@/lib/studio";
@@ -14,10 +15,11 @@ export const metadata = { title: "Créer" };
 export default async function CreerPage({ searchParams }: { searchParams?: Promise<{ format?: string; titre?: string }> }) {
   const { client } = await requireClientContext();
   const sp = (await searchParams) ?? {};
-  const [actif, q, marques] = await Promise.all([
+  const [actif, q, marques, modeles] = await Promise.all([
     studioIaActif(),
     quotaStudio(client.id),
     prisma.site.findMany({ where: { clientId: client.id, charte: { publieeAt: { not: null } } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true } }),
+    modelesAvecApercu(client.id),
   ]);
   return (
     <Page className="pt-2">
@@ -37,7 +39,7 @@ export default async function CreerPage({ searchParams }: { searchParams?: Promi
       </section>
 
       <div className="mb-4"><QuotaStudio clientId={client.id} /></div>
-      <CreerForm formatInitial={sp.format ?? null} titreInitial={sp.titre ?? ""} ia={{ actif, reste: q.reste, quota: q.quota }} marques={marques} />
+      <CreerForm formatInitial={sp.format ?? null} titreInitial={sp.titre ?? ""} ia={{ actif, reste: q.reste, quota: q.quota }} marques={marques} modeles={modeles.map((m) => ({ id: m.id, titre: m.titre, url: m.url, ajoutePar: m.ajoutePar }))} />
       <p className="mt-6 text-sm text-text"><Link href="/studio/historique" className="font-semibold text-title underline">Mon historique de créations</Link> · Des réseaux à animer ? <Link href="/offres" className="underline">Voir nos services</Link>.</p>
     </Page>
   );
