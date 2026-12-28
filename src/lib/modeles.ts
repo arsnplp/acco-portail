@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { signedUrl, uploadFile } from "@/lib/storage";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
 
 /**
  * Modèles du Studio : images de référence d'un client (ajoutées par l'équipe dans Branding, ou par le client depuis Créer).
@@ -8,7 +9,7 @@ import { signedUrl, uploadFile } from "@/lib/storage";
  * Le modèle choisi pour une création est gardé dans `studio_creation_modele:<creationId>` (copie, pour la génération en tâche de fond).
  */
 
-export type Modele = { id: string; titre: string; path: string; type: string; ajoutePar: "equipe" | "client"; par?: string; creeLe: string };
+export type Modele = { id: string; titre: string; path: string; type: string; ajoutePar: "equipe" | "client"; par?: string; creeLe: string; creation?: string };
 export const MAX_MODELES = 40;
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
 
@@ -42,6 +43,21 @@ export async function ajouterModele(clientId: string, file: File, titre: string,
   if (l.length >= MAX_MODELES) throw new Error(`${MAX_MODELES} modèles au plus : retirez-en un d’abord.`);
   const path = await uploadFile("documents", `studio/${clientId}/modeles`, file);
   const m: Modele = { id: Math.random().toString(36).slice(2, 10), titre: titre.trim().slice(0, 80) || file.name.replace(/\.[^.]+$/, "").slice(0, 80) || "Modèle", path, type: file.type, ajoutePar, par, creeLe: new Date().toISOString() };
+  await ecrireJson(cle(clientId), [m, ...l]);
+  return m;
+}
+
+/** Une création du Studio devient un modèle en un clic : l'image est copiée (le modèle reste si la création est supprimée). */
+export async function ajouterModeleDepuisCreation(clientId: string, c: { id: string; titre: string; imagePath: string | null }, ajoutePar: Modele["ajoutePar"], par?: string): Promise<Modele> {
+  if (!c.imagePath) throw new Error("Cette création n’a pas d’image.");
+  const l = await lireModeles(clientId);
+  const deja = l.find((m) => m.creation === c.id);
+  if (deja) return deja;
+  if (l.length >= MAX_MODELES) throw new Error(`${MAX_MODELES} modèles au plus : retirez-en un d’abord.`);
+  const path = `studio/${clientId}/modeles/${Date.now()}-${c.id}.jpg`;
+  const { error } = await createSupabaseAdmin().storage.from("documents").copy(c.imagePath, path);
+  if (error) throw new Error(error.message);
+  const m: Modele = { id: Math.random().toString(36).slice(2, 10), titre: c.titre.trim().slice(0, 80) || "Modèle", path, type: "image/jpeg", ajoutePar, par, creeLe: new Date().toISOString(), creation: c.id };
   await ecrireJson(cle(clientId), [m, ...l]);
   return m;
 }

@@ -3,12 +3,18 @@ import { LayoutTemplateIcon } from "lucide-react";
 import { SectionTitle } from "@/components/ui/card";
 import { fmtDate } from "@/lib/format";
 import { modelesAvecApercu } from "@/lib/modeles";
-import { AjoutModeles, RetirerModele } from "../modeles/forms";
+import { AjoutModeles, AjouterCreation, RetirerModele } from "../modeles/forms";
+import { prisma } from "@/lib/prisma";
+import { signedUrl } from "@/lib/storage";
 import type { Ctx } from "./ctx";
 
 /** Onglet Modèles du Studio : visuels de référence que le client peut choisir dans Studio → Créer. */
 export async function ModelesOnglet({ clientId }: Ctx) {
-  const modeles = await modelesAvecApercu(clientId);
+  const [modeles, pretes] = await Promise.all([
+    modelesAvecApercu(clientId),
+    prisma.studioCreation.findMany({ where: { clientId, statut: "PRETE", imagePath: { not: null } }, orderBy: { createdAt: "desc" }, take: 24, select: { id: true, titre: true, format: true, imagePath: true, createdAt: true } }),
+  ]);
+  const creations = await Promise.all(pretes.filter((p) => !modeles.some((m) => m.creation === p.id)).map(async (p) => ({ ...p, url: await signedUrl("documents", p.imagePath!, 3600) })));
   return (
     <div className="space-y-4">
       <SectionTitle icon={LayoutTemplateIcon}>Modèles du Studio ({modeles.length})</SectionTitle>
@@ -28,6 +34,20 @@ export async function ModelesOnglet({ clientId }: Ctx) {
             </li>
           ))}
         </ul>
+      )}
+      {creations.length > 0 && (
+        <>
+          <SectionTitle>Depuis ses créations du Studio</SectionTitle>
+          <p className="-mt-2 text-sm text-text">Un visuel réussi ? Ajoutez-le aux modèles en un clic, sans le télécharger.</p>
+          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            {creations.map((c) => (
+              <li key={c.id} className="overflow-hidden rounded-card border border-border bg-surface">
+                {c.url ? <img src={c.url} alt={c.titre} className="aspect-square w-full bg-bg object-cover" /> : <div className="aspect-square bg-bg" />}
+                <div className="p-2"><p className="truncate text-xs font-medium text-title">{c.titre}</p><p className="text-[10px] text-text">{c.format} · {fmtDate(c.createdAt)}</p><div className="mt-1"><AjouterCreation clientId={clientId} id={c.id} /></div></div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

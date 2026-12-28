@@ -9,7 +9,7 @@ import { creerDemandeClient } from "@/lib/demandes-client";
 import { estFormat, genererCreation, lirePhotos, quotaStudio, studioIaActif, type PhotoJointe } from "@/lib/studio";
 import { imagesCommande } from "@/lib/blog-images";
 import { signedUrl, uploadFile } from "@/lib/storage";
-import { ajouterModele, lierModeleCreation, lierRetouche, modeleDeCreation, retirerModele, trouverModele } from "@/lib/modeles";
+import { ajouterModele, ajouterModeleDepuisCreation, lierModeleCreation, lierRetouche, modeleDeCreation, retirerModele, trouverModele } from "@/lib/modeles";
 
 export type CreationState = { error?: string; ok?: string };
 
@@ -105,6 +105,15 @@ export async function modifierCreation(id: string, fd: FormData) {
   if (modele) await lierModeleCreation(cr.id, modele);
   after(() => genererCreation(cr.id));
   redirect(`/studio/historique/${cr.id}`);
+}
+
+/** Le client ajoute une de ses créations à ses modèles, en un clic (depuis la liste ou la page de la création). */
+export async function ajouterCreationAuxModeles(id: string) {
+  const { client, user } = await requireClientContext();
+  const c = await prisma.studioCreation.findFirst({ where: { id, clientId: client.id, statut: "PRETE" }, select: { id: true, titre: true, imagePath: true } });
+  if (!c) return;
+  await ajouterModeleDepuisCreation(client.id, c, "client", displayName(user)).catch(() => null);
+  revalidatePath("/studio/historique"); revalidatePath(`/studio/historique/${id}`); revalidatePath("/studio/creer"); revalidatePath("/studio/bibliotheque"); revalidatePath(`/admin/clients/${client.id}`, "layout");
 }
 
 export type ModeleState = { error?: string; modele?: { id: string; titre: string; url: string | null; ajoutePar: "equipe" | "client" } };
