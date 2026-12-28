@@ -50,7 +50,7 @@ export default async function LeadListePage({ params, searchParams }: { params: 
       {liste.statut === "GENERATION" && <AutoRefresh seconds={6} />}
       <Link href="/crm/leads" className="inline-flex items-center gap-1.5 text-sm text-text hover:text-title"><ArrowLeftIcon size={15} aria-hidden /> Coffre à leads</Link>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl capitalize">{liste.secteur} · <span className="normal-case">{liste.region}</span></h1>
+        <h1 className="text-2xl capitalize">{liste.secteur}{liste.region && <> · <span className="normal-case">{liste.region}</span></>}</h1>
         <span className={cn("rounded-full border px-2.5 py-1 text-xs font-semibold", st.cls)}>{st.label}</span>
         {filtres.map((f) => <span key={f} className="rounded-full border border-border px-2.5 py-1 text-xs text-text-strong">{f}</span>)}
       </div>

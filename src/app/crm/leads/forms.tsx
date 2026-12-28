@@ -2,10 +2,11 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { SendIcon, Trash2Icon, RotateCwIcon } from "lucide-react";
+import Link from "next/link";
+import { SendIcon, Trash2Icon, RotateCwIcon, UploadIcon } from "lucide-react";
 import { Field, FormError, Input, Select } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { assignLeadList, createLeadList, deleteLead, deleteLeadList, retryLeadList, sendListToProspects, type LeadState } from "./actions";
+import { assignLeadList, createLeadList, deleteLead, deleteLeadList, importLeadList, retryLeadList, sendListToProspects, type LeadState } from "./actions";
 
 export function GenerateForm({ team, meId, isAdmin }: { team: { id: string; name: string }[]; meId: string; isAdmin: boolean }) {
   const [state, action] = useActionState<LeadState, FormData>(createLeadList, {});
@@ -44,6 +45,41 @@ export function GenerateForm({ team, meId, isAdmin }: { team: { id: string; name
       {state.ok && <p className="text-sm text-green">{state.ok}</p>}
       <SubmitButton className="w-full" pendingLabel="Lancement…">Générer la liste</SubmitButton>
       <p className="text-xs text-muted">Recherche sur le web (fiches Google, Planity, Pages Jaunes…), vérification au registre officiel des entreprises et audit du site. Les entreprises déjà dans le CRM, le portail ou le coffre sont écartées.</p>
+    </form>
+  );
+}
+
+export function ImportForm({ team, meId, isAdmin }: { team: { id: string; name: string }[]; meId: string; isAdmin: boolean }) {
+  const [state, action] = useActionState<LeadState, FormData>(importLeadList, {});
+  const [fichier, setFichier] = useState<string>("");
+  return (
+    <form action={action} className="space-y-4 rounded-card border border-border bg-surface p-4">
+      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-card border border-dashed border-border px-4 py-8 text-center hover:border-text">
+        <UploadIcon size={22} className="text-text" aria-hidden />
+        <span className="text-sm font-semibold text-title">{fichier || "Choisir mon fichier"}</span>
+        <span className="text-xs text-text">Excel (.xlsx) ou CSV · une entreprise par ligne, les titres des colonnes sur la première ligne</span>
+        <input type="file" name="fichier" required accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" className="sr-only" onChange={(e) => setFichier(e.target.files?.[0]?.name ?? "")} />
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Secteur d’activité (nom de la liste)"><Input name="nom" required minLength={2} placeholder="esthéticienne, salon de coiffure…" /></Field>
+        <Field label="Région ou villes" hint="facultatif"><Input name="region" placeholder="Aix-en-Provence et Marseille" /></Field>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Attribuer la liste à">
+          <Select name="commercialId" defaultValue="">
+            <option value="">Personne pour l’instant</option>
+            {(isAdmin ? team : team.filter((u) => u.id === meId)).map((u) => <option key={u.id} value={u.id}>{u.id === meId ? `Moi (${u.name})` : u.name}</option>)}
+          </Select>
+        </Field>
+        <label className="flex items-center gap-3 rounded-card border border-border px-4 py-3 sm:mt-7">
+          <input type="checkbox" name="doublons" defaultChecked className="size-4 accent-white" />
+          <span className="text-sm text-text-strong">Écarter ceux déjà dans le CRM ou le coffre</span>
+        </label>
+      </div>
+      <FormError message={state.error} />
+      {state.ok && <p className="text-sm text-green">{state.ok} {state.id && <Link href={`/crm/leads/${state.id}`} className="font-semibold underline">Voir la liste</Link>}</p>}
+      <SubmitButton className="w-full" pendingLabel="Import…">Importer ma liste</SubmitButton>
+      <p className="text-xs text-muted">Colonnes reconnues automatiquement : Entreprise (ou Société, Nom, Raison sociale), Téléphone (ou Tel, Portable, Mobile), Ville, Adresse, Email, Site web, Dirigeant (ou Gérant, Contact), SIREN, Note et avis Google… Les autres colonnes sont ignorées. La liste arrive dans le coffre, prête à être envoyée dans « À contacter ».</p>
     </form>
   );
 }
