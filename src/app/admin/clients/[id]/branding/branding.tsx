@@ -10,7 +10,8 @@ import { charteRenseignee, lireCharte, remplissageCharte } from "@/lib/charte";
 import { quotaStudio } from "@/lib/studio";
 import { Bascule, Onglets } from "@/components/ui/onglets";
 import { modelesAvecApercu } from "@/lib/modeles";
-import { AjoutModeles, RetirerModele } from "./modeles-forms";
+import { AjoutModeles, AjouterCreation, RetirerModele } from "./modeles-forms";
+import { signedUrl } from "@/lib/storage";
 import { EditeurCharte } from "@/app/admin/sites/[id]/charte/editeur";
 
 function Case({ titre, valeur, sous }: { titre: string; valeur: React.ReactNode; sous?: React.ReactNode }) {
@@ -23,11 +24,12 @@ export async function EspaceBranding({ me, id, siteChoisi, vue }: { me: CurrentU
   if (!client) notFound();
   const site = client.sites.find((s) => s.id === siteChoisi) ?? client.sites.find((s) => s.charte?.publieeAt) ?? client.sites[0];
   const base = `/admin/clients/${id}/branding`;
-  const [quota, creations, derniere, modeles] = await Promise.all([
+  const [quota, creations, derniere, modeles, pretes] = await Promise.all([
     quotaStudio(id),
     prisma.studioCreation.count({ where: { clientId: id } }),
     prisma.studioCreation.findFirst({ where: { clientId: id }, orderBy: { createdAt: "desc" }, select: { titre: true, createdAt: true } }),
     modelesAvecApercu(id),
+    prisma.studioCreation.findMany({ where: { clientId: id, statut: "PRETE", imagePath: { not: null } }, orderBy: { createdAt: "desc" }, take: 24, select: { id: true, titre: true, format: true, imagePath: true, createdAt: true } }),
   ]);
   const c = lireCharte(site?.charte?.contenu);
   const kinds = site?.charte?.pieces.map((p) => p.kind) ?? [];
@@ -41,7 +43,7 @@ export async function EspaceBranding({ me, id, siteChoisi, vue }: { me: CurrentU
       <h1 className="acco-subtitle">Branding</h1>
       <p className="acco-subsub">{client.name} · Référent {client.commercial ? teamName(client.commercial) : "personne"}</p>
       <Onglets label="Sections du branding" items={[{ href: base, label: "DA", actif: vue !== "modeles" }, { href: `${base}?vue=modeles`, label: `Modèles du Studio (${modeles.length})`, actif: vue === "modeles" }]} />
-      {vue === "modeles" ? <Modeles clientId={id} modeles={modeles} /> : <>
+      {vue === "modeles" ? <Modeles clientId={id} modeles={modeles} creations={vue === "modeles" ? await Promise.all(pretes.filter((p) => !modeles.some((m) => m.creation === p.id)).map(async (p) => ({ ...p, url: await signedUrl("documents", p.imagePath!, 3600) }))) : []} /> : <>
 
       {!site ? (
         <section className="acco-client-card mt-7 p-5">
@@ -78,7 +80,7 @@ export async function EspaceBranding({ me, id, siteChoisi, vue }: { me: CurrentU
 type ModeleApercu = Awaited<ReturnType<typeof modelesAvecApercu>>[number];
 
 /** Modèles du Studio : images de référence que le client peut choisir dans Créer ; le visuel généré reprend le modèle, adapté à sa demande. */
-function Modeles({ clientId, modeles }: { clientId: string; modeles: ModeleApercu[] }) {
+function Modeles({ clientId, modeles, creations }: { clientId: string; modeles: ModeleApercu[]; creations: { id: string; titre: string; format: string; url: string | null; createdAt: Date }[] }) {
   return (
     <section className="acco-client-card mt-7">
       <div className="acco-card-head"><span className="acco-title-icon"><LayoutTemplateIcon size={20} aria-hidden /></span><h2>Modèles du Studio</h2></div>
@@ -97,6 +99,20 @@ function Modeles({ clientId, modeles }: { clientId: string; modeles: ModeleAperc
               </li>
             ))}
           </ul>
+        )}
+        {creations.length > 0 && (
+          <>
+            <p className="mt-6 text-[13px] font-bold">Depuis ses créations du Studio</p>
+            <p className="mb-3 text-[12px] text-[#626b7e]">Un visuel réussi ? Ajoutez-le aux modèles en un clic, sans le télécharger.</p>
+            <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+              {creations.map((c) => (
+                <li key={c.id} className="overflow-hidden rounded-[12px] border border-[#e0e4eb]">
+                  {c.url ? <img src={c.url} alt={c.titre} className="aspect-square w-full bg-[#f3f5f9] object-cover" /> : <div className="aspect-square bg-[#f3f5f9]" />}
+                  <div className="p-2"><p className="truncate text-[11px] font-bold">{c.titre}</p><p className="text-[10px] text-[#788092]">{c.format} · {fmtDate(c.createdAt)}</p><div className="mt-1.5"><AjouterCreation clientId={clientId} id={c.id} /></div></div>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
     </section>

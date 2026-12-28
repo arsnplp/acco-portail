@@ -3,7 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { FormError } from "@/components/ui/field";
-import { ajouterModelesEquipe, retirerModeleEquipe, type EtatModele } from "./actions";
+import { ajouterCreationEquipe, ajouterModelesEquipe, retirerModeleEquipe, type EtatModele } from "./actions";
 
 export function AjoutModeles({ clientId }: { clientId: string }) {
   const [key, setKey] = useState(0);
@@ -23,4 +23,9 @@ export function AjoutModeles({ clientId }: { clientId: string }) {
 export function RetirerModele({ clientId, id }: { clientId: string; id: string }) {
   const [pending, start] = useTransition();
   return <button type="button" disabled={pending} onClick={() => confirm("Retirer ce modèle de la collection du client ?") && start(() => retirerModeleEquipe(clientId, id))} aria-label="Retirer" className="acco-shortcut-edit mt-0 size-8 w-8 rounded-full"><Trash2Icon size={14} /></button>;
+}
+
+export function AjouterCreation({ clientId, id }: { clientId: string; id: string }) {
+  const [pending, start] = useTransition();
+  return <button type="button" disabled={pending} onClick={() => start(() => ajouterCreationEquipe(clientId, id))} className="acco-headlink disabled:opacity-50"><PlusIcon size={13} /> {pending ? "Ajout…" : "Ajouter"}</button>;
 }

@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DownloadIcon, PencilIcon, RefreshCwIcon } from "lucide-react";
+import { CheckIcon, DownloadIcon, LayoutTemplateIcon, PencilIcon, RefreshCwIcon } from "lucide-react";
 import { requireClientContext } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Page } from "@/components/page";
@@ -9,12 +9,12 @@ import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Textarea } from "@/components/ui/field";
-import { retoucheDeCreation } from "@/lib/modeles";
+import { lireModeles, retoucheDeCreation } from "@/lib/modeles";
 import { AutoRefresh } from "@/components/messages/auto-refresh";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { fmtDayTime } from "@/lib/crm";
 import { lirePhotos, nettoyerBloquees, quotaStudio, studioIaActif, type BriefDA } from "@/lib/studio";
-import { modifierCreation, refaireCreation } from "../../actions";
+import { ajouterCreationAuxModeles, modifierCreation, refaireCreation } from "../../actions";
 import { STATUT_CREATION } from "../statuts";
 
 export const metadata = { title: "Ma création" };
@@ -34,7 +34,8 @@ export default async function CreationPage({ params, searchParams }: { params: P
     ? await Promise.all([admin.createSignedUrl(c.imagePath, 3600), admin.createSignedUrl(c.imagePath, 3600, { download: nomFichier(c.titre, c.format) })]).then(([a, b]) => [a.data?.signedUrl ?? null, b.data?.signedUrl ?? null])
     : [null, null];
   const photos = (await Promise.all(lirePhotos(c.photos).map(async (ph) => ({ nom: ph.nom, url: (await admin.createSignedUrl(ph.path, 3600)).data?.signedUrl ?? null })))).filter((ph): ph is { nom: string; url: string } => !!ph.url);
-  const [actif, q, retouche] = await Promise.all([studioIaActif(), quotaStudio(client.id), retoucheDeCreation(c.id)]);
+  const [actif, q, retouche, modeles] = await Promise.all([studioIaActif(), quotaStudio(client.id), retoucheDeCreation(c.id), lireModeles(client.id)]);
+  const dansModeles = modeles.some((m) => m.creation === c.id);
   const peutRefaire = c.mode === "IA" && c.statut !== "EN_COURS" && actif && q.reste > 0;
   const peutModifier = peutRefaire && c.statut === "PRETE" && !!c.imagePath;
   const brief = c.brief as Partial<BriefDA> | null;
@@ -63,6 +64,13 @@ export default async function CreationPage({ params, searchParams }: { params: P
         <>
           <img src={voir} alt={c.titre} className="mt-4 w-full rounded-[22px] shadow-[0_2px_14px_rgba(17,17,17,0.08)]" />
           {telecharger && <a href={telecharger} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-[15px] font-bold text-white"><DownloadIcon size={18} aria-hidden /> Télécharger l’image</a>}
+          {dansModeles ? (
+            <p className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-surface-2 text-[15px] font-bold text-title"><CheckIcon size={17} aria-hidden /> Dans mes modèles</p>
+          ) : (
+            <form action={ajouterCreationAuxModeles.bind(null, c.id)} className="mt-3">
+              <SubmitButton className="h-12 w-full rounded-full border border-title bg-transparent text-[15px] font-bold text-title" pendingLabel="Ajout…"><LayoutTemplateIcon size={16} aria-hidden /> Ajouter à mes modèles</SubmitButton>
+            </form>
+          )}
         </>
       )}
 

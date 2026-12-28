@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireTeam } from "@/lib/auth";
 import { requireClientAcces } from "@/lib/perimetre";
 import { teamName } from "@/lib/crm";
-import { ajouterModele, retirerModele } from "@/lib/modeles";
+import { prisma } from "@/lib/prisma";
+import { ajouterModele, ajouterModeleDepuisCreation, retirerModele } from "@/lib/modeles";
 
 export type EtatModele = { error?: string; ok?: string };
 const rafraichir = (clientId: string) => { revalidatePath(`/admin/clients/${clientId}/branding`); revalidatePath("/studio/creer"); revalidatePath("/studio/bibliotheque"); };
@@ -30,4 +31,13 @@ export async function retirerModeleEquipe(clientId: string, id: string) {
   await requireClientAcces(me, clientId);
   await retirerModele(clientId, id);
   rafraichir(clientId);
+}
+
+/** L'équipe transforme une création du client en modèle, en un clic. */
+export async function ajouterCreationEquipe(clientId: string, creationId: string) {
+  const me = await requireTeam();
+  await requireClientAcces(me, clientId);
+  const c = await prisma.studioCreation.findFirst({ where: { id: creationId, clientId, statut: "PRETE" }, select: { id: true, titre: true, imagePath: true } });
+  if (c) await ajouterModeleDepuisCreation(clientId, c, "equipe", teamName(me)).catch(() => null);
+  rafraichir(clientId); revalidatePath("/studio/historique");
 }
