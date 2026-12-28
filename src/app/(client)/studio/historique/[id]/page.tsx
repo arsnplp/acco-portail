@@ -74,7 +74,7 @@ export default async function CreationPage({ params, searchParams }: { params: P
         <form action={modifierCreation.bind(null, c.id)} className="mt-3 rounded-[22px] bg-surface p-4 shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
           <p className="flex items-center gap-2 text-[15px] font-bold text-title"><PencilIcon size={16} aria-hidden /> Modifier ce visuel</p>
           <p className="mt-0.5 text-sm text-text">On garde cette image et on change seulement ce que vous demandez.</p>
-          <Textarea name="modification" required maxLength={600} placeholder="Ex. « Remplacer “Commandez la vôtre au comptoir” par “Réservez avant le 22 décembre” », « fond vert sapin », « enlever le ruban doré »" className="mt-3 min-h-20" />
+          <Textarea name="modification" required maxLength={600} placeholder="Ex. « Changer le titre en “Ouvert le dimanche” », « un fond plus clair », « enlever l’élément en bas à droite »" className="mt-3 min-h-20" />
           <SubmitButton className="mt-3 h-12 w-full rounded-full bg-[#111111] text-[15px] font-bold text-white" pendingLabel="Un instant…">Appliquer la modification</SubmitButton>
           <p className="mt-1.5 text-center text-xs text-text">Compte pour une création</p>
         </form>
