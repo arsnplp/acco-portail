@@ -12,26 +12,29 @@ export const PHOTOS_ENTETE = {
 export type PhotoEntete = keyof typeof PHOTOS_ENTETE;
 
 /** Fondus de la maquette (theme_v55.css), page par page. */
+const NOIR = "linear-gradient(90deg,#090909 0%,#090909 59%,rgba(9,9,9,.5) 81%,rgba(9,9,9,.12) 100%)";
+// Photos à fond clair : fondu plus long, pour que le bord gauche de la photo se perde dans le noir.
+const NOIR_LONG = "linear-gradient(90deg,#090909 0%,#090909 75%,rgba(9,9,9,.55) 87%,rgba(9,9,9,.08) 100%)";
 const FONDUS: Record<PhotoEntete, string> = {
-  dashboard: "linear-gradient(90deg,#090909 0%,#090909 59%,rgba(9,9,9,.5) 81%,rgba(9,9,9,.12) 100%)",
-  clients: "linear-gradient(90deg,#fff 0%,#fff 58%,rgba(255,255,255,.55) 78%,rgba(255,255,255,.01) 100%)",
-  production: "linear-gradient(90deg,#fff 0%,#fff 56%,rgba(255,255,255,.40) 79%,rgba(255,255,255,.02) 100%)",
-  services: "linear-gradient(90deg,#fff 0%,#fff 55%,rgba(255,255,255,.40) 77%,rgba(255,255,255,.02) 100%)",
-  blogs: "linear-gradient(90deg,#fff 0%,#fff 55%,rgba(255,255,255,.40) 80%,rgba(255,255,255,.02) 100%)",
+  dashboard: NOIR, clients: NOIR_LONG, production: NOIR_LONG, services: NOIR_LONG, blogs: NOIR_LONG,
   pilotage: "linear-gradient(90deg,#0b0b0b 0%,#0b0b0b 58%,rgba(11,11,11,.48) 83%,rgba(11,11,11,.03) 100%)",
 };
 
 /**
  * En-tête de page de la charte ACCO V2 : sur-titre, grand titre, sous-titre, actions à droite, photo éditoriale
- * en fondu sur le côté (visible sur mobile pour les bandeaux sombres), trait noir et liseré quatre couleurs en bas. `sombre` : fond noir (accueils).
+ * en fondu sur le côté (visible sur mobile pour les bandeaux sombres), trait noir et liseré quatre couleurs en bas. Toujours sur fond noir (la prop `sombre` est gardée pour compatibilité).
  */
-export function PageHeader({ titre, sousTitre, surTitre = "Espace de travail", actions, photo, sombre, compact, className }: {
+export function PageHeader({ titre, sousTitre, surTitre = "Espace de travail", actions, photo, compact, className }: {
   titre: React.ReactNode; sousTitre?: React.ReactNode; surTitre?: React.ReactNode | null; actions?: React.ReactNode; photo?: PhotoEntete; sombre?: boolean; compact?: boolean; className?: string;
 }) {
+  // Tous les en-têtes de l'équipe sont noirs, comme l'accueil (photo en fondu à droite quand il y en a une).
+  const sombre = true;
   const fond = sombre ? (photo === "pilotage" ? "#0b0b0b" : "#090909") : photo ? "#fff" : "var(--surface-2)";
   const url = photo ? PHOTOS_ENTETE[photo] : null;
   // Rendu exact de la maquette V5.5 : photo entière calée à droite sur toute la hauteur du bandeau, fondu propre à chaque page ; fond uni sur mobile.
-  const photoCss = url ? `${FONDUS[photo!]}, url(${url}) right center / auto 100% no-repeat, ${fond}` : fond;
+  // Les photos claires portent en haut un morceau de barre de la maquette : on les agrandit calées en bas pour le couper.
+  const claire = photo && photo !== "dashboard" && photo !== "pilotage";
+  const photoCss = url ? `${FONDUS[photo!]}, url(${url}) ${claire ? "right bottom / auto 135%" : "right center / auto 100%"} no-repeat, ${fond}` : fond;
   return (
     <header className={cn("relative isolate overflow-hidden border-b [background:var(--entete-fond)] sm:[background:var(--entete-photo)]", sombre ? "border-black text-white" : "border-title", className)} style={{ "--entete-fond": fond, "--entete-photo": photoCss, ...(!sombre && photo ? { "--bg": "#fff", "--surface": "#fff", "--surface-2": "#f5f5f5", "--border": "#dedede", "--title": "#090909", "--text": "#4a4a4a", "--text-strong": "#262626" } : {}) } as React.CSSProperties}>
       <div className={cn("flex flex-col justify-end items-start gap-3 sm:justify-start px-5 py-6 sm:flex-row sm:flex-wrap sm:items-end sm:gap-4 sm:py-7 lg:px-9", compact ? "lg:py-8" : "min-h-[190px] lg:min-h-[239px] lg:py-9")}>
