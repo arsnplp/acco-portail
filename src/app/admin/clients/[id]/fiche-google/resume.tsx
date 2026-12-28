@@ -28,7 +28,7 @@ export async function FicheGoogleResume({ id }: { id: string }) {
   const ton = note >= 80 ? "bg-[#d7f5df] text-[#256a36]" : note >= 50 ? "bg-[#fff3d6] text-[#9a6b00]" : "bg-[#fde4e4] text-[#b73035]";
 
   return (
-    <main className="fiche55 mx-auto w-full max-w-[1200px] flex-1 px-3 pb-11 sm:px-6">
+    <main className="fiche55 mx-auto w-full flex-1 px-3 pb-11 sm:px-6">
       <Link href={`/admin/clients/${id}`} className="acco-subback"><ArrowLeftIcon size={17} aria-hidden /> Revenir à la fiche</Link>
       <h1 className="acco-subtitle">Fiche Google</h1>
       <p className="acco-subsub">{client.name} · Référent {client.commercial ? teamName(client.commercial) : "personne"}</p>

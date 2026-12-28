@@ -64,7 +64,7 @@ export default async function ProspectPage({ params, searchParams }: { params: P
   if (signalements.some((s) => s.versId === me.id && !s.luAt)) await prisma.signalement.updateMany({ where: { prospectId: p.id, versId: me.id, luAt: null }, data: { luAt: new Date() } });
 
   return (
-    <main className="mx-auto max-w-[1600px] px-4 py-4 lg:px-8 lg:py-6">
+    <main className="mx-auto px-4 py-4 lg:px-8 lg:py-6">
       {/* Bandeau de l’étape où en est le prospect (téléphone : pleine largeur). */}
       {ETAPE_IMAGE[p.statut] && <EtapeBanner statut={p.statut} className="-mx-4 -mt-4 mb-4 h-28 sm:hidden" />}
       {/* Ordinateur : grand bandeau de l'étape. */}

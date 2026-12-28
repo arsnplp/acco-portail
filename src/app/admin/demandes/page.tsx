@@ -32,7 +32,7 @@ export default async function DemandesPage({ searchParams }: { searchParams: Pro
   const lien = (v: Vue, m = moi) => `/admin/demandes?vue=${v}${m ? "&moi=1" : ""}`;
 
   return (
-    <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 lg:px-8">
+    <main className="mx-auto w-full flex-1 px-4 py-6 lg:px-8">
       <SectionTitle icon={InboxIcon}>Demandes des clients</SectionTitle>
       <p className="-mt-2 mb-4 text-sm text-text">Ce que les clients demandent depuis leur espace : services, blog, créations, devis, rendez-vous. À rappeler vite, puis marquer traitée.</p>
       <div className="mb-4 flex flex-wrap items-center gap-2">

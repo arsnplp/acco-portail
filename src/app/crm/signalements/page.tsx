@@ -37,7 +37,7 @@ export default async function SignalementsPage({ searchParams }: { searchParams:
   const countOf = (id: string) => counts.find((c) => c.versId === id)?._count ?? 0;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6 lg:px-8 lg:py-8">
+    <main className="mx-auto px-4 py-6 lg:px-8 lg:py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl">Signalements</h1>

@@ -59,7 +59,7 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
   const devs = equipe.filter((u) => u.role !== "COMMERCIAL").map((u) => ({ id: u.id, name: teamName(u) }));
 
   return (
-    <main className="mx-auto max-w-[1600px] px-4 py-6 lg:px-8 lg:py-8">
+    <main className="mx-auto px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader titre="Production web" sousTitre={<>{cards.length} site{cards.length > 1 ? "s" : ""} en cours · glissez une carte pour changer d’étape (vers « Livré » en bas pour mettre en ligne), cliquez pour ouvrir le site.</>} photo="production" />
       {!tableauSeul && (
         <div className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">

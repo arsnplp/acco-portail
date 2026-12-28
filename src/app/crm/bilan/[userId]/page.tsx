@@ -38,7 +38,7 @@ export default async function BilanPage({ params, searchParams }: { params: Prom
   const detail = (ind: Indicateur) => `/crm/bilan/${userId}/detail?ind=${ind}&periode=${periode}&debut=${cle(b.debut)}`;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6 lg:px-8 lg:py-8">
+    <main className="mx-auto px-4 py-6 lg:px-8 lg:py-8">
       {direction && <Link href="/admin/pilotage?onglet=commercial" className="text-sm text-text hover:text-title">← Pilotage · Commercial</Link>}
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <Avatar initials={initialsOf(teamName(u))} src={u.avatarUrl} size={44} />

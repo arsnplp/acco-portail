@@ -23,7 +23,7 @@ export default async function DetailBilanPage({ params, searchParams }: { params
   const def = INDICATEURS.find((i) => i.key === ind)!;
   const fiche = (p: { prospectId: string | null; clientId: string | null }) => (p.prospectId ? `/crm/prospects/${p.prospectId}` : p.clientId ? `/admin/clients/${p.clientId}` : null);
   return (
-    <main className="mx-auto max-w-4xl px-4 py-6 lg:px-8 lg:py-8">
+    <main className="mx-auto px-4 py-6 lg:px-8 lg:py-8">
       <Link href={`/crm/bilan/${userId}?periode=${periode}&debut=${cle(b.debut)}`} className="text-sm text-text hover:text-title">← Bilan de {teamName(u)}</Link>
       <h1 className="mt-2 text-2xl">{def.label} · {fmtVal(ind, res.valeurs[ind])}</h1>
       <p className="mt-1 text-sm text-text">{b.label} · {def.aide}.</p>

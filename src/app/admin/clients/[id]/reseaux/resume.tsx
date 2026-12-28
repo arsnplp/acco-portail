@@ -22,7 +22,7 @@ export async function ReseauxResume({ id }: { id: string }) {
   const ton = !ch.objectif ? "bg-[#eef0f4] text-[#4b5263]" : ch.publiesMois >= ch.objectif ? "bg-[#d7f5df] text-[#256a36]" : "bg-[#fff3d6] text-[#9a6b00]";
 
   return (
-    <main className="fiche55 mx-auto w-full max-w-[1200px] flex-1 px-3 pb-11 sm:px-6">
+    <main className="fiche55 mx-auto w-full flex-1 px-3 pb-11 sm:px-6">
       <Link href={`/admin/clients/${id}`} className="acco-subback"><ArrowLeftIcon size={17} aria-hidden /> Revenir à la fiche</Link>
       <h1 className="acco-subtitle">Réseaux sociaux</h1>
       <p className="acco-subsub">{client.name} · Référent {client.commercial ? teamName(client.commercial) : "personne"}</p>

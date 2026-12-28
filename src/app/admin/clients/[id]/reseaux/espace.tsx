@@ -36,7 +36,7 @@ export async function ReseauxEspace({ me, id, sp }: { me: CurrentUser; id: strin
   const attente = ch.aValider + ch.aModifier;
 
   return (
-    <main className="fiche55 mx-auto w-full max-w-[1200px] flex-1 px-3 pb-11 sm:px-6">
+    <main className="fiche55 mx-auto w-full flex-1 px-3 pb-11 sm:px-6">
       <Link href={`/admin/clients/${id}/reseaux`} className="acco-subback"><ArrowLeftIcon size={17} aria-hidden /> Réseaux sociaux</Link>
       <h1 className="acco-subtitle">{client.name}</h1>
       <p className="acco-subsub">Réseaux sociaux · ce mois {ch.publiesMois}{ch.objectif ? ` / ${ch.objectif}` : ""} post{ch.publiesMois > 1 ? "s" : ""} publié{ch.publiesMois > 1 ? "s" : ""}{RESEAUX.some(([k]) => e.comptes[k]) ? ` · ${RESEAUX.filter(([k]) => e.comptes[k]).map(([, l]) => l).join(", ")}` : ""}</p>

@@ -108,7 +108,7 @@ export default async function SuiviPage({ searchParams }: { searchParams: Promis
     { href: "/admin/clients", icon: GlobeIcon, titre: "Espace client", detail: "Parcours client et suivi" },
   ];
   return (
-    <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 lg:px-10 lg:py-7">
+    <main className="mx-auto w-full flex-1 px-4 py-6 lg:px-10 lg:py-7">
       <PageHeader titre={<>Bonjour{me.firstName ? ` ${me.firstName}` : ""} 👋</>} sousTitre="Voici ce qui nécessite votre attention aujourd’hui." photo="dashboard" sombre
         actions={!externe && <><Button href="/admin/taches" size="sm" className="!rounded-[8px] !bg-white !text-black"><PlusIcon size={15} /> Nouvelle tâche</Button><Button href="/admin/contrats/nouveau" size="sm" className="!rounded-[8px] !bg-white !text-black">Nouveau contrat</Button></>} />
 

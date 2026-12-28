@@ -33,7 +33,7 @@ export function Topbar({ apps, principaux, plus, outils }: { apps: AppNav[]; pri
   // Un onglet « Plus » ouvert remonte dans la barre à la place du libellé « Plus » (on voit toujours où l'on est).
   return (
     <header className="acco-topbar sticky top-0 z-30" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-      <div className="mx-auto flex h-[72px] max-w-[1600px] items-center gap-3 px-4 lg:gap-5 lg:px-10">
+      <div className="mx-auto flex h-[72px] items-center gap-3 px-4 lg:gap-5 lg:px-10">
         {apps.length > 1 && (
           <nav className="flex shrink-0 items-center gap-2" aria-label="Applications ACCO">
             {apps.map((a) => (

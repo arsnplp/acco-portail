@@ -107,7 +107,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
   const unitLabel = unit === "jour" ? "par jour" : unit === "semaine" ? "par semaine" : "par mois";
 
   return (
-    <main className="mx-auto max-w-[1600px] px-4 py-6 lg:px-8 lg:py-8">
+    <main className="mx-auto px-4 py-6 lg:px-8 lg:py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl">Stats</h1>

@@ -8,7 +8,7 @@ export const metadata = { title: "Liens de paiement" };
 export default async function LiensPage() {
   await requireProspection();
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6 lg:px-8 lg:py-8">
+    <main className="mx-auto px-4 py-6 lg:px-8 lg:py-8">
       <div className="flex items-center gap-2">
         <CreditCardIcon size={20} className="text-text" aria-hidden />
         <h1 className="text-2xl">Liens de paiement</h1>

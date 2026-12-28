@@ -63,7 +63,7 @@ export async function FicheClient({ me, id, sp }: { me: CurrentUser; id: string;
   );
 
   return (
-    <main className="fiche55 mx-auto w-full max-w-[1760px] flex-1 px-3 pb-11 sm:px-6">
+    <main className="fiche55 mx-auto w-full flex-1 px-3 pb-11 sm:px-6">
       {sp.acces === "envoye" && <p className="mt-3 rounded-[10px] border border-[#d6ecdf] bg-[#f3fbf6] px-4 py-2 text-sm text-[#256a36]">Client créé. Le mail « Espace client » est parti avec ses identifiants.</p>}
       {sp.acces === "pret" && <p className="mt-3 rounded-[10px] border border-[#e0e4eb] px-4 py-2 text-sm">Client créé. Son compte est prêt avec le mot de passe défini, aucun mail n’a été envoyé : transmettez-lui ses identifiants.</p>}
       {sp.acces === "echec" && <p className="mt-3 rounded-[10px] border border-[#f3c9c9] bg-[#fffafa] px-4 py-2 text-sm text-[#b73035]">Client créé et compte prêt, mais le mail avec ses identifiants n’est pas parti (détail dans l’onglet Historique). Transmettez-lui ses identifiants ou envoyez-lui le lien de connexion depuis Réglages du client → Compte.</p>}

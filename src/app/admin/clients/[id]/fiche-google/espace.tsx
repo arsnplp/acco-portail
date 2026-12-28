@@ -36,7 +36,7 @@ export async function FicheGoogleEspace({ me, id, sp }: { me: CurrentUser; id: s
   const base = `/admin/clients/${id}/fiche-google/details`;
 
   return (
-    <main className="fiche55 mx-auto w-full max-w-[1200px] flex-1 px-3 pb-11 sm:px-6">
+    <main className="fiche55 mx-auto w-full flex-1 px-3 pb-11 sm:px-6">
       <Link href={`/admin/clients/${id}/fiche-google`} className="acco-subback"><ArrowLeftIcon size={17} aria-hidden /> Fiche Google</Link>
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">

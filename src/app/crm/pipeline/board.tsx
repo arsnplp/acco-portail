@@ -70,7 +70,7 @@ export function Board({ initial, team, cibles, meId, initialFilter }: { initial:
   const chips: { value: string; label: string }[] = [{ value: "me", label: "Moi" }, ...team.filter((m) => m.id !== meId).map((m) => ({ value: m.id, label: m.name })), { value: "none", label: "Sans commercial" }];
 
   return (
-    <main className="mx-auto max-w-[1600px] px-4 py-4 lg:px-8 lg:py-6">
+    <main className="mx-auto px-4 py-4 lg:px-8 lg:py-6">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <MultiSelect size="md" label="Tous les commerciaux" value={who} onChange={setWho} options={chips} className="w-full sm:w-56" />
         <div className="ml-auto flex w-full gap-2 sm:w-auto">

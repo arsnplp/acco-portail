@@ -52,7 +52,7 @@ export default async function HistoriquePage({ searchParams }: { searchParams: P
   const dayLabel = (d: string) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long" }).format(parisMidnight(d));
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6 lg:px-8 lg:py-8">
+    <main className="mx-auto px-4 py-6 lg:px-8 lg:py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl">Historique</h1>

@@ -49,7 +49,7 @@ export default async function AdminHome() {
   ];
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 lg:px-8 lg:py-12">
+    <main className="mx-auto w-full flex-1 px-4 py-8 lg:px-8 lg:py-12">
       <PageHeader titre={<>Bonjour{user.firstName ? ` ${user.firstName}` : ""} 👋</>} sousTitre="Où va-t-on aujourd’hui ?" photo="dashboard" sombre />
       <div className="mt-6"><Espaces items={modules} /></div>
       {validations.length > 0 && (

@@ -99,7 +99,7 @@ export default async function MaJournee({ searchParams }: { searchParams: Promis
   };
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6 lg:px-8 lg:py-8">
+    <main className="mx-auto px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader surTitre={<span className="capitalize">{fmtDay(now)}</span>} titre={autre ? journeeDe(teamName(autre)) : `${hour < 18 ? "Bonjour" : "Bonsoir"} ${me.firstName ?? ""}`} photo="services" sombre
         sousTitre={prochain ? <>Prochain : <span className="font-semibold text-white">{fmtTime(prochain.at)}</span> · {prochain.nom}{aVenir > 1 ? ` (puis ${aVenir - 1} autre${aVenir > 2 ? "s" : ""})` : ""}</> : planning.length ? "Plus rien à heure fixe aujourd’hui." : "Aucun rappel à heure fixe aujourd’hui."}
         actions={<UrlSelect
