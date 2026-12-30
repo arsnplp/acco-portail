@@ -26,21 +26,35 @@ function message(from: string, to: string, subject: string, html: string, text?:
   ].join("\r\n");
 }
 
+/** Boîte qui enverra le mail : celle de `userId` si son compte Google est connecté, sinon celle de l'agence. */
+async function boiteEnvoi(userId?: string | null): Promise<{ error: string } | { client: NonNullable<Awaited<ReturnType<typeof connectedGoogleClient>>>; de: string }> {
+  if (!(await connecteurActif("gmail"))) return { error: "Le connecteur Gmail est désactivé (Administration → IA et intégrations)." };
+  let client = userId ? await userGoogleClient(userId) : null;
+  let de: string | null = null;
+  if (client && userId) de = (await prisma.user.findUnique({ where: { id: userId }, select: { googleEmail: true, firstName: true, lastName: true } }).then((u) => (u?.googleEmail ? `${[u.firstName, u.lastName].filter(Boolean).join(" ") || "Acco"} <${u.googleEmail}>` : null))) ?? null;
+  if (!client || !de) {
+    client = await connectedGoogleClient();
+    const email = (await prisma.setting.findUnique({ where: { key: "google_account_email" } }))?.value;
+    if (!client || !email) return { error: "Aucune boîte Gmail connectée : connectez votre compte Google dans Paramètres." };
+    de = `Acco <${email}>`;
+  }
+  return { client, de };
+}
+
+/** Expéditeur qu'aurait un envoi par Gmail depuis la boîte de `userId`, pour l'aperçu avant envoi. N'envoie rien. */
+export async function expediteurGmail(userId?: string | null): Promise<{ de: string } | { error: string }> {
+  const b = await boiteEnvoi(userId);
+  return "error" in b ? { error: b.error } : { de: b.de };
+}
+
 /**
  * Envoie un email depuis la boîte de `userId` (compte Google personnel connecté) ; à défaut depuis la boîte de l'agence.
  * Renvoie l'id Gmail du message, ou une erreur lisible. Ne lève jamais.
  */
 export async function envoyerParGmail(opts: { userId?: string | null; to: string; subject: string; html: string; text?: string }): Promise<{ ok: true; id: string; de: string } | { ok: false; error: string }> {
-  if (!(await connecteurActif("gmail"))) return { ok: false, error: "Le connecteur Gmail est désactivé (Administration → IA et intégrations)." };
-  let client = opts.userId ? await userGoogleClient(opts.userId) : null;
-  let de: string | null = null;
-  if (client && opts.userId) de = (await prisma.user.findUnique({ where: { id: opts.userId }, select: { googleEmail: true, firstName: true, lastName: true } }).then((u) => (u?.googleEmail ? `${[u.firstName, u.lastName].filter(Boolean).join(" ") || "Acco"} <${u.googleEmail}>` : null))) ?? null;
-  if (!client || !de) {
-    client = await connectedGoogleClient();
-    const email = (await prisma.setting.findUnique({ where: { key: "google_account_email" } }))?.value;
-    if (!client || !email) return { ok: false, error: "Aucune boîte Gmail connectée : connectez votre compte Google dans Paramètres." };
-    de = `Acco <${email}>`;
-  }
+  const boite = await boiteEnvoi(opts.userId);
+  if ("error" in boite) return { ok: false, error: boite.error };
+  const { client, de } = boite;
   try {
     const raw = b64url(message(de, opts.to, opts.subject, opts.html, opts.text));
     const res = await client.request<{ id: string }>({ url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/send", method: "POST", data: { raw } });

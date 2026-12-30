@@ -2,31 +2,13 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { EyeIcon, SendIcon } from "lucide-react";
-import { Dialog } from "@/components/ui/dialog";
+import { ApercuMailDialog as ApercuMail } from "@/components/admin/apercu-mail";
+import type { ApercuMail as ApercuType } from "@/app/admin/mails/actions";
 import { Field, FormError, Input } from "@/components/ui/field";
 import { ajouterAcces, apercuMailAcces, sendInvitation, type ActionState } from "../actions";
 import { genererMotDePasse } from "@/lib/generer-mot-de-passe";
 
-type Apercu = { de?: string; a?: string; objet?: string; html?: string; lienPersonnel?: boolean; error?: string };
-
-/** Fenêtre d'aperçu du mail : expéditeur, destinataire, objet, le mail tel qu'il sera reçu ; rien ne part avant « Confirmer et envoyer ». */
-function ApercuMail({ apercu, onClose, onConfirm, envoi }: { apercu: Apercu; onClose: () => void; onConfirm: () => void; envoi: boolean }) {
-  return (
-    <Dialog title="Aperçu du mail avant envoi" onClose={onClose} size="lg">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-text">De</dt><dd className="font-medium text-title">{apercu.de}</dd>
-        <dt className="text-text">À</dt><dd className="font-semibold text-title">{apercu.a}</dd>
-        <dt className="text-text">Objet</dt><dd className="font-medium text-title">{apercu.objet}</dd>
-      </dl>
-      {apercu.lienPersonnel && <p className="mt-2 text-xs text-text">Le bouton du mail contiendra un lien de connexion personnel, créé au moment de l’envoi et valable 1 heure.</p>}
-      <iframe title="Aperçu du mail" srcDoc={apercu.html} sandbox="allow-same-origin" className="mt-3 h-[60vh] w-full rounded-card border border-border bg-white" />
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={onConfirm} disabled={envoi} className="inline-flex h-10 items-center gap-2 rounded-card bg-title px-4 text-sm font-semibold text-bg hover:opacity-90 disabled:opacity-50"><SendIcon size={15} aria-hidden /> {envoi ? "Envoi…" : `Confirmer et envoyer à ${apercu.a}`}</button>
-        <button type="button" onClick={onClose} className="h-10 px-3 text-sm text-text hover:text-title">Modifier avant d’envoyer</button>
-      </div>
-    </Dialog>
-  );
-}
+type Apercu = ApercuType;
 
 /**
  * Donner l'accès à l'espace client. E-mail et prénom sont pré-remplis avec ceux du contact principal (sinon de la fiche),

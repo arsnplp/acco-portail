@@ -14,6 +14,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { LogoClient } from "@/components/ui/logo-client";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { multi } from "@/lib/filtres";
+import { useApercuMail } from "@/components/admin/apercu-mail";
 
 export type SiteCard = {
   id: string; name: string; client: string; clientId: string; logo: string | null; etape: ProjectStep; developpeurId: string | null; dev: string | null;
@@ -33,6 +34,7 @@ export function ProductionBoard({ initial, devs, meId, initialDev }: { initial: 
   const [dragging, setDragging] = useState<SiteCard | null>(null);
   const [livraison, setLivraison] = useState<SiteCard | null>(null);
   const [, start] = useTransition();
+  const mail = useApercuMail();
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 300, tolerance: 8 } }));
   const visible = useMemo(() => cards.filter((c) => who.length === 0 || who.some((w) => (w === "me" ? c.developpeurId === meId : w === "none" ? !c.developpeurId : c.developpeurId === w))), [cards, who, meId]);
 
@@ -58,15 +60,17 @@ export function ProductionBoard({ initial, devs, meId, initialDev }: { initial: 
 
   return (
     <div className="mt-4">
-      {livraison && (
-        <Dialog title={`Livrer ${livraison.name} ?`} onClose={() => setLivraison(null)}>
+      {mail.fenetre}
+      {livraison && !mail.fenetre && (
+        <Dialog title={`Livrer ${livraison.name} ?`} onClose={() => { setLivraison(null); mail.setErreur(null); }}>
           <p className="text-sm text-text-strong">Le site de <span className="font-semibold text-title">{livraison.client}</span> passe en ligne : son espace client l’affiche « En ligne », il reçoit une notification, et la carte sort du tableau.</p>
-          <p className="mt-2 text-sm text-text">Voulez-vous lui envoyer maintenant le mail « Site en ligne » ? <a href="/admin/mails/apercu?type=site_pret" target="_blank" rel="noopener" className="underline hover:text-title">Voir le mail</a></p>
+          <p className="mt-2 text-sm text-text">Voulez-vous lui envoyer maintenant le mail « Site en ligne » ? Vous le verrez avant qu’il parte.</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={() => livrer(livraison, true)} className="inline-flex h-10 items-center gap-1.5 rounded-card bg-title px-4 text-sm font-semibold text-bg"><SendIcon size={14} aria-hidden /> Livrer et envoyer le mail</button>
+            <button type="button" disabled={mail.charge} onClick={() => { const card = livraison; mail.ouvrir({ kind: "site_pret", siteId: card.id }, () => livrer(card, true), "Confirmer : livrer et envoyer le mail"); }} className="inline-flex h-10 items-center gap-1.5 rounded-card bg-title px-4 text-sm font-semibold text-bg disabled:opacity-50"><SendIcon size={14} aria-hidden /> {mail.charge ? "Préparation de l’aperçu…" : "Voir le mail, puis livrer et envoyer"}</button>
             <button type="button" onClick={() => livrer(livraison, false)} className="inline-flex h-10 items-center rounded-card border border-border px-4 text-sm text-title">Livrer sans envoyer le mail</button>
             <button type="button" onClick={() => setLivraison(null)} className="inline-flex h-10 items-center px-2 text-sm text-text hover:text-title">Annuler</button>
           </div>
+          {mail.erreur && <p role="alert" className="mt-2 text-xs text-pink">{mail.erreur}</p>}
           <p className="mt-3 text-xs text-muted">« Livrer sans envoyer le mail » : le mail reste dans une tâche « Envoyer le mail », à envoyer plus tard en un clic.</p>
         </Dialog>
       )}

@@ -2,6 +2,7 @@
 
 import { useActionState, useTransition, useState } from "react";
 import { SendIcon } from "lucide-react";
+import { useApercuMail } from "@/components/admin/apercu-mail";
 import { Field, FormError, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { ajouterRetour, cocherRetour, demanderGoLiveAction, demanderValidationMaquetteAction, deposerReceptionAction, envoyerMaquetteAction, retoursTerminesAction, supprimerRetour, verifierSiteAction, type ActionState } from "../actions";
@@ -14,12 +15,15 @@ export function DemanderValidationMaquetteButton({ siteId }: { siteId: string })
 
 /** « Envoyer maquette » : secours manuel quand l'envoi automatique à la double validation n'a pas pu se faire (lien de prévisualisation manquant). */
 export function EnvoyerMaquetteButton({ siteId, version }: { siteId: string; version: number }) {
-  const [pending, start] = useTransition();
+  const { ouvrir, charge, erreur, fenetre } = useApercuMail();
   const [err, setErr] = useState<string | null>(null);
+  const envoyer = async () => { const r = await envoyerMaquetteAction(siteId); setErr(r.error ?? null); };
   return (
     <div>
-      <button type="button" disabled={pending} onClick={() => confirm(`Envoyer la maquette V${version} au client ? Le lien devient visible dans son portail et il est prévenu.`) && start(async () => { const r = await envoyerMaquetteAction(siteId); setErr(r.error ?? null); })} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-title px-3 text-xs font-semibold text-bg disabled:opacity-50"><SendIcon size={14} /> {pending ? "Envoi…" : "Envoyer maquette"}</button>
-      {err && <p className="mt-1 text-xs text-pink">{err}</p>}
+      <button type="button" disabled={charge} onClick={() => { setErr(null); ouvrir({ kind: "maquette", siteId }, envoyer, `Envoyer la maquette V${version} au client`); }} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-title px-3 text-xs font-semibold text-bg disabled:opacity-50"><SendIcon size={14} /> {charge ? "Préparation…" : "Envoyer maquette"}</button>
+      <p className="mt-1 text-xs text-text">Vous verrez le mail avant qu’il parte. À l’envoi, le lien de la maquette devient visible dans son espace.</p>
+      {(err ?? erreur) && <p role="alert" className="mt-1 text-xs text-pink">{err ?? erreur}</p>}
+      {fenetre}
     </div>
   );
 }

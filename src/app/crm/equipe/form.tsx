@@ -1,13 +1,15 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
 import type { Equipe, Mode, Role } from "@prisma/client";
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, EyeIcon } from "lucide-react";
+import { ApercuMailDialog } from "@/components/admin/apercu-mail";
+import type { ApercuMail } from "@/app/admin/mails/actions";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { EQUIPE, EQUIPE_LABEL, MODE_LABEL, ROLE_LABEL } from "@/lib/roles";
 import { DROITS, PRESETS, type Droit, type Preset } from "@/lib/permissions";
-import { addTeamMember, appliquerPreset, creerDelegation, removeTeamMember, setTeamDroits, setTeamEquipe, setTeamMode, setTeamRole, terminerDelegation, type TeamState } from "./actions";
+import { addTeamMember, apercuAccesEquipe, appliquerPreset, creerDelegation, removeTeamMember, setTeamDroits, setTeamEquipe, setTeamMode, setTeamRole, terminerDelegation, type TeamState } from "./actions";
 
 const AIDE: Record<string, string> = {
   ADMIN: "Accès total : Pilotage, Prospection, Suivi, Administration.",
@@ -17,10 +19,25 @@ const AIDE: Record<string, string> = {
   SPECIALISTE: "Spécialiste (SEO, Ads…) : uniquement les projets attribués.",
 };
 
+/** Nouveau membre : le mail d'accès est vu avant que le compte soit créé et le mail envoyé. */
 export function AddMemberForm() {
-  const [state, action] = useActionState<TeamState, FormData>(addTeamMember, {});
+  const form = useRef<HTMLFormElement>(null);
+  const [apercu, setApercu] = useState<ApercuMail | null>(null);
+  const [erreurApercu, setErreurApercu] = useState<string | null>(null);
+  const [charge, startCharge] = useTransition();
+  const [state, action, envoi] = useActionState<TeamState, FormData>(async (prev, fd) => { const r = await addTeamMember(prev, fd); setApercu(null); if (r.ok) form.current?.reset(); return r; }, {});
+  const voir = () => {
+    const f = form.current;
+    if (!f || !f.reportValidity()) return;
+    const fd = new FormData(f);
+    setErreurApercu(null);
+    startCharge(async () => {
+      const r = await apercuAccesEquipe({ email: String(fd.get("email") ?? ""), firstName: String(fd.get("firstName") ?? ""), role: String(fd.get("role") ?? "") });
+      if (r.error) setErreurApercu(r.error); else setApercu(r);
+    });
+  };
   return (
-    <form action={action} className="space-y-3 rounded-card border border-border bg-surface p-4">
+    <form ref={form} action={action} className="space-y-3 rounded-card border border-border bg-surface p-4">
       <div className="grid grid-cols-2 gap-3">
         <Field label="Prénom"><Input name="firstName" required /></Field>
         <Field label="Nom"><Input name="lastName" /></Field>
@@ -29,9 +46,10 @@ export function AddMemberForm() {
       <Field label="Rôle">
         <Select name="role" defaultValue="COMMERCIAL">{EQUIPE.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]} — {AIDE[r]}</option>)}</Select>
       </Field>
-      <FormError message={state.error} />
+      <FormError message={erreurApercu ?? state.error} />
       {state.ok && <p className="text-sm text-green">{state.ok}</p>}
-      <SubmitButton pendingLabel="Création…">Créer le compte et envoyer l’accès</SubmitButton>
+      <button type="button" onClick={voir} disabled={charge || envoi} className="inline-flex h-10 items-center gap-2 rounded-card bg-title px-4 text-sm font-semibold text-bg hover:opacity-90 disabled:opacity-50"><EyeIcon size={15} aria-hidden /> {charge ? "Préparation de l’aperçu…" : envoi ? "Création…" : "Voir le mail d’accès avant de l’envoyer"}</button>
+      {apercu && <ApercuMailDialog apercu={apercu} envoi={envoi} libelle={`Créer le compte et envoyer à ${apercu.a}`} onClose={() => setApercu(null)} onConfirm={() => form.current?.requestSubmit()} />}
     </form>
   );
 }

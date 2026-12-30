@@ -78,6 +78,16 @@ export async function varsMail(type: MailReglable, ctx: ContexteMail): Promise<{
   }
 }
 
+/** Aperçu exact d'un mail d'étape, sans rien envoyer : destinataires, objet, mail rendu pour le premier destinataire. */
+export async function apercuMailEtape(type: MailReglable, ctx: ContexteMail): Promise<{ a: string[]; objet: string; html: string } | { erreur: string }> {
+  const v = await varsMail(type, ctx);
+  if ("erreur" in v) return v;
+  const dest = await destinatairesMail(ctx.clientId, type);
+  if (!dest.length) return { erreur: "Aucun destinataire : ajoutez un contact avec un email sur la fiche du client (ou le client a coupé ses emails)." };
+  const m = rendreMailEtape(type, { ...v.vars, prenom: dest[0].prenom });
+  return { a: dest.map((d) => d.email), objet: m.subject, html: m.html };
+}
+
 /** Envoie le mail à chaque destinataire (un mail par personne, prénom personnalisé). Ne lève jamais. */
 export async function envoyerMailEtape(type: MailReglable, ctx: ContexteMail): Promise<{ envoyes: string[]; erreur?: string }> {
   try {

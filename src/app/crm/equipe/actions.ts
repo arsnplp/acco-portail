@@ -7,7 +7,7 @@ import { requireDroit } from "@/lib/auth";
 import { ensureAuthUser } from "@/lib/invitations";
 import { ficheUtilisateur } from "@/lib/fiche-utilisateur";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
-import { sendEmail, layout, appUrl } from "@/lib/email";
+import { sendEmail, layout, appUrl, EXPEDITEUR } from "@/lib/email";
 import { EQUIPE, EQUIPE_LABEL, MODE_LABEL, MODULES, ROLE_LABEL, homeFor } from "@/lib/roles";
 import { DROITS, PRESETS, can, type Droit, type Preset } from "@/lib/permissions";
 import { logActivite } from "@/lib/activite";
@@ -27,6 +27,28 @@ const DROITS_VALIDES = Object.keys(DROITS) as Droit[];
 /** Journal d'audit des changements de rôle et de droits (section 20.2) : qui, quoi, pour qui. */
 async function journalEquipe(meId: string, cible: { id: string; firstName: string | null; email: string }, texte: string) {
   await logActivite({ kind: "equipe", texte: `${teamName(cible)} : ${texte}`, href: "/crm/equipe", userId: meId });
+}
+
+/** Mail d'accès d'un membre de l'équipe : le même pour l'aperçu et l'envoi. */
+function mailAccesEquipe(v: { firstName: string | null; role: Role; auteur: string | null; lien: string }) {
+  return {
+    objet: "Votre accès à l’outil Acco",
+    html: layout(`Bienvenue${v.firstName ? ` ${v.firstName}` : ""}`, `
+      <p>${v.auteur ?? "L’équipe Acco"} vous donne accès ${ACCES[v.role as Exclude<Role, "CLIENT">]} (rôle : ${ROLE_LABEL[v.role]}).</p>
+      <p style="font-size:13px;color:#71717a">Le bouton est valable 1 heure : il vous connecte et vous fait choisir votre mot de passe. Lien expiré ? <a href="${appUrl("/mot-de-passe-oublie")}">${appUrl("/mot-de-passe-oublie")}</a></p>`,
+      { label: "Ouvrir Acco", href: v.lien }),
+  };
+}
+
+/** Aperçu du mail d'accès d'un nouveau membre, avant création du compte : rien n'est créé ni envoyé. */
+export async function apercuAccesEquipe(v: { email: string; firstName: string; role: string }): Promise<{ error?: string; de?: string; a?: string; objet?: string; html?: string; lienPersonnel?: boolean }> {
+  const admin = await requireDroit("equipe");
+  const email = v.email.trim().toLowerCase();
+  const role = v.role as Role;
+  if (!EQUIPE.includes(role)) return { error: "Choisissez un rôle." };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Adresse email invalide." };
+  const m = mailAccesEquipe({ firstName: v.firstName.trim() || null, role, auteur: admin.firstName, lien: appUrl("/connexion") });
+  return { de: EXPEDITEUR, a: email, objet: m.objet, html: m.html, lienPersonnel: true };
 }
 
 /** Crée le compte d'un membre de l'équipe avec son rôle et lui envoie son lien de connexion. */
@@ -55,14 +77,8 @@ export async function addTeamMember(_prev: TeamState, f: FormData): Promise<Team
   const sb = createSupabaseAdmin();
   const { data } = await sb.auth.admin.generateLink({ type: "magiclink", email });
   const direct = data?.properties?.hashed_token ? appUrl(`/auth/callback?token_hash=${data.properties.hashed_token}&type=magiclink&next=${encodeURIComponent(homeFor(role))}`) : appUrl("/connexion");
-  const res = await sendEmail({
-    to: email,
-    subject: "Votre accès à l’outil Acco",
-    html: layout(`Bienvenue${firstName ? ` ${firstName}` : ""}`, `
-      <p>${admin.firstName ?? "L’équipe Acco"} vous donne accès ${ACCES[role as Exclude<Role, "CLIENT">]} (rôle : ${ROLE_LABEL[role]}).</p>
-      <p style="font-size:13px;color:#71717a">Le bouton est valable 1 heure : il vous connecte et vous fait choisir votre mot de passe. Lien expiré ? <a href="${appUrl("/mot-de-passe-oublie")}">${appUrl("/mot-de-passe-oublie")}</a></p>`,
-      { label: "Ouvrir Acco", href: direct }),
-  });
+  const m = mailAccesEquipe({ firstName, role, auteur: admin.firstName, lien: direct });
+  const res = await sendEmail({ to: email, subject: m.objet, html: m.html });
   revalidatePath("/crm/equipe");
   return res.sent ? { ok: `Compte ${ROLE_LABEL[role]} créé, lien de connexion envoyé à ${email}.` } : { ok: `Compte créé. L’email n’est pas parti (${"error" in res && res.error ? res.error : "clé Resend absente"}) : la personne peut passer par « Mot de passe oublié ».` };
 }

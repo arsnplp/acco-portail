@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
-import { FileDownIcon, SendIcon, UploadIcon } from "lucide-react";
+import { useActionState, useRef, useState, useTransition } from "react";
+import { EyeIcon, FileDownIcon, SendIcon, UploadIcon } from "lucide-react";
+import { useApercuMail } from "@/components/admin/apercu-mail";
 import { Field, FormError, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { cloreContrat, creerAvenantAction, demanderDerogation, deposerScan, envoyerContratAction, genererPdfAction, type ContratState } from "../actions";
@@ -17,20 +18,32 @@ export function GenererPdfButton({ contratId }: { contratId: string }) {
   );
 }
 
-/** Envoi ou relance : toujours déclenché par une personne (5.2 F), destinataire modifiable. */
+/** Envoi ou relance : toujours déclenché par une personne (5.2 F), destinataire modifiable, mail vu avant de partir. */
 export function EnvoyerForm({ contratId, defaut, relance }: { contratId: string; defaut: { nom: string; email: string } | null; relance: boolean }) {
   const [open, setOpen] = useState(false);
-  const [state, action] = useActionState<ContratState, FormData>(async (prev, fd) => { const r = await envoyerContratAction(contratId, prev, fd); if (r.ok) setOpen(false); return r; }, {});
+  const form = useRef<HTMLFormElement>(null);
+  const mail = useApercuMail();
+  const [state, action, envoi] = useActionState<ContratState, FormData>(async (prev, fd) => { const r = await envoyerContratAction(contratId, prev, fd); if (r.ok) setOpen(false); return r; }, {});
   if (!open) return <div><button type="button" onClick={() => setOpen(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-title px-3 text-xs font-semibold text-bg"><SendIcon size={14} /> {relance ? "Relancer (renvoyer le lien)" : "Envoyer au client"}</button>{state.ok && <p className="mt-1 text-xs text-green">{state.ok}</p>}</div>;
+  const voir = () => {
+    const f = form.current;
+    if (!f || !f.reportValidity()) return;
+    const fd = new FormData(f);
+    mail.ouvrir({ kind: "contrat", contratId, email: String(fd.get("email") ?? ""), nom: String(fd.get("nom") ?? "") }, () => f.requestSubmit());
+  };
   return (
-    <form action={action} className="space-y-2 rounded-card border border-border bg-surface p-3">
+    <form ref={form} action={action} className="space-y-2 rounded-card border border-border bg-surface p-3">
       <div className="grid gap-2 sm:grid-cols-2">
         <Field label="Nom du signataire"><Input name="nom" defaultValue={defaut?.nom ?? ""} /></Field>
         <Field label="Email du signataire"><Input name="email" type="email" required defaultValue={defaut?.email ?? ""} /></Field>
       </div>
-      <p className="text-xs text-text">Envoi depuis la boîte Gmail du commercial référent (ou de l’agence) avec un lien personnel d’acceptation en ligne.</p>
-      <FormError message={state.error} />
-      <div className="flex gap-2"><SubmitButton size="sm" pendingLabel="Envoi…">{relance ? "Relancer maintenant" : "Envoyer"}</SubmitButton><button type="button" onClick={() => setOpen(false)} className="px-3 text-sm text-text hover:text-title">Annuler</button></div>
+      <p className="text-xs text-text">Envoi depuis la boîte Gmail du commercial référent (ou de l’agence) avec un lien personnel d’acceptation en ligne. Vous verrez le mail avant qu’il parte.</p>
+      <FormError message={mail.erreur ?? state.error} />
+      <div className="flex gap-2">
+        <button type="button" onClick={voir} disabled={mail.charge || envoi} className="inline-flex h-9 items-center gap-1.5 rounded-card bg-title px-3.5 text-sm font-semibold text-bg hover:opacity-90 disabled:opacity-50"><EyeIcon size={14} aria-hidden /> {mail.charge ? "Préparation de l’aperçu…" : envoi ? "Envoi…" : "Voir le mail avant de l’envoyer"}</button>
+        <button type="button" onClick={() => setOpen(false)} className="px-3 text-sm text-text hover:text-title">Annuler</button>
+      </div>
+      {mail.fenetre}
     </form>
   );
 }

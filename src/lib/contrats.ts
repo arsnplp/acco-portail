@@ -9,7 +9,7 @@ import type { Contrat, LigneContrat, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { signedUrl } from "@/lib/storage";
-import { envoyerParGmail } from "@/lib/gmail-send";
+import { envoyerParGmail, expediteurGmail } from "@/lib/gmail-send";
 import { appUrl, layout } from "@/lib/email";
 import { logActivite } from "@/lib/activite";
 import { FORMULE } from "@/lib/labels";
@@ -197,6 +197,28 @@ export async function genererPdf(contratId: string) {
 export const lienPdf = (path: string | null) => (path ? signedUrl("documents", path, 3600) : Promise.resolve(null));
 
 // ─── Envoi, consultation, code, acceptation ──────────────────
+type ContratCharge = NonNullable<Awaited<ReturnType<typeof chargerContrat>>>;
+/** Mail d'envoi du contrat (lien personnel d'acceptation) : le même pour l'aperçu et l'envoi. */
+function mailContrat(c: ContratCharge, dest: { nom: string; email: string }) {
+  const lien = appUrl(`/contrat/${c.token}`);
+  const societe = c.client?.name ?? c.prospect?.societe ?? "";
+  const html = layout(`Votre contrat ${c.reference}`, `<p>Bonjour ${dest.nom || ""},</p><p>Voici votre contrat avec ACCO LAB pour ${societe}. Vous pouvez le lire et l'accepter en ligne en quelques clics ; un code vous sera envoyé par email pour confirmer.</p><p style="font-size:13px;color:#71717a">Lien personnel, ne le transmettez pas.</p>`, { label: "Lire et accepter le contrat", href: lien });
+  return { objet: `Votre contrat ACCO LAB ${c.reference}`, html };
+}
+
+/** Aperçu de l'envoi du contrat (expéditeur, destinataire, objet, mail), sans rien envoyer ni modifier. */
+export async function apercuEnvoiContrat(contratId: string, userId: string, destinataire?: { nom: string; email: string } | null): Promise<{ de: string; a: string; objet: string; html: string } | { error: string }> {
+  const c = await chargerContrat(contratId);
+  if (!c) return { error: "Contrat introuvable." };
+  if (c.statut === "SIGNE" || c.statut === "REFUSE") return { error: "Ce contrat est déjà clos." };
+  const dest = destinataire ?? (await signataireParDefaut(c));
+  if (!dest?.email) return { error: "Aucune adresse email de contact : ajoutez un contact avec email." };
+  const exp = await expediteurGmail(c.commercialId ?? userId);
+  if ("error" in exp) return exp;
+  const m = mailContrat(c, dest);
+  return { de: exp.de, a: dest.email, objet: m.objet, html: m.html };
+}
+
 export async function envoyerContrat(contratId: string, userId: string, destinataire?: { nom: string; email: string } | null) {
   const c = await chargerContrat(contratId);
   if (!c) return { ok: false as const, error: "Contrat introuvable." };
@@ -204,10 +226,8 @@ export async function envoyerContrat(contratId: string, userId: string, destinat
   if (!c.pdfPath) await genererPdf(contratId);
   const dest = destinataire ?? (await signataireParDefaut(c));
   if (!dest?.email) return { ok: false as const, error: "Aucune adresse email de contact : ajoutez un contact avec email." };
-  const lien = appUrl(`/contrat/${c.token}`);
-  const societe = c.client?.name ?? c.prospect?.societe ?? "";
-  const html = layout(`Votre contrat ${c.reference}`, `<p>Bonjour ${dest.nom || ""},</p><p>Voici votre contrat avec ACCO LAB pour ${societe}. Vous pouvez le lire et l'accepter en ligne en quelques clics ; un code vous sera envoyé par email pour confirmer.</p><p style="font-size:13px;color:#71717a">Lien personnel, ne le transmettez pas.</p>`, { label: "Lire et accepter le contrat", href: lien });
-  const envoi = await envoyerParGmail({ userId: c.commercialId ?? userId, to: dest.email, subject: `Votre contrat ACCO LAB ${c.reference}`, html });
+  const m = mailContrat(c, dest);
+  const envoi = await envoyerParGmail({ userId: c.commercialId ?? userId, to: dest.email, subject: m.objet, html: m.html });
   if (!envoi.ok) return { ok: false as const, error: envoi.error };
   await prisma.contrat.update({ where: { id: c.id }, data: { statut: c.statut === "BROUILLON" ? "ENVOYE" : c.statut, envoyeAt: new Date(), signataireEmail: dest.email, signataireNom: c.signataireNom ?? dest.nom } });
   await logActivite({ kind: "contrat", texte: `Contrat ${c.reference} envoyé à ${dest.email}`, href: `/admin/contrats/${c.id}`, userId, clientId: c.clientId, siteId: c.siteId });

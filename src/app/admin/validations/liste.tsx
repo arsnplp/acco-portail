@@ -6,6 +6,7 @@ import { CheckIcon, SendIcon, XIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { deciderValidation, infoValidationMaquette } from "./actions";
+import { useApercuMail } from "@/components/admin/apercu-mail";
 
 export type ValidationItem = {
   id: string; label: string; commentaire: string | null; createdAt: string; assigne: string; pourAutrui: boolean; maquette?: boolean;
@@ -23,6 +24,7 @@ export function ValidationsEnAttente({ items, compact = false }: { items: Valida
   const [erreur, setErreur] = useState<string | null>(null);
   const [faites, setFaites] = useState<string[]>([]);
   const [fenetre, setFenetre] = useState<{ id: string; info: InfoMaquette } | null>(null);
+  const mail = useApercuMail();
   const restantes = items.filter((i) => !faites.includes(i.id));
   if (restantes.length === 0 && !fenetre) return <p className="rounded-card border border-border bg-surface px-4 py-3 text-sm text-text">Rien en attente de votre validation.</p>;
   const envoyer = (id: string, statut: "VALIDEE" | "REFUSEE", motif: string | null, envoyerMaquette = false) => start(async () => {
@@ -74,16 +76,17 @@ export function ValidationsEnAttente({ items, compact = false }: { items: Valida
           </div>
         </Dialog>
       )}
-      {fenetre && f && !f.lienManquant && f.dernier && (
-        <Dialog title="Envoyer la maquette au client ?" onClose={() => setFenetre(null)}>
+      {mail.fenetre}
+      {fenetre && f && !f.lienManquant && f.dernier && !mail.fenetre && (
+        <Dialog title="Envoyer la maquette au client ?" onClose={() => { setFenetre(null); mail.setErreur(null); }}>
           <p className="text-sm text-text-strong">Vous êtes le dernier à valider la maquette V{f.version} de <span className="font-semibold text-title">{f.site}</span> ({f.client}).</p>
           <p className="mt-2 text-sm text-text">Si vous l’envoyez maintenant : le lien de la maquette devient visible dans son espace client, il reçoit une notification, et le mail « Maquette prête » part{f.destinataires.length ? <> à <span className="text-text-strong">{f.destinataires.join(", ")}</span></> : <span className="text-pink"> (aucun destinataire avec un e-mail pour l’instant : le mail restera à envoyer)</span>}.</p>
-          <p className="mt-2 text-xs text-text"><a href="/admin/mails/apercu?type=maquette" target="_blank" rel="noopener" className="underline hover:text-title">Voir le mail</a></p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" disabled={pending} onClick={() => envoyer(fenetre.id, "VALIDEE", null, true)} className="inline-flex h-10 items-center gap-1.5 rounded-card bg-title px-4 text-sm font-semibold text-bg disabled:opacity-50"><SendIcon size={14} aria-hidden /> {pending ? "Envoi…" : "Valider et envoyer au client"}</button>
+            <button type="button" disabled={pending || mail.charge} onClick={() => { const id = fenetre.id; mail.ouvrir({ kind: "maquette", siteId: f.siteId }, () => envoyer(id, "VALIDEE", null, true), "Confirmer : valider et envoyer au client"); }} className="inline-flex h-10 items-center gap-1.5 rounded-card bg-title px-4 text-sm font-semibold text-bg disabled:opacity-50"><SendIcon size={14} aria-hidden /> {mail.charge ? "Préparation de l’aperçu…" : pending ? "Envoi…" : "Voir le mail, puis valider et envoyer"}</button>
             <button type="button" disabled={pending} onClick={() => envoyer(fenetre.id, "VALIDEE", null, false)} className="inline-flex h-10 items-center rounded-card border border-border px-4 text-sm text-title disabled:opacity-50">Valider sans envoyer</button>
             <button type="button" disabled={pending} onClick={() => setFenetre(null)} className="inline-flex h-10 items-center px-2 text-sm text-text hover:text-title">Annuler</button>
           </div>
+          {mail.erreur && <p role="alert" className="mt-2 text-xs text-pink">{mail.erreur}</p>}
           <p className="mt-3 text-xs text-muted">« Valider sans envoyer » : rien ne part. Le bouton « Envoyer maquette » reste sur la fiche du site.</p>
         </Dialog>
       )}
