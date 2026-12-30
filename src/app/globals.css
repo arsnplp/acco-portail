@@ -241,6 +241,14 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
 .acco-ref b { font-weight: 800; }
 .acco-portalbtn { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #1b1b1e; border-radius: 11px; padding: 9px 14px; font-size: 12px; font-weight: 800; color: #181a20; }
 .acco-portalbtn:hover { background: #f3f5ff; }
+/* État de l'espace client (fiche) : pastille cliquable vers l'onglet Compte */
+.acco-espace { display: inline-flex; align-items: center; gap: 7px; background: #fff; border: 1px solid #dfe1e6; border-radius: 11px; padding: 9px 13px; font-size: 12px; font-weight: 800; color: #181a20; }
+.acco-espace:hover { border-color: #1b1b1e; }
+.acco-espace i { width: 8px; height: 8px; border-radius: 99px; background: currentColor; }
+.acco-espace[data-ton="red"] i { background: #ef4444; } .acco-espace[data-ton="red"] { border-color: #f3c9c9; background: #fffafa; color: #b73035; }
+.acco-espace[data-ton="orange"] i { background: #f59e0b; } .acco-espace[data-ton="orange"] { border-color: #f6dfb5; background: #fffcf5; color: #8a5a00; }
+.acco-espace[data-ton="green"] i { background: #22c55e; }
+.acco-espace small { font-weight: 600; opacity: .8; font-size: 11px; }
 .acco-gear { position: absolute; right: 20px; top: 20px; display: grid; place-items: center; height: 39px; width: 39px; background: #fff; border: 1px solid #dfe1e6; border-radius: 11px; z-index: 3; box-shadow: 0 4px 12px #09111c14; color: #181a20; }
 .acco-gear:hover { background: #f3f5ff; }
 .acco-client-columns { display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(340px, .96fr); gap: 22px; align-items: start; }
@@ -358,6 +366,8 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
   .acco-offer { font-size: 11px; padding: 6px 12px; }
   .acco-ref { font-size: 11px; }
   .acco-portalbtn { font-size: 11px; padding: 8px 10px; }
+  .acco-espace { font-size: 11px; padding: 8px 10px; }
+  .acco-espace small { display: none; }
   .acco-client-left { gap: 12px; }
   .acco-client-card { border-radius: 13px; }
   .acco-card-head { height: 48px; }

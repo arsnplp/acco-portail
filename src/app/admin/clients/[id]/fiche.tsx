@@ -22,6 +22,8 @@ import { IntelligenceOnglet } from "./onglets/intelligence";
 import { SatisfactionOnglet } from "./onglets/satisfaction";
 import { ReglagesOnglet } from "./onglets/reglages";
 import { ONGLETS, lien, type Onglet } from "./onglets/ctx";
+import { ETAT_ESPACE, etatEspaceClient } from "@/lib/espace-client";
+import { fmtDate } from "@/lib/format";
 
 export type FicheSP = { acces?: string; onglet?: string; canal?: string; site?: string; qui?: string; periode?: string; contact?: string; vue?: string };
 
@@ -42,6 +44,8 @@ export async function FicheClient({ me, id, sp }: { me: CurrentUser; id: string;
   const onglet: Onglet = (onglets.some(([k]) => k === sp.onglet) ? sp.onglet : "apercu") as Onglet;
   const ctx = { clientId: client.id, me, finance: can(me, "finance"), externe, sp };
   const drive = onglet === "documents" ? ((await prisma.setting.findUnique({ where: { key: `drive_client:${client.id}` } }))?.value ?? null) : null;
+  const espace = onglet === "apercu" && !externe ? await etatEspaceClient(client.id) : null;
+  const dernierMail = espace?.comptes.reduce<Date | null>((a, c) => (c.mailEnvoyeLe && (!a || c.mailEnvoyeLe > a) ? c.mailEnvoyeLe : a), null) ?? null;
   const commercial = client.commercial ? teamName(client.commercial) : "personne";
   const dev = client.developpeur ? teamName(client.developpeur) : "personne";
 
@@ -81,6 +85,12 @@ export async function FicheClient({ me, id, sp }: { me: CurrentUser; id: string;
               {client.statut === "SUSPENDU" && <span className="acco-offer bg-[#ef4444]!">Suspendu</span>}
               <span className="acco-ref"><UsersIcon size={16} aria-hidden /> Référent commercial : <b>{commercial}</b></span>
               <span className="acco-ref"><GlobeIcon size={16} aria-hidden /> Référent Dev : <b>{dev}</b></span>
+              {espace && (
+                <Link href={lien(client.id, "compte")} className="acco-espace" data-ton={ETAT_ESPACE[espace.etat].ton} title="Comptes de l’espace client : créer l’accès, envoyer ou renvoyer le mail, voir les connexions">
+                  <i aria-hidden /> {espace.etat === "AUCUN" ? "Pas d’espace client · Envoyer l’accès" : ETAT_ESPACE[espace.etat].label}
+                  {espace.etat === "INVITE" && <small>{dernierMail ? `mail envoyé le ${fmtDate(dernierMail)}` : "aucun mail envoyé"}</small>}
+                </Link>
+              )}
               <form action={ouvrirEspaceClient.bind(null, client.id)}>
                 <button type="submit" className="acco-portalbtn" title="Ouvrir son espace tel qu’il le voit (bandeau « Revenir à la fiche » en haut pour sortir)"><LinkIcon size={15} aria-hidden /> Se connecter à son espace</button>
               </form>

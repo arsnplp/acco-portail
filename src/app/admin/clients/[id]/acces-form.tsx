@@ -33,8 +33,9 @@ export function AccesForm({ clientId, contacts }: { clientId: string; contacts: 
   );
 }
 
-export function RenvoyerLienButton({ clientId, userId }: { clientId: string; userId: string }) {
+/** (Re)envoie le mail « Espace client » avec un lien de connexion qui fait choisir son mot de passe. */
+export function RenvoyerLienButton({ clientId, userId, dejaEnvoye = true }: { clientId: string; userId: string; dejaEnvoye?: boolean }) {
   const [pending, start] = useTransition();
   const [ok, setOk] = useState(false);
-  return <button type="button" disabled={pending} onClick={() => start(async () => { await sendInvitation(clientId, userId); setOk(true); })} className="inline-flex items-center gap-1 text-xs text-text hover:text-title disabled:opacity-50"><SendIcon size={12} /> {ok ? "Lien envoyé" : pending ? "Envoi…" : "Envoyer le lien de connexion"}</button>;
+  return <button type="button" disabled={pending || ok} onClick={() => start(async () => { await sendInvitation(clientId, userId); setOk(true); })} className="inline-flex h-9 items-center gap-1.5 rounded-card border border-border px-3 text-xs font-semibold text-title hover:border-text disabled:opacity-60"><SendIcon size={13} aria-hidden /> {ok ? "Mail envoyé" : pending ? "Envoi…" : dejaEnvoye ? "Renvoyer le mail d’accès" : "Envoyer le mail d’accès"}</button>;
 }
