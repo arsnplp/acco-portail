@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import type { EchangeType } from "@prisma/client";
-import { ArrowRightIcon, CalendarIcon, FileTextIcon, MailIcon, PencilIcon, PhoneIcon, PlusIcon } from "lucide-react";
+import { ArrowRightIcon, CalendarIcon, CheckIcon, FileTextIcon, MailIcon, PencilIcon, PhoneIcon, PlusIcon, XIcon } from "lucide-react";
 import { FormError } from "@/components/ui/field";
-import { creerTacheClientAction, enregistrerLienDrive, logClientEchange, terminerTacheAction, type ActionState } from "../actions";
+import { completerInfosClient, creerTacheClientAction, enregistrerLienDrive, logClientEchange, terminerTacheAction, type ActionState } from "../actions";
 
 const TYPES: Array<[EchangeType, string, typeof PhoneIcon]> = [["APPEL", "Appel", PhoneIcon], ["MAIL", "Mail", MailIcon], ["RDV", "RDV", CalendarIcon]];
 
@@ -79,6 +79,58 @@ export function DocumentsDrive({ clientId, url, modifiable }: { clientId: string
     <div className="flex gap-2">
       <a href={url} target="_blank" rel="noreferrer" className="acco-client-shortcut"><FileTextIcon size={20} strokeWidth={1.7} aria-hidden /><span>Documents</span><ArrowRightIcon size={18} aria-hidden /></a>
       {modifiable && <button type="button" onClick={() => setEdition(true)} aria-label="Modifier le lien Drive" title="Modifier le lien Drive" className="acco-shortcut-edit"><PencilIcon size={15} /></button>}
+    </div>
+  );
+}
+
+type Infos = { prenom: string | null; nom: string | null; telephone: string | null; email: string | null };
+const OUVRIR = "acco-completer-infos";
+
+/** Petit lien « téléphone à compléter » d'un contact : ouvre le formulaire « Compléter les infos » de la carte. */
+export function BoutonCompleter({ children }: { children: React.ReactNode }) {
+  return <button type="button" onClick={() => window.dispatchEvent(new Event(OUVRIR))} className="acco-manque">{children}</button>;
+}
+
+/**
+ * Carte Contacts : pastilles Nom / Téléphone / E-mail, et au clic un formulaire sur place avec ce qui est déjà renseigné
+ * (contact principal, sinon fiche du client) ; les champs manquants sont signalés. Sans contact, l'enregistrement crée le contact principal.
+ */
+export function CompleterInfos({ clientId, contactId, valeurs }: { clientId: string; contactId: string | null; valeurs: Infos }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [state, action] = useActionState<ActionState & { ok?: string }, FormData>(async (prev, fd) => { const r = await completerInfosClient(clientId, contactId, prev, fd); if (!r.error) setOuvert(false); return r; }, {});
+  useEffect(() => { const f = () => setOuvert(true); window.addEventListener(OUVRIR, f); return () => window.removeEventListener(OUVRIR, f); }, []);
+  const pastilles = [
+    { label: "Nom", ok: !!(valeurs.prenom || valeurs.nom) },
+    { label: "Téléphone", ok: !!valeurs.telephone },
+    { label: "E-mail", ok: !!valeurs.email },
+  ];
+  const manque = pastilles.filter((p) => !p.ok).map((p) => p.label.toLowerCase());
+  const champ = (name: keyof Infos, label: string, type = "text", placeholder = "") => (
+    <label className="acco-infos-champ">
+      <span>{label}{!valeurs[name] && name !== "nom" && name !== "prenom" && <em>à compléter</em>}</span>
+      <input name={name} type={type} defaultValue={valeurs[name] ?? ""} placeholder={placeholder} className={!valeurs[name] && (name === "telephone" || name === "email" || !(valeurs.prenom || valeurs.nom)) ? "manque" : ""} />
+    </label>
+  );
+  return (
+    <div className="mb-2.5">
+      <button type="button" onClick={() => setOuvert((o) => !o)} aria-expanded={ouvert} className={`acco-infos w-full${manque.length ? " incomplet" : ""}`}>
+        {pastilles.map((p) => <span key={p.label} className={p.ok ? "ok" : "manque"}>{p.ok ? <CheckIcon size={12} strokeWidth={3} aria-hidden /> : <XIcon size={12} strokeWidth={3} aria-hidden />}{p.label}</span>)}
+        <em>{ouvert ? "Fermer" : manque.length ? `Compléter : ${manque.join(", ")}` : "Modifier"}</em>
+      </button>
+      {ouvert && (
+        <form action={action} className="acco-infos-form">
+          <p>{contactId ? "Contact principal du client : modifiez ou complétez directement." : "Aucun contact : ces infos créent le contact principal du client."}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {champ("prenom", "Prénom", "text", "Camille")}
+            {champ("nom", "Nom", "text", "Martin")}
+            {champ("telephone", "Téléphone", "tel", "06 12 34 56 78")}
+            {champ("email", "E-mail", "email", "gerant@entreprise.fr")}
+          </div>
+          <FormError message={state.error} />
+          <div className="flex items-center gap-3"><button type="submit" className="acco-addbtn">Enregistrer</button><button type="button" onClick={() => setOuvert(false)} className="text-xs font-bold text-[#788092] hover:text-[#181a20]">Annuler</button></div>
+        </form>
+      )}
+      {!ouvert && state.ok && <p className="mt-1 text-xs font-bold text-[#256a36]">{state.ok}</p>}
     </div>
   );
 }

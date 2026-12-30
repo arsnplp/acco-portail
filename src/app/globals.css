@@ -257,6 +257,13 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
 .acco-infos.incomplet { border-color: #f3c9c9; background: #fffafa; } .acco-infos.incomplet em { color: #b73035; }
 .acco-infos:hover { border-color: #1b1b1e; }
 .acco-manque { color: #b73035; font-weight: 700; } .acco-manque:hover { text-decoration: underline; }
+.acco-infos-form { margin-top: 8px; padding: 12px; border: 1px solid #e3e6ec; border-radius: 10px; background: #fafbfc; display: grid; gap: 10px; }
+.acco-infos-form > p { margin: 0; font-size: 11px; color: #788092; }
+.acco-infos-champ { display: grid; gap: 4px; font-size: 11px; font-weight: 700; color: #2d303a; }
+.acco-infos-champ span { display: flex; align-items: baseline; gap: 6px; }
+.acco-infos-champ em { font-style: normal; color: #b73035; font-weight: 700; }
+.acco-infos-champ input { height: 36px; border: 1px solid #dfe1e6; border-radius: 8px; padding: 0 10px; font-size: 13px; font-weight: 500; background: #fff; }
+.acco-infos-champ input.manque { border-color: #f3c9c9; background: #fffafa; }
 .acco-gear { position: absolute; right: 20px; top: 20px; display: grid; place-items: center; height: 39px; width: 39px; background: #fff; border: 1px solid #dfe1e6; border-radius: 11px; z-index: 3; box-shadow: 0 4px 12px #09111c14; color: #181a20; }
 .acco-gear:hover { background: #f3f5ff; }
 .acco-client-columns { display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(340px, .96fr); gap: 22px; align-items: start; }

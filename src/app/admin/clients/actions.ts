@@ -160,6 +160,30 @@ export async function saveClientContact(clientId: string, contactId: string | nu
   rafraichirClient();
   return {};
 }
+/**
+ * « Compléter les infos » de la fiche : prénom, nom, téléphone, e-mail du contact principal, modifiés sur place.
+ * Ne touche qu'à ces quatre champs (rôle et désinscription restent tels quels). Sans contact, crée le contact principal.
+ */
+export async function completerInfosClient(clientId: string, contactId: string | null, _prev: ActionState, formData: FormData): Promise<ActionState & { ok?: string }> {
+  const me = await requireTeam();
+  await requireClientAcces(me, clientId);
+  const v = (k: string) => String(formData.get(k) ?? "").trim() || null;
+  const prenom = v("prenom"), nom = v("nom"), telephone = v("telephone"), email = v("email")?.toLowerCase() ?? null;
+  if (!prenom && !nom && !telephone && !email) return { error: "Renseignez au moins un champ." };
+  if (email && !z.string().email().safeParse(email).success) return { error: "E-mail invalide." };
+  const client = await prisma.client.findUnique({ where: { id: clientId }, select: { crmProspect: { select: { id: true } } } });
+  const data = { prenom, nom, telephone, email };
+  if (contactId) {
+    const existe = await prisma.prospectContact.findFirst({ where: { id: contactId, OR: [{ clientId }, ...(client?.crmProspect ? [{ prospectId: client.crmProspect.id }] : [])] }, select: { id: true } });
+    if (!existe) return { error: "Contact introuvable." };
+    await prisma.prospectContact.update({ where: { id: contactId }, data: { ...data, clientId } });
+  } else {
+    await prisma.prospectContact.create({ data: { ...data, clientId, prospectId: client?.crmProspect?.id ?? null, principal: true } });
+  }
+  rafraichirClient();
+  return { ok: "Infos enregistrées." };
+}
+
 export async function deleteClientContact(clientId: string, contactId: string) {
   const me = await requireTeam();
   await requireClientAcces(me, clientId);

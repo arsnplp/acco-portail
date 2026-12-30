@@ -3,7 +3,7 @@ import { chiffresReseaux, lireReseaux } from "@/lib/reseaux";
 import { charteRenseignee, lireCharte } from "@/lib/charte";
 import { Bascule } from "@/components/ui/onglets";
 import { AlertTriangleIcon, ArrowRightIcon, BellIcon, CalendarIcon, CheckIcon, ClockIcon, GlobeIcon, LayersIcon, MailIcon, MessageSquareIcon, PencilIcon, PhoneIcon, PlusIcon, ServerIcon, StarIcon, TargetIcon, UsersIcon, XIcon } from "lucide-react";
-import { DocumentsDrive, NoterEchange, TacheCase, TacheRapide } from "../apercu-forms";
+import { BoutonCompleter, CompleterInfos, DocumentsDrive, NoterEchange, TacheCase, TacheRapide } from "../apercu-forms";
 import { prisma } from "@/lib/prisma";
 import { SITE_STATUS, stepLabel } from "@/lib/labels";
 import { fmtDate } from "@/lib/format";
@@ -43,12 +43,7 @@ export async function Apercu({ clientId, finance, externe, sp }: Ctx) {
   const contacts = dedupe([...client.contacts, ...(client.crmProspect?.contacts ?? [])]);
   // Infos indispensables du client (pour l'appeler, lui écrire, créer son espace) : nom, téléphone, e-mail du contact principal, sinon de la fiche.
   const principal = contacts.find((c) => c.principal) ?? contacts[0] ?? null;
-  const infos = [
-    { label: "Nom", ok: !!(principal && (principal.prenom || principal.nom)) },
-    { label: "Téléphone", ok: !!(principal?.telephone || client.phone) },
-    { label: "E-mail", ok: !!(principal?.email || client.email) },
-  ];
-  const aCompleter = infos.filter((i) => !i.ok).map((i) => i.label.toLowerCase());
+  const valeurs = { prenom: principal?.prenom ?? null, nom: principal?.nom ?? null, telephone: principal?.telephone || client.phone || null, email: principal?.email || client.email || null };
 
   const alertes = [
     ...taches.filter((t) => t.echeance && t.echeance < now).map((t) => ({ texte: `Tâche en retard : ${t.titre}`, href: lien(clientId, "taches") })),
@@ -98,10 +93,7 @@ export async function Apercu({ clientId, finance, externe, sp }: Ctx) {
           <section className="acco-client-card contacts">
             <div className="acco-card-head"><span className="acco-title-icon"><UsersIcon size={22} aria-hidden /></span><h2>Contacts</h2>{contacts.length > 3 && <Link href={lien(clientId, "contacts")} className="acco-headlink">Tout voir <ArrowRightIcon size={14} /></Link>}</div>
             <div className="acco-card-body">
-              <Link href={lien(clientId, "contacts")} className={`acco-infos${aCompleter.length ? " incomplet" : ""}`} title={aCompleter.length ? "Ajouter ou modifier le contact principal" : "Nom, téléphone et e-mail du contact principal renseignés"}>
-                {infos.map((i) => <span key={i.label} className={i.ok ? "ok" : "manque"}>{i.ok ? <CheckIcon size={12} strokeWidth={3} aria-hidden /> : <XIcon size={12} strokeWidth={3} aria-hidden />}{i.label}</span>)}
-                <em>{aCompleter.length ? `À compléter : ${aCompleter.join(", ")}` : "Infos complètes"}</em>
-              </Link>
+              <CompleterInfos clientId={clientId} contactId={principal?.id ?? null} valeurs={valeurs} />
               {contacts.slice(0, 3).map((c) => {
                 const nom = contactName(c) ?? "Contact";
                 return (
@@ -111,9 +103,9 @@ export async function Apercu({ clientId, finance, externe, sp }: Ctx) {
                       <b className="flex items-center gap-1">{nom}{c.principal && <StarIcon size={11} className="fill-[#eab308] text-[#eab308]" aria-label="Contact principal" />}</b>
                       {c.fonction && <small>{c.fonction}</small>}
                       <small>
-                        {c.telephone ? <BoutonAppel tel={c.telephone} className="font-semibold text-[#20232b] hover:underline">{c.telephone}</BoutonAppel> : <Link href={lien(clientId, "contacts")} className="acco-manque">téléphone à compléter</Link>}
+                        {c.telephone ? <BoutonAppel tel={c.telephone} className="font-semibold text-[#20232b] hover:underline">{c.telephone}</BoutonAppel> : <BoutonCompleter>téléphone à compléter</BoutonCompleter>}
                         {" · "}
-                        {c.email ? <a href={gmail(c.email)} target="_blank" rel="noreferrer">{c.email}</a> : <Link href={lien(clientId, "contacts")} className="acco-manque">e-mail à compléter</Link>}
+                        {c.email ? <a href={gmail(c.email)} target="_blank" rel="noreferrer">{c.email}</a> : <BoutonCompleter>e-mail à compléter</BoutonCompleter>}
                       </small>
                     </div>
                     <div className="acco-contact-actions">
