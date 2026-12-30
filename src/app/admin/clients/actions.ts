@@ -6,7 +6,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireTeam } from "@/lib/auth";
 import { ficheUtilisateur } from "@/lib/fiche-utilisateur";
-import { compteAuth, definirMotDePasse, sendIdentifiantsEmail, sendInvitationEmail } from "@/lib/invitations";
+import { compteAuth, definirMotDePasse, mailAcces, sendIdentifiantsEmail, sendInvitationEmail } from "@/lib/invitations";
+import { EXPEDITEUR } from "@/lib/email";
 import { passwordSchema } from "@/lib/password";
 import { can, estExterne } from "@/lib/permissions";
 import { requireClientAcces } from "@/lib/perimetre";
@@ -434,6 +435,27 @@ export async function ajouterAcces(clientId: string, prev: ActionState, formData
     return r.ok ? { ok: `Accès créé et lien de connexion envoyé à ${email}.` } : { error: `Accès créé, mais ${r.error?.replace(/^Le mail/, "le mail") ?? "le mail n’est pas parti."} Renvoyez-le avec « Envoyer le mail d’accès ».`, cree: true };
   }
   return { ok: `Accès créé pour ${email}. Pensez à envoyer le lien de connexion.` };
+}
+
+/**
+ * Aperçu du mail d'accès, avant l'envoi : expéditeur, destinataire, objet et contenu exacts (même gabarit que l'envoi).
+ * Avec `userId` : mail de renvoi (lien de connexion) pour ce compte. Rien n'est envoyé ni enregistré.
+ */
+export async function apercuMailAcces(clientId: string, v: { email?: string; prenom?: string; motDePasse?: string; userId?: string }): Promise<{ error?: string; de?: string; a?: string; objet?: string; html?: string; lienPersonnel?: boolean }> {
+  const me = await requireTeam();
+  await requireClientAcces(me, clientId);
+  const client = await prisma.client.findUnique({ where: { id: clientId }, select: { name: true } });
+  if (!client) return { error: "Client introuvable." };
+  let email = v.email?.trim().toLowerCase() ?? "", prenom = v.prenom?.trim() || null;
+  if (v.userId) {
+    const u = await prisma.user.findUnique({ where: { id: v.userId }, select: { email: true, firstName: true } });
+    if (!u) return { error: "Compte introuvable." };
+    email = u.email; prenom = u.firstName;
+  }
+  if (!z.string().email().safeParse(email).success) return { error: "Saisissez un e-mail valide pour voir l’aperçu." };
+  const motDePasse = v.userId ? null : v.motDePasse?.trim() || null;
+  const m = mailAcces({ email, prenom, motDePasse, clientName: client.name });
+  return { de: EXPEDITEUR, a: email, objet: m.subject, html: m.html, lienPersonnel: !motDePasse };
 }
 
 /** (Re)envoie le mail d'accès avec un lien de connexion. Ne dit « envoyé » que si Resend a accepté le mail. */

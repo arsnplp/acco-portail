@@ -52,14 +52,28 @@ async function envoyerEtTracer(opts: { email: string; clientId: string; inviterI
   return r;
 }
 
+/**
+ * Contenu du mail « Espace client » : avec identifiants (mot de passe temporaire) ou avec un lien de connexion.
+ * Utilisé à l'identique pour l'aperçu et pour l'envoi.
+ */
+export function mailAcces(v: { email: string; prenom?: string | null; motDePasse?: string | null; clientName?: string; lien?: string }) {
+  return v.motDePasse
+    ? rendreMailEtape("espace_client", {
+        prenom: v.prenom,
+        lien: appUrl("/connexion"),
+        identifiants: { email: v.email, motDePasse: v.motDePasse },
+        note: "Ce mot de passe est provisoire : à votre première connexion, vous choisirez votre propre mot de passe, qui servira ensuite pour toutes vos connexions.",
+      })
+    : rendreMailEtape("espace_client", {
+        prenom: v.prenom,
+        lien: v.lien ?? appUrl("/connexion"),
+        note: `Ce bouton est valable 1 heure : il vous connecte à l’espace de ${v.clientName ?? "votre entreprise"} et vous demande de choisir votre mot de passe. Lien expiré ? Rendez-vous sur ${appUrl("/mot-de-passe-oublie")}`,
+      });
+}
+
 /** Mail « Espace client » avec les identifiants (adresse e-mail + mot de passe défini par l'équipe) ; le bouton ouvre la page de connexion. */
 export async function sendIdentifiantsEmail(opts: { email: string; firstName?: string | null; motDePasse: string; clientId: string; inviterId?: string | null }): Promise<EnvoiAcces> {
-  return envoyerEtTracer(opts, async () => rendreMailEtape("espace_client", {
-    prenom: opts.firstName,
-    lien: appUrl("/connexion"),
-    identifiants: { email: opts.email, motDePasse: opts.motDePasse },
-    note: "Ce mot de passe est provisoire : à votre première connexion, vous choisirez votre propre mot de passe, qui servira ensuite pour toutes vos connexions.",
-  }));
+  return envoyerEtTracer(opts, async () => mailAcces({ email: opts.email, prenom: opts.firstName, motDePasse: opts.motDePasse }));
 }
 
 /**
@@ -71,11 +85,6 @@ export async function sendInvitationEmail(opts: { email: string; firstName?: str
     const { data, error } = await createSupabaseAdmin().auth.admin.generateLink({ type: "magiclink", email: opts.email });
     if (error) throw new Error(`lien de connexion impossible à créer (${error.message})`);
     const direct = data?.properties?.hashed_token ? appUrl(`/auth/callback?token_hash=${data.properties.hashed_token}&type=magiclink`) : appUrl("/connexion");
-    // Gabarit « Espace client » (src/lib/emails/acco.ts) : le bouton porte le lien de connexion direct.
-    return rendreMailEtape("espace_client", {
-      prenom: opts.firstName,
-      lien: direct,
-      note: `Ce bouton est valable 1 heure : il vous connecte à l’espace de ${opts.clientName} et vous demande de choisir votre mot de passe. Lien expiré ? Rendez-vous sur ${appUrl("/mot-de-passe-oublie")}`,
-    });
+    return mailAcces({ email: opts.email, prenom: opts.firstName, clientName: opts.clientName, lien: direct });
   });
 }

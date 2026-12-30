@@ -2,6 +2,8 @@ import { Resend } from "resend";
 import { getSecret } from "@/lib/settings";
 
 const FROM = process.env.EMAIL_FROM ?? "Acco <contact@acco-lab.fr>";
+/** Expéditeur des mails de l'app (affiché dans les aperçus). */
+export const EXPEDITEUR = FROM;
 const APP = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 /** Envoie un email via Resend. Sans clé (dev), on journalise seulement. */

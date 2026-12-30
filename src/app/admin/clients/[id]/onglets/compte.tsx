@@ -29,7 +29,7 @@ export async function CompteOnglet({ clientId }: Ctx) {
       <SectionTitle icon={KeyRoundIcon} action={<Badge tone={TON[ETAT_ESPACE[etat].ton]}>{ETAT_ESPACE[etat].label}</Badge>}>Compte de l’espace client</SectionTitle>
       {comptes.length === 0 ? (
         <>
-          <p className="rounded-card border border-pink/40 bg-surface px-4 py-3 text-sm text-pink">Ce client n’a pas encore de compte : personne ne peut se connecter à son espace. E-mail et prénom sont repris de la fiche et un mot de passe temporaire est proposé : vérifiez, puis cliquez sur « Créer son espace et envoyer le mail ».</p>
+          <p className="rounded-card border border-pink/40 bg-surface px-4 py-3 text-sm text-pink">Ce client n’a pas encore de compte : personne ne peut se connecter à son espace. E-mail et prénom sont repris de la fiche et un mot de passe temporaire est proposé : vérifiez, puis cliquez sur « Voir le mail avant de l’envoyer » : le mail ne part qu’après votre confirmation.</p>
           <AccesForm clientId={clientId} contacts={contacts} defaut={defaut} />
         </>
       ) : (

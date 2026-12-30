@@ -24,6 +24,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 vi.mock("@/lib/email", () => ({
+  EXPEDITEUR: "Acco <contact@acco-lab.fr>",
   appUrl: (p: string) => `https://app.test${p}`,
   sendEmail: async ({ to }: { to: string }) => {
     if (etat.envoi === "exception") throw new Error("Resend injoignable");
@@ -45,7 +46,7 @@ vi.mock("@/lib/activite", () => ({ logActivite: async ({ texte }: { texte: strin
 
 import { sendIdentifiantsEmail, sendInvitationEmail } from "@/lib/invitations";
 import { suiviEnvoi } from "@/lib/espace-client";
-import { sendInvitation } from "@/app/admin/clients/actions";
+import { apercuMailAcces, sendInvitation } from "@/app/admin/clients/actions";
 
 const ident = { email: "gerant@exemple.fr", firstName: "Camille", motDePasse: "Provisoire1", clientId: "c1", inviterId: "equipe1" };
 const lien = { email: "gerant@exemple.fr", firstName: "Camille", clientName: "Boulangerie Test", clientId: "c1", inviterId: "equipe1" };
@@ -113,6 +114,27 @@ describe("bouton « Renvoyer le mail d'accès » (action sendInvitation)", () =>
     const r = await sendInvitation("c1", "u1");
     expect(r).toEqual({ ok: "Mail envoyé à gerant@exemple.fr." });
     expect(etat.activites[0]).toMatch(/envoyé à gerant@exemple.fr/);
+  });
+});
+
+describe("aperçu du mail avant envoi", () => {
+  it("identifiants : expéditeur, destinataire, objet et mot de passe dans le mail, sans rien envoyer ni tracer", async () => {
+    const a = await apercuMailAcces("c1", { email: "Gerant@Exemple.fr", prenom: "Camille", motDePasse: "Provisoire1" });
+    expect(a).toMatchObject({ a: "gerant@exemple.fr", lienPersonnel: false });
+    expect(a.de).toBeTruthy();
+    expect(a.objet).toBeTruthy();
+    expect(a.html).toContain("Provisoire1");
+    expect(a.html).toContain("Bonjour Camille");
+    expect(etat.mails).toEqual([]);
+    expect(etat.invitations).toEqual([]);
+  });
+  it("renvoi à un compte : lien de connexion personnel annoncé, pas de mot de passe", async () => {
+    const a = await apercuMailAcces("c1", { userId: "u1" });
+    expect(a).toMatchObject({ a: "gerant@exemple.fr", lienPersonnel: true });
+    expect(etat.mails).toEqual([]);
+  });
+  it("e-mail invalide : pas d'aperçu", async () => {
+    expect((await apercuMailAcces("c1", { email: "pas-un-mail" })).error).toBeTruthy();
   });
 });
 
