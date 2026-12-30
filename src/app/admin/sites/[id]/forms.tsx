@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useTransition } from "react";
 import type { ProjectStep, SiteStatus } from "@prisma/client";
-import { updateSite, addHistoryEntry, type ActionState } from "../actions";
+import { updateSite, addHistoryEntry, supprimerAssetRequest, type ActionState } from "../actions";
 import { Field, Input, Select, Textarea, FormError } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { SectionTitle } from "@/components/ui/card";
 import { PROJECT_STEPS } from "@/lib/labels";
-import { PlusIcon, SettingsIcon } from "lucide-react";
+import { PlusIcon, SettingsIcon, Trash2Icon } from "lucide-react";
 
 type SiteInfo = { id: string; name: string; url: string | null; previewUrl: string | null; screenshotUrl: string | null; status: SiteStatus; projectStep: ProjectStep; searchConsoleProp: string | null; repoUrl: string | null; repoBranch: string | null; repoRoot: string | null; developpeurId: string | null; deadlineV1: string; deadlineV2: string; deadlineLivraison: string };
 
@@ -82,5 +82,14 @@ export function SiteForms({ site, gestion = false, datesOk = false, properties =
         </div>
       </form>
     </>
+  );
+}
+
+/** Poubelle d'un élément demandé au client (avec confirmation). */
+export function SupprimerElementButton({ siteId, assetId, label, recu }: { siteId: string; assetId: string; label: string; recu: boolean }) {
+  const [pending, start] = useTransition();
+  const question = recu ? `Retirer « ${label} » ? Le fichier déjà envoyé par le client sera aussi supprimé.` : `Retirer « ${label} » des éléments demandés au client ?`;
+  return (
+    <button type="button" disabled={pending} onClick={() => confirm(question) && start(() => supprimerAssetRequest(siteId, assetId))} aria-label={`Retirer ${label}`} title="Retirer cette demande" className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border text-text hover:border-pink hover:text-pink disabled:opacity-60"><Trash2Icon size={15} /></button>
   );
 }

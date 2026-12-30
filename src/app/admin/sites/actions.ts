@@ -134,6 +134,20 @@ export async function addAssetRequest(siteId: string, formData: FormData) {
   revalidatePath(`/sites/${siteId}`);
 }
 
+/** Retire un élément demandé au client : il disparaît de la fiche site et de l'espace client ; un fichier déjà reçu est effacé du stockage. */
+export async function supprimerAssetRequest(siteId: string, assetId: string) {
+  const me = await requireTeam();
+  await requireSiteAcces(me, siteId);
+  const asset = await prisma.siteAsset.findFirst({ where: { id: assetId, siteId }, select: { id: true, storagePath: true } });
+  if (!asset) return;
+  await prisma.siteAsset.delete({ where: { id: asset.id } });
+  if (asset.storagePath) {
+    const { createSupabaseAdmin } = await import("@/lib/supabase/admin");
+    await createSupabaseAdmin().storage.from("site-assets").remove([asset.storagePath]).catch(() => null);
+  }
+  revalidatePath("/", "layout");
+}
+
 export type SyncState = { error?: string; ok?: string };
 
 export async function syncSearchConsole(siteId: string, _prev: SyncState, formData: FormData): Promise<SyncState> {

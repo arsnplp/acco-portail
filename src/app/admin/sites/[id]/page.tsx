@@ -12,7 +12,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { CHANGE_STATUS, SITE_STATUS } from "@/lib/labels";
 import { fmtDateShort, daysUntil } from "@/lib/format";
 import { parisDay, teamName } from "@/lib/crm";
-import { SiteForms } from "./forms";
+import { SiteForms, SupprimerElementButton } from "./forms";
 import { addAssetRequest, checkSiteNow } from "../actions";
 import { Dot } from "@/components/ui/badge";
 import { searchConsoleConfigured, listProperties } from "@/lib/google-search";
@@ -105,7 +105,10 @@ export default async function SiteAdminPage({ params, searchParams }: { params: 
               {site.assets.map((a) => (
                 <Card key={a.id} className="flex items-center justify-between py-3">
                   <p className="text-sm text-title">{a.label}</p>
-                  {a.storagePath ? <Badge tone="green">Reçu {fmtDateShort(a.uploadedAt!)}</Badge> : <Badge tone="yellow">En attente</Badge>}
+                  <div className="flex items-center gap-2">
+                    {a.storagePath ? <Badge tone="green">Reçu {fmtDateShort(a.uploadedAt!)}</Badge> : <Badge tone="yellow">En attente</Badge>}
+                    <SupprimerElementButton siteId={site.id} assetId={a.id} label={a.label} recu={!!a.storagePath} />
+                  </div>
                 </Card>
               ))}
               <form action={addAssetRequest.bind(null, site.id)} className="flex gap-2">
