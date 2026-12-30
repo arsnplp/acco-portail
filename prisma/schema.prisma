@@ -989,6 +989,9 @@ model Site {
   url                  String? // URL de production
   previewUrl           String? // lien préprod
   screenshotUrl        String?
+  capturePath          String? // capture automatique du haut du site (bucket documents)
+  captureUrl           String? // adresse capturée
+  captureAt            DateTime?
   status               SiteStatus  @default(EN_CREATION)
   projectStep          ProjectStep @default(CREER_MAQUETTE)
   etapeAt              DateTime? // dernier changement d'étape

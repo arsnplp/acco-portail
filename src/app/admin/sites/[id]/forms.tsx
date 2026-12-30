@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import type { ProjectStep, SiteStatus } from "@prisma/client";
-import { updateSite, addHistoryEntry, supprimerAssetRequest, type ActionState } from "../actions";
+import { updateSite, addHistoryEntry, supprimerAssetRequest, reprendreCapture, type ActionState } from "../actions";
 import { Field, Input, Select, Textarea, FormError } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Button } from "@/components/ui/button";
 import { SectionTitle } from "@/components/ui/card";
 import { PROJECT_STEPS } from "@/lib/labels";
-import { PlusIcon, SettingsIcon, Trash2Icon } from "lucide-react";
+import { CameraIcon, PlusIcon, SettingsIcon, Trash2Icon } from "lucide-react";
 
 type SiteInfo = { id: string; name: string; url: string | null; previewUrl: string | null; screenshotUrl: string | null; status: SiteStatus; projectStep: ProjectStep; searchConsoleProp: string | null; repoUrl: string | null; repoBranch: string | null; repoRoot: string | null; developpeurId: string | null; deadlineV1: string; deadlineV2: string; deadlineLivraison: string };
 
@@ -50,7 +51,8 @@ export function SiteForms({ site, gestion = false, datesOk = false, properties =
           </Field>
           </>}
         </div>
-        <Field label="URL de la capture"><Input name="screenshotUrl" defaultValue={site.screenshotUrl ?? ""} placeholder="https://" /></Field>
+        <Field label="Image de la carte du site (facultatif)" hint="vide = capture automatique du haut du site, refaite chaque semaine"><Input name="screenshotUrl" defaultValue={site.screenshotUrl ?? ""} placeholder="https://" /></Field>
+        {site.url && site.status !== "EN_CREATION" && <ReprendreCapture siteId={site.id} />}
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Dépôt GitHub (pour Claude)"><Input name="repoUrl" defaultValue={site.repoUrl ?? ""} placeholder="https://github.com/arsnplp/monsite.git" /></Field>
           <Field label="Branche publiée"><Input name="repoBranch" defaultValue={site.repoBranch ?? ""} placeholder="main" /></Field>
@@ -91,5 +93,18 @@ export function SupprimerElementButton({ siteId, assetId, label, recu }: { siteI
   const question = recu ? `Retirer « ${label} » ? Le fichier déjà envoyé par le client sera aussi supprimé.` : `Retirer « ${label} » des éléments demandés au client ?`;
   return (
     <button type="button" disabled={pending} onClick={() => confirm(question) && start(() => supprimerAssetRequest(siteId, assetId))} aria-label={`Retirer ${label}`} title="Retirer cette demande" className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border text-text hover:border-pink hover:text-pink disabled:opacity-60"><Trash2Icon size={15} /></button>
+  );
+}
+
+/** Refait la capture du haut du site (carte « Mes services » de l'espace client), par exemple après une refonte du header. Bouton simple : il vit dans le formulaire du site. */
+function ReprendreCapture({ siteId }: { siteId: string }) {
+  const [pending, start] = useTransition();
+  const [etat, setEtat] = useState<ActionState>({});
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => start(async () => setEtat(await reprendreCapture(siteId)))}><CameraIcon size={14} className="mr-1.5" /> {pending ? "Capture en cours…" : "Reprendre la capture"}</Button>
+      {etat.ok && !pending && <span className="text-xs text-green">Capture à jour dans l’espace client.</span>}
+      <FormError message={etat.error} />
+    </div>
   );
 }

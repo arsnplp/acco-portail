@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { after } from "next/server";
 import { ConstructionIcon, Globe, LockIcon, MapPinIcon, MegaphoneIcon, WrenchIcon, type LucideIcon } from "lucide-react";
 import type { ProjectStep } from "@prisma/client";
 import { PROJECT_STEPS, SITE_STATUS } from "@/lib/labels";
@@ -16,6 +17,8 @@ import { SERVICES, servicesSouscrits, type ServiceKey } from "@/lib/services-cli
 import { demanderService } from "./actions";
 import { demandeOuverte } from "@/lib/demandes-client";
 import { BandeauServices } from "@/components/client/accueil-da2";
+import { signedUrl } from "@/lib/storage";
+import { captureAFaire, rafraichirCaptures } from "@/lib/capture-site";
 
 export const metadata = { title: "Mes services" };
 /** Titre de la case d'un site en création, étape par étape. */
@@ -41,6 +44,10 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
 
 async function Sites({ clientId }: { clientId: string }) {
   const sites = await prisma.site.findMany({ where: { clientId }, orderBy: { createdAt: "asc" } });
+  // Haut du site en image : l'image choisie par l'équipe, sinon la capture automatique (refaite chaque semaine, après l'affichage).
+  const images = new Map(await Promise.all(sites.map(async (s) => [s.id, s.screenshotUrl || (s.capturePath ? await signedUrl("documents", s.capturePath) : null)] as const)));
+  const aCapturer = sites.filter((s) => captureAFaire(s));
+  if (aCapturer.length) after(() => rafraichirCaptures(aCapturer));
   return (
     <div className="grid gap-3">
       {sites.map((s) => {
@@ -61,7 +68,7 @@ async function Sites({ clientId }: { clientId: string }) {
         }
         return (
           <Card key={s.id} href={`/sites/${s.id}`} className="overflow-hidden p-0">
-            <div className="flex aspect-[16/9] items-center justify-center border-b border-border bg-surface-2">{s.screenshotUrl ? <img src={s.screenshotUrl} alt="" className="size-full object-cover" /> : <Globe className="text-muted" size={32} strokeWidth={1.25} />}</div>
+            <div className="flex aspect-[16/9] items-center justify-center border-b border-border bg-surface-2">{images.get(s.id) ? <img src={images.get(s.id)!} alt={`Haut du site ${s.name}`} className="size-full object-cover object-top" /> : <Globe className="text-muted" size={32} strokeWidth={1.25} />}</div>
             <div className="flex items-center justify-between p-4"><div><p className="font-semibold text-title">{s.name}</p><p className="text-sm text-text">{s.url ?? "En préparation"}</p></div>{s.status === "EN_LIGNE" ? <Badge tone="green">En ligne</Badge> : <Badge tone="neutral">{SITE_STATUS[s.status]?.label ?? "Hors ligne"}</Badge>}</div>
           </Card>
         );

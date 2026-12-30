@@ -88,6 +88,8 @@ export async function updateSite(siteId: string, _prev: ActionState, formData: F
     if (projectStep === "VALIDER_MAQUETTE") await demanderValidationMaquette(siteId, admin.id);
   }
   revalidatePath("/admin/production");
+  // Adresse du site changée : nouvelle capture du haut du site pour l'espace client.
+  if (url !== before.url) after(async () => { const { capturerSite } = await import("@/lib/capture-site"); await capturerSite(siteId); });
   // Échéances ou développeur modifiés : agendas Google du commercial du client et du développeur.
   after(async () => {
     const [{ syncAgendaUsers }, client] = await Promise.all([import("@/lib/agenda"), prisma.client.findUnique({ where: { id: before.clientId }, select: { commercialId: true } })]);
@@ -326,4 +328,15 @@ export async function verifierSiteAction(siteId: string): Promise<ActionState> {
   const r = await verifierSite(siteId);
   revalidatePath(`/admin/sites/${siteId}`);
   return r.ok ? { ok: true } : { error: `${r.verifs.filter((v) => v.ok === false).length} point(s) à corriger.` };
+}
+
+/** Refait tout de suite la capture du haut du site affichée dans l'espace client. */
+export async function reprendreCapture(siteId: string): Promise<ActionState> {
+  const me = await requireTeam();
+  await requireSiteAcces(me, siteId);
+  const { capturerSite } = await import("@/lib/capture-site");
+  const r = await capturerSite(siteId);
+  if ("error" in r) return { error: `Capture impossible : ${r.error}` };
+  revalidatePath(`/admin/sites/${siteId}`);
+  return { ok: true };
 }
