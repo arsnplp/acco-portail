@@ -350,7 +350,8 @@ export async function convertirEnClient(contratId: string): Promise<{ clientId: 
       await ficheUtilisateur(userId, principal.email, { firstName: principal.prenom, lastName: principal.nom, role: "CLIENT" });
       await prisma.clientMembership.create({ data: { clientId, userId, role: "OWNER" } });
       const nom = (await prisma.client.findUnique({ where: { id: clientId }, select: { name: true } }))?.name ?? "";
-      await sendInvitationEmail({ email: principal.email.toLowerCase(), firstName: principal.prenom, clientName: nom, clientId, inviterId: c.commercialId });
+      const envoi = await sendInvitationEmail({ email: principal.email.toLowerCase(), firstName: principal.prenom, clientName: nom, clientId, inviterId: c.commercialId });
+      if (!envoi.sent) await logActivite({ kind: "email", texte: `Mail d’accès non parti pour ${principal.email} : ${envoi.error} (à renvoyer depuis la fiche → Compte)`, href: `/admin/clients/${clientId}?onglet=compte`, clientId, userId: c.commercialId });
     } catch (e) { console.warn("[conversion] portail", (e as Error).message); }
   }
   // Mail de bienvenue : une seule fois par client, à son premier contrat (automatique ou sur clic selon Paramètres → Mails aux clients).

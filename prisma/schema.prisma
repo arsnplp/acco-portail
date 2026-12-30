@@ -958,14 +958,16 @@ model ClientMembership {
 }
 
 model Invitation {
-  id         String    @id @default(cuid())
-  clientId   String
-  email      String
-  token      String    @unique @default(cuid())
-  invitedBy  String?
-  acceptedAt DateTime?
-  expiresAt  DateTime
-  createdAt  DateTime  @default(now())
+  id          String    @id @default(cuid())
+  clientId    String
+  email       String
+  token       String    @unique @default(cuid())
+  invitedBy   String?
+  acceptedAt  DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now()) // date de la tentative d'envoi
+  envoyeAt    DateTime? // envoi accepté par Resend (vide : échec, ou envoi antérieur au suivi, non confirmé)
+  erreurEnvoi String? // raison de l'échec de la dernière tentative
 
   client  Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
   inviter User?  @relation(fields: [invitedBy], references: [id], onDelete: SetNull)
@@ -1185,7 +1187,6 @@ model Review {
   @@index([clientId, publishedAt])
   @@index([siteId, publishedAt])
 }
-
 
 // ─────────────────────────────────────────────────────────────
 // Demandes de modification

@@ -1,0 +1,144 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+/**
+ * Mails d'accès à l'espace client : « envoyé » seulement si Resend accepte le mail.
+ * Tout est simulé (base, Resend, Supabase) : aucun mail ne part, rien n'est écrit dans la vraie base.
+ */
+type Inv = { id: string; clientId: string; email: string; createdAt: Date; envoyeAt: Date | null; erreurEnvoi: string | null };
+const etat = vi.hoisted(() => ({
+  invitations: [] as Inv[],
+  activites: [] as string[],
+  envoi: { sent: true } as { sent: boolean; error?: string } | "exception",
+  mails: [] as string[],
+  lienErreur: null as string | null,
+}));
+
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    invitation: {
+      create: async ({ data }: { data: { clientId: string; email: string } }) => { const i: Inv = { id: `inv${etat.invitations.length + 1}`, clientId: data.clientId, email: data.email, createdAt: new Date(), envoyeAt: null, erreurEnvoi: null }; etat.invitations.push(i); return i; },
+      update: async ({ where, data }: { where: { id: string }; data: Partial<Inv> }) => Object.assign(etat.invitations.find((i) => i.id === where.id)!, data),
+    },
+    client: { findUnique: async () => ({ id: "c1", name: "Boulangerie Test" }) },
+    user: { findUnique: async () => ({ id: "u1", email: "gerant@exemple.fr", firstName: "Camille" }) },
+  },
+}));
+vi.mock("@/lib/email", () => ({
+  appUrl: (p: string) => `https://app.test${p}`,
+  sendEmail: async ({ to }: { to: string }) => {
+    if (etat.envoi === "exception") throw new Error("Resend injoignable");
+    if (etat.envoi.sent) etat.mails.push(to);
+    return etat.envoi;
+  },
+}));
+vi.mock("@/lib/supabase/admin", () => ({
+  createSupabaseAdmin: () => ({ auth: { admin: { generateLink: async () => (etat.lienErreur ? { data: null, error: { message: etat.lienErreur } } : { data: { properties: { hashed_token: "jeton" } }, error: null }) } } }),
+}));
+vi.mock("@/lib/email-check", () => ({ checkRealEmail: async () => ({ ok: true }) }));
+// Action serveur : équipe connectée, accès au client autorisé, journal en mémoire.
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
+vi.mock("@/lib/auth", () => ({ requireTeam: async () => ({ id: "equipe1", role: "ADMIN" }) }));
+vi.mock("@/lib/perimetre", () => ({ requireClientAcces: async () => {} }));
+vi.mock("@/lib/permissions", () => ({ can: () => true, estExterne: () => false }));
+vi.mock("@/lib/activite", () => ({ logActivite: async ({ texte }: { texte: string }) => { etat.activites.push(texte); } }));
+
+import { sendIdentifiantsEmail, sendInvitationEmail } from "@/lib/invitations";
+import { suiviEnvoi } from "@/lib/espace-client";
+import { sendInvitation } from "@/app/admin/clients/actions";
+
+const ident = { email: "gerant@exemple.fr", firstName: "Camille", motDePasse: "Provisoire1", clientId: "c1", inviterId: "equipe1" };
+const lien = { email: "gerant@exemple.fr", firstName: "Camille", clientName: "Boulangerie Test", clientId: "c1", inviterId: "equipe1" };
+
+beforeEach(() => { etat.invitations = []; etat.activites = []; etat.mails = []; etat.envoi = { sent: true }; etat.lienErreur = null; });
+
+describe("mail avec identifiants provisoires", () => {
+  it("échec Resend : pas « envoyé », tentative tracée avec l'erreur, sans date d'envoi", async () => {
+    etat.envoi = { sent: false, error: "domain not verified" };
+    const r = await sendIdentifiantsEmail(ident);
+    expect(r).toEqual({ sent: false, error: "domain not verified" });
+    expect(etat.invitations).toHaveLength(1);
+    expect(etat.invitations[0]).toMatchObject({ envoyeAt: null, erreurEnvoi: "domain not verified" });
+  });
+
+  it("clé Resend absente : échec expliqué", async () => {
+    etat.envoi = { sent: false };
+    const r = await sendIdentifiantsEmail(ident);
+    expect(r.sent).toBe(false);
+    expect(etat.invitations[0].erreurEnvoi).toMatch(/clé Resend absente/);
+  });
+
+  it("envoi accepté : date d'envoi enregistrée, aucune erreur", async () => {
+    const r = await sendIdentifiantsEmail(ident);
+    expect(r).toEqual({ sent: true });
+    expect(etat.invitations[0].envoyeAt).toBeInstanceOf(Date);
+    expect(etat.invitations[0].erreurEnvoi).toBeNull();
+    expect(etat.mails).toEqual(["gerant@exemple.fr"]);
+  });
+});
+
+describe("mail avec lien de connexion", () => {
+  it("Resend qui lève une exception : échec rendu, pas d'exception", async () => {
+    etat.envoi = "exception";
+    const r = await sendInvitationEmail(lien);
+    expect(r).toEqual({ sent: false, error: "Resend injoignable" });
+    expect(etat.invitations[0]).toMatchObject({ envoyeAt: null, erreurEnvoi: "Resend injoignable" });
+  });
+
+  it("lien de connexion impossible à créer : aucun mail, échec tracé", async () => {
+    etat.lienErreur = "User not found";
+    const r = await sendInvitationEmail(lien);
+    expect(r.sent).toBe(false);
+    expect(etat.mails).toEqual([]);
+    expect(etat.invitations[0].erreurEnvoi).toMatch(/User not found/);
+  });
+
+  it("envoi accepté : date d'envoi enregistrée", async () => {
+    const r = await sendInvitationEmail(lien);
+    expect(r).toEqual({ sent: true });
+    expect(etat.invitations[0].envoyeAt).toBeInstanceOf(Date);
+  });
+});
+
+describe("bouton « Renvoyer le mail d'accès » (action sendInvitation)", () => {
+  it("échec : renvoie une erreur (pas de « Mail envoyé ») et le journal le dit", async () => {
+    etat.envoi = { sent: false, error: "rate limit" };
+    const r = await sendInvitation("c1", "u1");
+    expect(r.ok).toBeUndefined();
+    expect(r.error).toMatch(/n’est pas parti \(rate limit\)/);
+    expect(etat.activites[0]).toMatch(/non parti/);
+  });
+
+  it("envoi accepté : succès", async () => {
+    const r = await sendInvitation("c1", "u1");
+    expect(r).toEqual({ ok: "Mail envoyé à gerant@exemple.fr." });
+    expect(etat.activites[0]).toMatch(/envoyé à gerant@exemple.fr/);
+  });
+});
+
+describe("suivi affiché sur la fiche", () => {
+  const t = (iso: string) => new Date(iso);
+  it("une tentative échouée n'est jamais comptée comme un envoi", () => {
+    expect(suiviEnvoi([{ email: "a@b.fr", createdAt: t("2026-12-30T10:00:00Z"), envoyeAt: null, erreurEnvoi: "rate limit" }], "A@b.fr"))
+      .toEqual({ mailEnvoyeLe: null, derniereTentative: t("2026-12-30T10:00:00Z"), echecEnvoi: "rate limit" });
+  });
+  it("échec après un envoi réussi : garde la date du vrai envoi et signale l'échec", () => {
+    const s = suiviEnvoi([
+      { email: "a@b.fr", createdAt: t("2026-12-28T09:00:00Z"), envoyeAt: t("2026-12-28T09:00:01Z"), erreurEnvoi: null },
+      { email: "a@b.fr", createdAt: t("2026-12-30T10:00:00Z"), envoyeAt: null, erreurEnvoi: "rate limit" },
+    ], "a@b.fr");
+    expect(s).toEqual({ mailEnvoyeLe: t("2026-12-28T09:00:01Z"), derniereTentative: t("2026-12-30T10:00:00Z"), echecEnvoi: "rate limit" });
+  });
+  it("renvoi réussi après un échec : plus d'erreur affichée", () => {
+    const s = suiviEnvoi([
+      { email: "a@b.fr", createdAt: t("2026-12-30T10:00:00Z"), envoyeAt: null, erreurEnvoi: "rate limit" },
+      { email: "a@b.fr", createdAt: t("2026-12-30T10:05:00Z"), envoyeAt: t("2026-12-30T10:05:01Z"), erreurEnvoi: null },
+    ], "a@b.fr");
+    expect(s.echecEnvoi).toBeNull();
+    expect(s.mailEnvoyeLe).toEqual(t("2026-12-30T10:05:01Z"));
+  });
+  it("ancienne invitation sans suivi : pas présentée comme envoyée", () => {
+    expect(suiviEnvoi([{ email: "a@b.fr", createdAt: t("2026-12-01T10:00:00Z"), envoyeAt: null, erreurEnvoi: null }], "a@b.fr"))
+      .toEqual({ mailEnvoyeLe: null, derniereTentative: t("2026-12-01T10:00:00Z"), echecEnvoi: null });
+  });
+});

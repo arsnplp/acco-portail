@@ -12,7 +12,9 @@ export type EtatEspace = "AUCUN" | "INVITE" | "PROVISOIRE" | "ACTIF";
 
 export type CompteEspace = {
   userId: string; email: string; nom: string | null; principal: boolean; creeLe: Date;
-  mailEnvoyeLe: Date | null; derniereConnexion: Date | null; connexions: number;
+  mailEnvoyeLe: Date | null; // dernier envoi accepté par Resend
+  derniereTentative: Date | null; echecEnvoi: string | null; // la dernière tentative a échoué : pourquoi
+  derniereConnexion: Date | null; connexions: number;
   motDePasseProvisoire: boolean; // mot de passe donné par l'équipe, pas encore remplacé par le sien
   etat: EtatEspace;
 };
@@ -22,7 +24,7 @@ const RANG: Record<EtatEspace, number> = { AUCUN: 0, INVITE: 1, PROVISOIRE: 2, A
 export async function etatEspaceClient(clientId: string): Promise<{ etat: EtatEspace; comptes: CompteEspace[] }> {
   const [membres, invitations, connexions] = await Promise.all([
     prisma.clientMembership.findMany({ where: { clientId }, orderBy: { createdAt: "asc" }, select: { role: true, createdAt: true, user: { select: { id: true, email: true, firstName: true, lastName: true } } } }),
-    prisma.invitation.findMany({ where: { clientId }, orderBy: { createdAt: "desc" }, select: { email: true, createdAt: true } }),
+    prisma.invitation.findMany({ where: { clientId }, orderBy: { createdAt: "desc" }, select: { email: true, createdAt: true, envoyeAt: true, erreurEnvoi: true } }),
     prisma.loginLog.groupBy({ by: ["userId"], where: { clientId }, _max: { at: true }, _count: { _all: true } }),
   ]);
   if (!membres.length) return { etat: "AUCUN", comptes: [] };
@@ -42,13 +44,30 @@ export async function etatEspaceClient(clientId: string): Promise<{ etat: EtatEs
     const etat: EtatEspace = !derniereConnexion ? "INVITE" : motDePasseProvisoire ? "PROVISOIRE" : "ACTIF";
     return {
       userId: m.user.id, email: m.user.email, nom: [m.user.firstName, m.user.lastName].filter(Boolean).join(" ") || null, principal: m.role === "OWNER", creeLe: m.createdAt,
-      mailEnvoyeLe: invitations.find((i) => i.email.toLowerCase() === m.user.email.toLowerCase())?.createdAt ?? null,
+      ...suiviEnvoi(invitations, m.user.email),
       derniereConnexion, connexions: cx?._count._all ?? 0, motDePasseProvisoire, etat,
     };
   }));
   // L'espace est aussi avancé que le compte le plus avancé (un associé actif suffit à dire que l'espace sert).
   const etat = comptes.reduce<EtatEspace>((a, c) => (RANG[c.etat] > RANG[a] ? c.etat : a), "INVITE");
   return { etat, comptes };
+}
+
+type Tentative = { email: string; createdAt: Date; envoyeAt: Date | null; erreurEnvoi: string | null };
+
+/**
+ * Suivi des mails d'accès d'un compte : date du dernier envoi accepté par Resend (jamais une simple tentative),
+ * date de la dernière tentative, et l'erreur si cette dernière tentative a échoué.
+ */
+export function suiviEnvoi(invitations: Tentative[], email: string) {
+  const miennes = invitations.filter((i) => i.email.toLowerCase() === email.toLowerCase()).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  const derniere = miennes[0] ?? null;
+  const reussie = miennes.find((i) => i.envoyeAt);
+  return {
+    mailEnvoyeLe: reussie?.envoyeAt ?? null,
+    derniereTentative: derniere?.createdAt ?? null,
+    echecEnvoi: derniere && !derniere.envoyeAt ? derniere.erreurEnvoi : null, // vide sans erreur : tentative antérieure au suivi, non confirmée
+  };
 }
 
 export const ETAT_ESPACE: Record<EtatEspace, { label: string; court: string; ton: "red" | "orange" | "green" }> = {

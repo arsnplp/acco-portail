@@ -41,10 +41,11 @@ export async function CompteOnglet({ clientId }: Ctx) {
                   <p className="flex flex-wrap items-center gap-2 font-medium text-title"><span className="truncate">{c.nom || c.email}</span><Badge tone={TON[ETAT_ESPACE[c.etat].ton]}>{ETAT_ESPACE[c.etat].court}</Badge></p>
                   <p className="truncate text-xs text-text">Identifiant : <span className="text-text-strong">{c.email}</span> · {c.principal ? "compte principal" : "membre"} · créé le {fmtDate(c.creeLe)}</p>
                   <p className="truncate text-xs text-text">
-                    {c.mailEnvoyeLe ? `Mail d’accès envoyé le ${fmtDate(c.mailEnvoyeLe)}` : "Aucun mail d’accès envoyé"}
+                    {c.mailEnvoyeLe ? `Mail d’accès envoyé le ${fmtDayTime(c.mailEnvoyeLe)}` : c.derniereTentative && !c.echecEnvoi ? `Mail d’accès tenté le ${fmtDate(c.derniereTentative)} (envoi non confirmé)` : "Aucun mail d’accès envoyé"}
                     {" · "}{c.derniereConnexion ? `dernière connexion ${fmtDayTime(c.derniereConnexion)}${c.connexions ? ` (${c.connexions} sur 6 mois)` : ""}` : "jamais connecté"}
                     {c.etat === "PROVISOIRE" ? " · utilise encore le mot de passe provisoire" : c.etat === "ACTIF" ? " · a choisi son mot de passe" : ""}
                   </p>
+                  {c.echecEnvoi && c.derniereTentative && <p className="text-xs text-pink">Dernière tentative le {fmtDayTime(c.derniereTentative)} : échec ({c.echecEnvoi}). Renvoyez le mail.</p>}
                 </div>
                 <RenvoyerLienButton clientId={clientId} userId={c.userId} dejaEnvoye={!!c.mailEnvoyeLe} />
               </li>

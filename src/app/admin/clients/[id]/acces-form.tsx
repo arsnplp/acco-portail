@@ -17,7 +17,7 @@ export function AccesForm({ clientId, contacts, defaut }: { clientId: string; co
   const [mdp, setMdp] = useState("");
   // Mot de passe temporaire proposé d'office (après le premier rendu, pour que serveur et navigateur affichent la même chose).
   useEffect(() => { setMdp(genererMotDePasse()); }, [key]);
-  const [state, action] = useActionState<ActionState & { ok?: string }, FormData>(async (prev, fd) => { const r = await ajouterAcces(clientId, prev, fd); if (!r.error) setKey((k) => k + 1); return r; }, {});
+  const [state, action] = useActionState<ActionState & { ok?: string; cree?: boolean }, FormData>(async (prev, fd) => { const r = await ajouterAcces(clientId, prev, fd); if (!r.error || r.cree) setKey((k) => k + 1); return r; }, {});
   return (
     <form key={key} action={action} className="space-y-3 rounded-card border border-border bg-surface p-4">
       <div className="grid gap-2 sm:grid-cols-2">
@@ -40,9 +40,16 @@ export function AccesForm({ clientId, contacts, defaut }: { clientId: string; co
   );
 }
 
-/** (Re)envoie le mail « Espace client » avec un lien de connexion qui fait choisir son mot de passe. */
+/** (Re)envoie le mail « Espace client » avec un lien de connexion. « Mail envoyé » seulement si Resend l'a accepté ; sinon l'erreur s'affiche et le bouton reste disponible. */
 export function RenvoyerLienButton({ clientId, userId, dejaEnvoye = true }: { clientId: string; userId: string; dejaEnvoye?: boolean }) {
   const [pending, start] = useTransition();
-  const [ok, setOk] = useState(false);
-  return <button type="button" disabled={pending || ok} onClick={() => start(async () => { await sendInvitation(clientId, userId); setOk(true); })} className="inline-flex h-9 items-center gap-1.5 rounded-card border border-border px-3 text-xs font-semibold text-title hover:border-text disabled:opacity-60"><SendIcon size={13} aria-hidden /> {ok ? "Mail envoyé" : pending ? "Envoi…" : dejaEnvoye ? "Renvoyer le mail d’accès" : "Envoyer le mail d’accès"}</button>;
+  const [r, setR] = useState<{ ok?: string; error?: string }>({});
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <button type="button" disabled={pending || !!r.ok} onClick={() => start(async () => { setR({}); setR(await sendInvitation(clientId, userId).catch(() => ({ error: "Le mail n’est pas parti (erreur réseau). Réessayez." }))); })} className="inline-flex h-9 items-center gap-1.5 rounded-card border border-border px-3 text-xs font-semibold text-title hover:border-text disabled:opacity-60">
+        <SendIcon size={13} aria-hidden /> {r.ok ? "Mail envoyé" : pending ? "Envoi…" : r.error ? "Réessayer l’envoi" : dejaEnvoye ? "Renvoyer le mail d’accès" : "Envoyer le mail d’accès"}
+      </button>
+      {r.error && <p role="alert" className="max-w-xs text-right text-xs text-pink">{r.error}</p>}
+    </div>
+  );
 }

@@ -31,36 +31,51 @@ export async function definirMotDePasse(userId: string, motDePasse: string, meta
   if (error) throw new Error(error.message);
 }
 
+/** Résultat d'un envoi de mail d'accès : `sent` n'est vrai que si Resend a accepté le mail. */
+export type EnvoiAcces = { sent: true } | { sent: false; error: string };
+
+/**
+ * Trace une tentative d'envoi (createdAt = date de la tentative), envoie, puis note le résultat :
+ * `envoyeAt` seulement si Resend accepte le mail, sinon `erreurEnvoi`. Ne lève jamais d'exception.
+ */
+async function envoyerEtTracer(opts: { email: string; clientId: string; inviterId?: string | null }, mail: () => Promise<{ subject: string; html: string; text?: string }>): Promise<EnvoiAcces> {
+  const inv = await prisma.invitation.create({ data: { clientId: opts.clientId, email: opts.email, invitedBy: opts.inviterId ?? null, expiresAt: new Date(Date.now() + 7 * 86400_000) } });
+  let r: EnvoiAcces;
+  try {
+    const m = await mail();
+    const res = await sendEmail({ to: opts.email, subject: m.subject, html: m.html, text: m.text });
+    r = res.sent ? { sent: true } : { sent: false, error: ("error" in res && res.error) || "clé Resend absente : aucun mail ne peut partir" };
+  } catch (e) {
+    r = { sent: false, error: (e as Error).message || "erreur inconnue" };
+  }
+  await prisma.invitation.update({ where: { id: inv.id }, data: r.sent ? { envoyeAt: new Date(), erreurEnvoi: null } : { erreurEnvoi: r.error.slice(0, 500) } });
+  return r;
+}
+
 /** Mail « Espace client » avec les identifiants (adresse e-mail + mot de passe défini par l'équipe) ; le bouton ouvre la page de connexion. */
-export async function sendIdentifiantsEmail(opts: { email: string; firstName?: string | null; motDePasse: string; clientId: string; inviterId?: string | null }) {
-  await prisma.invitation.create({ data: { clientId: opts.clientId, email: opts.email, invitedBy: opts.inviterId ?? null, expiresAt: new Date(Date.now() + 7 * 86400_000) } });
-  const mail = rendreMailEtape("espace_client", {
+export async function sendIdentifiantsEmail(opts: { email: string; firstName?: string | null; motDePasse: string; clientId: string; inviterId?: string | null }): Promise<EnvoiAcces> {
+  return envoyerEtTracer(opts, async () => rendreMailEtape("espace_client", {
     prenom: opts.firstName,
     lien: appUrl("/connexion"),
     identifiants: { email: opts.email, motDePasse: opts.motDePasse },
     note: "Ce mot de passe est provisoire : à votre première connexion, vous choisirez votre propre mot de passe, qui servira ensuite pour toutes vos connexions.",
-  });
-  return sendEmail({ to: opts.email, subject: mail.subject, html: mail.html, text: mail.text });
+  }));
 }
 
 /**
  * Envoie l'email d'invitation avec un lien de connexion direct (valable 1 h)
  * et le lien de secours vers la page de connexion.
  */
-export async function sendInvitationEmail(opts: { email: string; firstName?: string | null; clientName: string; invitedBy?: string | null; clientId: string; inviterId?: string | null }) {
-  const sb = createSupabaseAdmin();
-  const { data } = await sb.auth.admin.generateLink({ type: "magiclink", email: opts.email });
-  const direct = data?.properties?.hashed_token ? appUrl(`/auth/callback?token_hash=${data.properties.hashed_token}&type=magiclink`) : appUrl("/connexion");
-
-  await prisma.invitation.create({
-    data: { clientId: opts.clientId, email: opts.email, invitedBy: opts.inviterId ?? null, expiresAt: new Date(Date.now() + 7 * 86400_000) },
+export async function sendInvitationEmail(opts: { email: string; firstName?: string | null; clientName: string; invitedBy?: string | null; clientId: string; inviterId?: string | null }): Promise<EnvoiAcces> {
+  return envoyerEtTracer(opts, async () => {
+    const { data, error } = await createSupabaseAdmin().auth.admin.generateLink({ type: "magiclink", email: opts.email });
+    if (error) throw new Error(`lien de connexion impossible à créer (${error.message})`);
+    const direct = data?.properties?.hashed_token ? appUrl(`/auth/callback?token_hash=${data.properties.hashed_token}&type=magiclink`) : appUrl("/connexion");
+    // Gabarit « Espace client » (src/lib/emails/acco.ts) : le bouton porte le lien de connexion direct.
+    return rendreMailEtape("espace_client", {
+      prenom: opts.firstName,
+      lien: direct,
+      note: `Ce bouton est valable 1 heure : il vous connecte à l’espace de ${opts.clientName} et vous demande de choisir votre mot de passe. Lien expiré ? Rendez-vous sur ${appUrl("/mot-de-passe-oublie")}`,
+    });
   });
-
-  // Gabarit « Espace client » (src/lib/emails/acco.ts) : le bouton porte le lien de connexion direct.
-  const mail = rendreMailEtape("espace_client", {
-    prenom: opts.firstName,
-    lien: direct,
-    note: `Ce bouton est valable 1 heure : il vous connecte à l’espace de ${opts.clientName} et vous demande de choisir votre mot de passe. Lien expiré ? Rendez-vous sur ${appUrl("/mot-de-passe-oublie")}`,
-  });
-  return sendEmail({ to: opts.email, subject: mail.subject, html: mail.html, text: mail.text });
 }

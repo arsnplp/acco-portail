@@ -79,9 +79,9 @@ export async function createClient(_prev: ActionState, formData: FormData): Prom
   // Identifiants : envoyés seulement si un mot de passe a été défini et que la case est restée cochée. Le mot de passe n'est ni stocké ni journalisé.
   let acces = "";
   if (motDePasse && formData.get("envoyerIdentifiants") === "on") {
-    const r = await sendIdentifiantsEmail({ email: ownerEmail, firstName: d.ownerFirstName, motDePasse, clientId: client.id, inviterId: me.id }).catch((e) => ({ sent: false as const, error: (e as Error).message }));
+    const r = await sendIdentifiantsEmail({ email: ownerEmail, firstName: d.ownerFirstName, motDePasse, clientId: client.id, inviterId: me.id });
     acces = r.sent ? "envoye" : "echec";
-    await logActivite({ kind: "email", texte: r.sent ? `Mail « Espace client » avec identifiants envoyé à ${ownerEmail}` : `Mail « Espace client » non parti pour ${ownerEmail} : ${"error" in r && r.error ? r.error : "clé Resend absente"}`, href: `/admin/clients/${client.id}`, userId: me.id, clientId: client.id });
+    await logActivite({ kind: "email", texte: r.sent ? `Mail « Espace client » avec identifiants envoyé à ${ownerEmail}` : `Mail « Espace client » non parti pour ${ownerEmail} : ${r.error}`, href: `/admin/clients/${client.id}`, userId: me.id, clientId: client.id });
   } else if (motDePasse) acces = "pret";
   revalidatePath("/admin/clients");
   redirect(`/admin/clients/${client.id}${acces ? `?acces=${acces}` : ""}`);
@@ -390,7 +390,7 @@ export async function cancelSubscription(clientId: string, subId: string) {
  * Fiche client → Accès : crée le compte (ou le retrouve) et le rattache au client. Avec un mot de passe (compte nouveau seulement) : le mail
  * « Espace client » part avec les identifiants. Sans mot de passe : e-mail avec le lien de connexion, si demandé.
  */
-export async function ajouterAcces(clientId: string, prev: ActionState, formData: FormData): Promise<ActionState & { ok?: string }> {
+export async function ajouterAcces(clientId: string, prev: ActionState, formData: FormData): Promise<ActionState & { ok?: string; cree?: boolean }> {
   const r = await addMember(clientId, prev, formData);
   if (r.error) return r;
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -400,25 +400,29 @@ export async function ajouterAcces(clientId: string, prev: ActionState, formData
   if (user && motDePasse) {
     if (formData.get("inviter") !== "on") return { ok: `Compte créé pour ${email} avec le mot de passe défini. Aucun mail envoyé : transmettez-lui ses identifiants.` };
     const me = await requireTeam();
-    const r = await sendIdentifiantsEmail({ email, firstName: String(formData.get("firstName") ?? "").trim() || null, motDePasse, clientId, inviterId: me.id }).catch((e) => ({ sent: false as const, error: (e as Error).message }));
-    await logActivite({ kind: "email", texte: r.sent ? `Mail « Espace client » avec identifiants envoyé à ${email}` : `Mail « Espace client » non parti pour ${email}`, href: `/admin/clients/${clientId}?onglet=compte`, userId: me.id, clientId });
-    return r.sent ? { ok: `Compte créé et identifiants envoyés à ${email}.` } : { ok: `Compte créé avec le mot de passe défini, mais le mail n’est pas parti${"error" in r && r.error ? ` (${r.error})` : " (clé Resend absente)"}. Transmettez-lui ses identifiants.` };
+    const r = await sendIdentifiantsEmail({ email, firstName: String(formData.get("firstName") ?? "").trim() || null, motDePasse, clientId, inviterId: me.id });
+    await logActivite({ kind: "email", texte: r.sent ? `Mail « Espace client » avec identifiants envoyé à ${email}` : `Mail « Espace client » non parti pour ${email} : ${r.error}`, href: `/admin/clients/${clientId}?onglet=compte`, userId: me.id, clientId });
+    rafraichirClient();
+    return r.sent ? { ok: `Compte créé et identifiants envoyés à ${email}.` } : { error: `Compte créé avec le mot de passe défini, mais le mail n’est pas parti (${r.error}). Renvoyez-le avec « Envoyer le mail d’accès », ou transmettez-lui ses identifiants.`, cree: true };
   }
   if (user && formData.get("inviter") === "on") {
-    try { await sendInvitation(clientId, user.id); } catch (e) { return { ok: `Accès créé, mais l’e-mail n’est pas parti : ${e instanceof Error ? e.message : "erreur"}. Réessayez avec « Envoyer le lien de connexion ».` }; }
-    return { ok: `Accès créé et lien de connexion envoyé à ${email}.` };
+    const r = await sendInvitation(clientId, user.id);
+    return r.ok ? { ok: `Accès créé et lien de connexion envoyé à ${email}.` } : { error: `Accès créé, mais ${r.error?.replace(/^Le mail/, "le mail") ?? "le mail n’est pas parti."} Renvoyez-le avec « Envoyer le mail d’accès ».`, cree: true };
   }
   return { ok: `Accès créé pour ${email}. Pensez à envoyer le lien de connexion.` };
 }
 
-export async function sendInvitation(clientId: string, userId: string) {
+/** (Re)envoie le mail d'accès avec un lien de connexion. Ne dit « envoyé » que si Resend a accepté le mail. */
+export async function sendInvitation(clientId: string, userId: string): Promise<{ ok?: string; error?: string }> {
   const admin = await requireTeam();
   await requireClientAcces(admin, clientId);
-  if (estExterne(admin)) return;
+  if (estExterne(admin)) return { error: "Réservé à l’équipe Acco." };
   const [client, user] = await Promise.all([prisma.client.findUnique({ where: { id: clientId } }), prisma.user.findUnique({ where: { id: userId } })]);
-  if (!client || !user) return;
-  await sendInvitationEmail({ email: user.email, firstName: user.firstName, clientName: client.name, clientId, inviterId: admin.id });
+  if (!client || !user) return { error: "Client ou compte introuvable." };
+  const r = await sendInvitationEmail({ email: user.email, firstName: user.firstName, clientName: client.name, clientId, inviterId: admin.id });
+  await logActivite({ kind: "email", texte: r.sent ? `Mail d’accès (lien de connexion) envoyé à ${user.email}` : `Mail d’accès non parti pour ${user.email} : ${r.error}`, href: `/admin/clients/${clientId}?onglet=compte`, userId: admin.id, clientId });
   rafraichirClient();
+  return r.sent ? { ok: `Mail envoyé à ${user.email}.` } : { error: `Le mail n’est pas parti (${r.error}). Réessayez.` };
 }
 
 /**
