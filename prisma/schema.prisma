@@ -968,6 +968,9 @@ model Invitation {
   createdAt   DateTime  @default(now()) // date de la tentative d'envoi
   envoyeAt    DateTime? // envoi accepté par Resend (vide : échec, ou envoi antérieur au suivi, non confirmé)
   erreurEnvoi String? // raison de l'échec de la dernière tentative
+  resendId    String? // identifiant du mail chez Resend, pour suivre sa remise
+  livraison   String? // dernier événement Resend : sent, delivered, opened, clicked, bounced, complained, delivery_delayed, failed, suppressed…
+  livraisonAt DateTime? // dernière vérification de la remise
 
   client  Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
   inviter User?  @relation(fields: [invitedBy], references: [id], onDelete: SetNull)

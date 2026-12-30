@@ -88,7 +88,7 @@ export async function FicheClient({ me, id, sp }: { me: CurrentUser; id: string;
               {espace && (
                 <Link href={lien(client.id, "compte")} className="acco-espace" data-ton={ETAT_ESPACE[espace.etat].ton} title="Comptes de l’espace client : créer l’accès, envoyer ou renvoyer le mail, voir les connexions">
                   <i aria-hidden /> {espace.etat === "AUCUN" ? "Pas d’espace client · Envoyer l’accès" : ETAT_ESPACE[espace.etat].label}
-                  {espace.etat === "INVITE" && <small>{espace.comptes.some((c) => c.echecEnvoi) ? "envoi du mail échoué" : dernierMail ? `mail envoyé le ${fmtDate(dernierMail)}` : espace.comptes.some((c) => c.derniereTentative) ? "envoi non confirmé" : "aucun mail envoyé"}</small>}
+                  {espace.etat === "INVITE" && <small>{espace.comptes.some((c) => c.echecEnvoi) ? "envoi du mail échoué" : espace.comptes.some((c) => c.livraison?.ton === "red") ? "mail rejeté, à vérifier" : espace.comptes.some((c) => c.livraison?.ton === "green") ? `mail reçu${dernierMail ? ` (envoyé le ${fmtDate(dernierMail)})` : ""}` : dernierMail ? `mail envoyé le ${fmtDate(dernierMail)}` : espace.comptes.some((c) => c.derniereTentative) ? "envoi non confirmé" : "aucun mail envoyé"}</small>}
                 </Link>
               )}
               <form action={ouvrirEspaceClient.bind(null, client.id)}>

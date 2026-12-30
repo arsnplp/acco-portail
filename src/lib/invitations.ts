@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
-import { sendEmail, appUrl } from "@/lib/email";
+import { sendEmail, appUrl, statutEmail } from "@/lib/email";
 import { rendreMailEtape } from "@/lib/emails/acco";
 import { checkRealEmail } from "@/lib/email-check";
 
@@ -40,16 +40,41 @@ export type EnvoiAcces = { sent: true } | { sent: false; error: string };
  */
 async function envoyerEtTracer(opts: { email: string; clientId: string; inviterId?: string | null }, mail: () => Promise<{ subject: string; html: string; text?: string }>): Promise<EnvoiAcces> {
   const inv = await prisma.invitation.create({ data: { clientId: opts.clientId, email: opts.email, invitedBy: opts.inviterId ?? null, expiresAt: new Date(Date.now() + 7 * 86400_000) } });
-  let r: EnvoiAcces;
+  let r: EnvoiAcces, resendId: string | null = null;
   try {
     const m = await mail();
     const res = await sendEmail({ to: opts.email, subject: m.subject, html: m.html, text: m.text });
+    if (res.sent) resendId = ("id" in res && res.id) || null;
     r = res.sent ? { sent: true } : { sent: false, error: ("error" in res && res.error) || "clé Resend absente : aucun mail ne peut partir" };
   } catch (e) {
     r = { sent: false, error: (e as Error).message || "erreur inconnue" };
   }
-  await prisma.invitation.update({ where: { id: inv.id }, data: r.sent ? { envoyeAt: new Date(), erreurEnvoi: null } : { erreurEnvoi: r.error.slice(0, 500) } });
+  await prisma.invitation.update({ where: { id: inv.id }, data: r.sent ? { envoyeAt: new Date(), erreurEnvoi: null, resendId, livraison: resendId ? "sent" : null, livraisonAt: new Date() } : { erreurEnvoi: r.error.slice(0, 500) } });
   return r;
+}
+
+/** Événements après lesquels la remise ne changera plus : inutile de redemander à Resend. */
+const LIVRAISON_FINALE = new Set(["clicked", "bounced", "complained", "failed", "suppressed", "canceled"]);
+
+/**
+ * Met à jour la remise des mails d'accès récents d'un client (reçu, rejeté, indésirable, ouvert…) en demandant à Resend.
+ * Seulement les mails envoyés depuis moins de 14 jours, pas encore dans un état final, et pas vérifiés depuis moins d'une minute.
+ * N'échoue jamais : sans réponse de Resend, l'état connu reste affiché.
+ */
+export async function actualiserLivraisons(clientId: string) {
+  const maintenant = Date.now();
+  const aSuivre = await prisma.invitation.findMany({
+    where: { clientId, resendId: { not: null }, envoyeAt: { gte: new Date(maintenant - 14 * 86400_000) } },
+    select: { id: true, resendId: true, livraison: true, livraisonAt: true },
+  });
+  await Promise.all(aSuivre
+    .filter((i) => !LIVRAISON_FINALE.has(i.livraison ?? "") && (!i.livraisonAt || maintenant - i.livraisonAt.getTime() > 60_000))
+    .map(async (i) => {
+      try {
+        const ev = await statutEmail(i.resendId!);
+        await prisma.invitation.update({ where: { id: i.id }, data: { livraisonAt: new Date(), ...(ev ? { livraison: ev } : {}) } });
+      } catch { /* Resend injoignable : on réessaiera au prochain affichage */ }
+    }));
 }
 
 /**

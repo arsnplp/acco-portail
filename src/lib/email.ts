@@ -14,12 +14,21 @@ export async function sendEmail(opts: { to: string; subject: string; html: strin
     return { sent: false as const };
   }
   const resend = new Resend(key);
-  const { error } = await resend.emails.send({ from: FROM, to: opts.to, subject: opts.subject, html: opts.html, text: opts.text });
+  const { data, error } = await resend.emails.send({ from: FROM, to: opts.to, subject: opts.subject, html: opts.html, text: opts.text });
   if (error) {
     console.error("[email]", error);
     return { sent: false as const, error: error.message };
   }
-  return { sent: true as const };
+  return { sent: true as const, id: data?.id ?? null };
+}
+
+/** Dernier événement d'un mail chez Resend (sent, delivered, opened, bounced…), ou null si inconnu. */
+export async function statutEmail(id: string): Promise<string | null> {
+  const key = await getSecret("resend_api_key");
+  if (!key) return null;
+  const { data, error } = await new Resend(key).emails.get(id);
+  if (error || !data) return null;
+  return data.last_event ?? null;
 }
 
 /** Gabarit commun : sobre, lisible sur téléphone. */

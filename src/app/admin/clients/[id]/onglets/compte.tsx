@@ -1,4 +1,4 @@
-import { CheckIcon, KeyRoundIcon, XIcon } from "lucide-react";
+import { CheckIcon, ClockIcon, KeyRoundIcon, MailCheckIcon, XIcon } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { SectionTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,7 @@ export async function CompteOnglet({ clientId }: Ctx) {
   const principal = tous.find((c) => c.principal && c.email) ?? tous.find((c) => c.email) ?? null;
   const defaut = { email: principal?.email ?? client.email ?? null, prenom: principal?.prenom ?? null };
   const TON = { red: "pink", orange: "yellow", green: "green" } as const;
+  const LIV = { green: "border-green/40 bg-green/10 text-green", orange: "border-yellow/40 bg-yellow/10 text-yellow", red: "border-pink/40 bg-pink/10 text-pink" } as const;
   return (
     <div className="max-w-3xl space-y-4">
       <SectionTitle icon={KeyRoundIcon} action={<Badge tone={TON[ETAT_ESPACE[etat].ton]}>{ETAT_ESPACE[etat].label}</Badge>}>Compte de l’espace client</SectionTitle>
@@ -44,7 +45,14 @@ export async function CompteOnglet({ clientId }: Ctx) {
                   {c.echecEnvoi && c.derniereTentative ? (
                     <p className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-pink/40 bg-pink/10 px-2.5 py-1 text-xs font-semibold text-pink"><XIcon size={12} strokeWidth={3} aria-hidden /> Mail non parti le {fmtDayTime(c.derniereTentative)} : {c.echecEnvoi}</p>
                   ) : c.mailEnvoyeLe ? (
-                    <p className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-green/40 bg-green/10 px-2.5 py-1 text-xs font-semibold text-green"><CheckIcon size={12} strokeWidth={3} aria-hidden /> Mail d’accès parti le {fmtDayTime(c.mailEnvoyeLe)}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <p className="inline-flex items-center gap-1.5 rounded-full border border-green/40 bg-green/10 px-2.5 py-1 text-xs font-semibold text-green"><CheckIcon size={12} strokeWidth={3} aria-hidden /> Mail d’accès parti le {fmtDayTime(c.mailEnvoyeLe)}</p>
+                      {c.livraison && (
+                        <p className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${LIV[c.livraison.ton]}`} title={c.livraison.vuLe ? `Vérifié auprès de Resend le ${fmtDayTime(c.livraison.vuLe)}` : undefined}>
+                          {c.livraison.ton === "green" ? <MailCheckIcon size={12} aria-hidden /> : c.livraison.ton === "red" ? <XIcon size={12} strokeWidth={3} aria-hidden /> : <ClockIcon size={12} aria-hidden />} {c.livraison.label.charAt(0).toUpperCase() + c.livraison.label.slice(1)}
+                        </p>
+                      )}
+                    </div>
                   ) : (
                     <p className="mt-1 text-xs text-text">{c.derniereTentative ? `Mail d’accès tenté le ${fmtDate(c.derniereTentative)} (envoi non confirmé)` : "Aucun mail d’accès envoyé"}</p>
                   )}
