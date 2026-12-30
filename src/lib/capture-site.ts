@@ -1,3 +1,4 @@
+import { chromium } from "playwright-core";
 import { prisma } from "@/lib/prisma";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 
@@ -57,7 +58,6 @@ async function prendre(siteId: string): Promise<{ ok: true } | { error: string }
   const adresse = site && adresseCapture(site);
   if (!site || !adresse) return { error: "Pas d'adresse de site en ligne" };
 
-  const { chromium } = await import("playwright-core");
   const navigateur = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
   let image: Buffer;
   try {
