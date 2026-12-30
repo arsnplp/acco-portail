@@ -84,9 +84,11 @@ export function LigneSite({ href, nom, etat, tone }: { href: string; nom: string
   return (
     <Link href={href} className="flex items-center gap-3 rounded-[18px] bg-surface px-4 py-3 text-title shadow-[0_2px_14px_rgba(17,17,17,0.05)]">
       <Laptop size={22} strokeWidth={1.6} className="shrink-0" />
-      <span className="min-w-0 flex-1 truncate text-[16px] font-extrabold">{nom}</span>
-      <span className="h-7 w-px bg-border" aria-hidden />
-      <span className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold", tone === "green" ? "bg-[#d9f5e3] text-[#0c7a3f]" : "bg-[#fdf0c2] text-[#8a6a00]")}><span className={cn("size-2 rounded-full", tone === "green" ? "bg-green" : "bg-yellow")} /> {etat}</span>
+      <span className="h-9 w-px shrink-0 bg-border" aria-hidden />
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+        <span className="block max-w-full truncate text-[16px] font-extrabold leading-tight">{nom}</span>
+        <span className={cn("flex max-w-full items-start gap-1.5 rounded-[12px] px-2.5 py-1 text-[12px] font-bold leading-snug", tone === "green" ? "bg-[#d9f5e3] text-[#0c7a3f]" : "bg-[#fdf0c2] text-[#8a6a00]")}><span className={cn("mt-[5px] size-2 shrink-0 rounded-full", tone === "green" ? "bg-green" : "bg-yellow")} /> <span className="min-w-0">{etat}</span></span>
+      </span>
       <ChevronRight size={20} strokeWidth={2.2} className="shrink-0" />
     </Link>
   );
