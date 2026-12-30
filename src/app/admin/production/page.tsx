@@ -14,6 +14,7 @@ import { estExterne } from "@/lib/permissions";
 import { estCommercial } from "@/lib/roles";
 import { etatProduction } from "@/lib/production";
 import { PageHeader } from "@/components/ui/page-header";
+import { MoreList } from "@/components/ui/more-list";
 
 export const metadata = { title: "Production" };
 
@@ -35,7 +36,7 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
       select: { id: true, name: true, projectStep: true, etapeAt: true, createdAt: true, previewUrl: true, developpeurId: true, version: true, deadlineV1: true, deadlineV2: true, deadlineLivraison: true, client: { select: { id: true, name: true, logoMiniPath: true } }, developpeur: { select: { firstName: true, email: true } }, _count: { select: { changeRequests: { where: { status: { not: "TERMINEE" } } } } } },
     }),
     prisma.user.findMany({ where: { role: { in: ["ADMIN", "DEV", "EXPERT", "SPECIALISTE", "COMMERCIAL"] } }, orderBy: { firstName: "asc" }, select: { id: true, firstName: true, email: true, role: true } }),
-    externe || estCommercial(me) ? [] : prisma.activite.findMany({ orderBy: { createdAt: "desc" }, take: 60, include: { user: { select: { firstName: true, email: true } } } }),
+    externe || estCommercial(me) ? [] : prisma.activite.findMany({ orderBy: { createdAt: "desc" }, take: 300, include: { user: { select: { firstName: true, email: true } } } }),
     externe || estCommercial(me) ? [] : prisma.validation.findMany({ where: { statut: "EN_ATTENTE", type: { in: ["MAQUETTE", "BRIEF_TECHNIQUE", "BRIEF_COMMERCIAL", "GO_LIVE"] } }, include: { site: { select: { id: true, name: true } }, assigne: { select: { firstName: true, email: true } } } }),
     prisma.changeRequest.count({ where: { status: { in: ["RECUE", "EN_COURS", "A_VALIDER"] }, site: { status: "EN_LIGNE", ...whereSitesPour(me) } } }),
   ]);
@@ -82,15 +83,16 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
         <section>
           <SectionTitle icon={ActivityIcon}>Flux d’activité</SectionTitle>
           {activites.length === 0 ? <p className="text-sm text-text">Le flux se remplit au fil des actions : étapes franchies, modifications traitées, articles publiés, comptes rendus.</p> : (
-            <ol className="space-y-2 border-l border-border pl-4">
-              {activites.map((a) => (
-                <li key={a.id} className="relative text-sm">
+            // Les 8 dernières actions ; « Voir plus » ouvre tout le flux dans une fenêtre qui défile, avec recherche.
+            <MoreList limit={8} title="Flux d’activité" className="space-y-2 border-l border-border pl-4" buttonClassName="mt-1 -ml-4 w-[calc(100%+1rem)] rounded-card border border-border py-2.5 text-sm font-medium text-title hover:bg-surface"
+              labels={activites.map((a) => `${a.texte} ${a.user ? teamName(a.user) : ""}`)}
+              items={activites.map((a) => (
+                <div key={a.id} className="relative text-sm">
                   <span className="absolute top-2 -left-[21px] size-2 rounded-full bg-blue" />
                   {a.href ? <Link href={a.href} className="text-text-strong hover:underline">{a.texte}</Link> : <span className="text-text-strong">{a.texte}</span>}
                   <p className="text-xs text-text">{fmtDayTime(a.createdAt)}{a.user ? ` · ${teamName(a.user)}` : ""}</p>
-                </li>
-              ))}
-            </ol>
+                </div>
+              ))} />
           )}
         </section>
       </div>}

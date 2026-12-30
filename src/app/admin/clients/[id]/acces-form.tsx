@@ -1,34 +1,41 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { SendIcon } from "lucide-react";
 import { Field, FormError, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { ajouterAcces, sendInvitation, type ActionState } from "../actions";
 import { genererMotDePasse } from "@/lib/generer-mot-de-passe";
 
-/** Donner l'accès à l'espace client : e-mail, prénom et, au choix, un mot de passe. Le compte est créé et le mail part tout de suite (identifiants, ou lien de connexion sans mot de passe). */
-export function AccesForm({ clientId, contacts }: { clientId: string; contacts: { email: string; prenom: string | null }[] }) {
+/**
+ * Donner l'accès à l'espace client. E-mail et prénom sont pré-remplis avec ceux du contact principal (sinon de la fiche),
+ * et un mot de passe temporaire est proposé : il suffit de cliquer. Le mail « Espace client » part avec ses identifiants ;
+ * à sa première connexion, le client choisit son propre mot de passe.
+ */
+export function AccesForm({ clientId, contacts, defaut }: { clientId: string; contacts: { email: string; prenom: string | null }[]; defaut?: { email: string | null; prenom: string | null } }) {
   const [key, setKey] = useState(0);
   const [mdp, setMdp] = useState("");
-  const [state, action] = useActionState<ActionState & { ok?: string }, FormData>(async (prev, fd) => { const r = await ajouterAcces(clientId, prev, fd); if (!r.error) { setKey((k) => k + 1); setMdp(""); } return r; }, {});
+  // Mot de passe temporaire proposé d'office (après le premier rendu, pour que serveur et navigateur affichent la même chose).
+  useEffect(() => { setMdp(genererMotDePasse()); }, [key]);
+  const [state, action] = useActionState<ActionState & { ok?: string }, FormData>(async (prev, fd) => { const r = await ajouterAcces(clientId, prev, fd); if (!r.error) setKey((k) => k + 1); return r; }, {});
   return (
-    <form key={key} action={action} className="space-y-2 rounded-card border border-border bg-surface p-4">
-      <div className="grid grid-cols-2 gap-2">
-        <Field label="E-mail de la personne"><Input name="email" type="email" required list="acces-emails" placeholder="gerant@entreprise.fr" /></Field>
-        <Field label="Prénom"><Input name="firstName" placeholder="Camille" /></Field>
+    <form key={key} action={action} className="space-y-3 rounded-card border border-border bg-surface p-4">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Field label="E-mail du client (son identifiant)"><Input name="email" type="email" required list="acces-emails" defaultValue={key === 0 ? defaut?.email ?? "" : ""} placeholder="gerant@entreprise.fr" /></Field>
+        <Field label="Prénom"><Input name="firstName" defaultValue={key === 0 ? defaut?.prenom ?? "" : ""} placeholder="Camille" /></Field>
       </div>
+      {key === 0 && !defaut?.email && <p className="text-xs text-pink">Aucun e-mail enregistré pour ce client : saisissez-le ici, ou complétez d’abord le contact principal.</p>}
       <datalist id="acces-emails">{contacts.map((c) => <option key={c.email} value={c.email}>{c.prenom ?? ""}</option>)}</datalist>
-      <Field label="Mot de passe" hint="(facultatif) vous le choisissez, il lui est envoyé avec son e-mail. Vide : il reçoit un lien pour choisir le sien.">
+      <Field label="Mot de passe temporaire" hint="envoyé dans le mail ; il le remplace par le sien à sa première connexion">
         <div className="flex items-center gap-2">
           <Input name="password" type="text" autoComplete="off" value={mdp} onChange={(e) => setMdp(e.target.value)} placeholder="8 caractères, lettres et chiffres" />
-          <button type="button" onClick={() => setMdp(genererMotDePasse())} className="h-11 shrink-0 rounded-card border border-border px-3 text-sm text-title hover:bg-surface-2">Générer</button>
+          <button type="button" onClick={() => setMdp(genererMotDePasse())} className="h-11 shrink-0 rounded-card border border-border px-3 text-sm text-title hover:bg-surface-2">Autre</button>
         </div>
       </Field>
-      <label className="flex items-center gap-2 text-xs text-text-strong"><input type="checkbox" name="inviter" defaultChecked className="size-4" /> {mdp ? "Envoyer tout de suite le mail « Espace client » avec ses identifiants (e-mail et mot de passe)" : "Envoyer tout de suite l’e-mail avec le lien de connexion"}</label>
+      <label className="flex items-center gap-2 text-xs text-text-strong"><input type="checkbox" name="inviter" defaultChecked className="size-4" /> {mdp ? "Envoyer tout de suite le mail « Espace client » avec son identifiant et ce mot de passe temporaire" : "Envoyer tout de suite le mail avec un lien pour choisir son mot de passe"}</label>
       <FormError message={state.error} />
       {state.ok && <p className="text-xs text-green">{state.ok}</p>}
-      <SubmitButton size="sm" pendingLabel="…">Donner l’accès</SubmitButton>
+      <SubmitButton size="sm" pendingLabel="Envoi…"><SendIcon size={14} aria-hidden /> Créer son espace et envoyer le mail</SubmitButton>
     </form>
   );
 }

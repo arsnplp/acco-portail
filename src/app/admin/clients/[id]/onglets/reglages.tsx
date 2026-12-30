@@ -19,7 +19,7 @@ import { lien, type Ctx } from "./ctx";
 function Carte({ icon: Icone, titre, action, children, className = "" }: { icon: typeof UsersIcon; titre: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <section className={`acco-client-card ${className}`}>
-      <div className="acco-card-head"><span className="acco-title-icon"><Icone size={20} aria-hidden /></span><h2>{titre}</h2>{action && <div className="ml-auto">{action}</div>}</div>
+      <div className="acco-card-head"><span className="acco-title-icon"><Icone size={20} aria-hidden /></span><h2>{titre}</h2>{action && <div className="acco-head-action ml-auto">{action}</div>}</div>
       <div className="acco-card-body text-[13px]">{children}</div>
     </section>
   );

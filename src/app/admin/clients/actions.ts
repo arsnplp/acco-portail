@@ -100,7 +100,7 @@ export async function updateClientLegal(clientId: string, _prev: ActionState, fo
     where: { id: clientId },
     data: { siret, siren: siret ? siret.slice(0, 9) : t("siren")?.replace(/\s/g, "") ?? undefined, formeJuridique: t("formeJuridique"), tvaIntra: t("tvaIntra")?.replace(/\s/g, "").toUpperCase() ?? null, rcsVille: t("rcsVille"), capitalEuros: capital && Number.isFinite(capital) ? capital : null, representantNom: t("representantNom"), representantFonction: t("representantFonction"), address: t("address") ?? undefined },
   });
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   return {};
 }
 
@@ -113,7 +113,7 @@ export async function updateClient(clientId: string, _prev: ActionState, formDat
     where: { id: clientId },
     data: { name: d.name.trim(), address: d.address?.trim() || null, phone: d.phone?.trim() || null, email: d.email?.trim() || null, siren: d.siren?.trim() || null, secteur: d.secteur?.trim() || null },
   });
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   return {};
 }
 
@@ -136,6 +136,12 @@ export async function removeLogo(clientId: string) {
   revalidatePath(`/admin/clients/${clientId}`, "layout"); revalidatePath("/admin/clients");
 }
 
+/**
+ * Après une modification d'un client (identité, infos légales, contacts…) : toutes les pages se rafraîchissent
+ * (fiche, suivi des clients, CRM, contrats…), pour que la nouvelle info s'affiche partout et pas seulement sur la fiche.
+ */
+function rafraichirClient() { revalidatePath("/", "layout"); }
+
 // ─── Contacts (plusieurs interlocuteurs par client, section 4.2) ─────────────────
 export async function saveClientContact(clientId: string, contactId: string | null, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const me = await requireTeam();
@@ -151,14 +157,14 @@ export async function saveClientContact(clientId: string, contactId: string | nu
     if (contactId) await tx.prospectContact.update({ where: { id: contactId }, data: { ...data, clientId } });
     else await tx.prospectContact.create({ data: { ...data, clientId, prospectId: client?.crmProspect?.id ?? null } });
   });
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   return {};
 }
 export async function deleteClientContact(clientId: string, contactId: string) {
   const me = await requireTeam();
   await requireClientAcces(me, clientId);
   await prisma.prospectContact.deleteMany({ where: { id: contactId, OR: [{ clientId }, { prospect: { clientId } }] } });
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
 }
 
 // ─── Référent : réattribution définitive (section 3.3), journalisée ─────────────────
@@ -205,14 +211,14 @@ export async function creerTacheClientAction(clientId: string, _prev: ActionStat
   const type = TYPES_TACHE.includes(d.type as (typeof TYPES_TACHE)[number]) ? (d.type as (typeof TYPES_TACHE)[number]) : "AUTRE";
   const { creerTache } = await import("@/lib/taches-client");
   await creerTache({ clientId, siteId: d.siteId || null, type, titre: d.titre.trim(), description: d.description?.trim() || null, echeance: d.echeance ? new Date(`${d.echeance}T09:00:00`) : null, responsableId: d.responsableId || me.id, source: "saisie", createdById: me.id, notifier: !!d.responsableId && d.responsableId !== me.id });
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   return {};
 }
 export async function terminerTacheAction(clientId: string, tacheId: string, statut: "FAIT" | "ANNULEE" | "A_FAIRE") {
   const me = await requireTeam();
   await requireClientAcces(me, clientId);
   await prisma.tacheClient.updateMany({ where: { id: tacheId, clientId }, data: { statut, faitAt: statut === "FAIT" ? new Date() : null } });
-  revalidatePath(`/admin/clients/${clientId}`); revalidatePath("/admin");
+  rafraichirClient(); revalidatePath("/admin");
 }
 export async function creerRdvClientAction(clientId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const me = await requireTeam();
@@ -240,7 +246,7 @@ export async function creerRdvClientAction(clientId: string, _prev: ActionState,
   // Une tâche « RDV à planifier » encore ouverte est close.
   await prisma.tacheClient.updateMany({ where: { clientId, type: "RDV_A_PLANIFIER", statut: "A_FAIRE", ...(d.siteId ? { OR: [{ siteId: d.siteId }, { siteId: null }] } : {}) }, data: { statut: "FAIT", faitAt: new Date() } });
   await logActivite({ kind: "rdv", texte: `RDV fixé le ${debut.toLocaleDateString("fr-FR")}${d.titre ? ` : ${d.titre.trim()}` : ""}`, href: `/admin/clients/${clientId}?onglet=taches`, userId: me.id, clientId, siteId: d.siteId || null });
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   return {};
 }
 export async function setRdvClientResultat(clientId: string, rdvId: string, resultat: "FAIT" | "ANNULE" | "NO_SHOW" | "PREVU") {
@@ -250,7 +256,7 @@ export async function setRdvClientResultat(clientId: string, rdvId: string, resu
   if (!rdv) return;
   await prisma.rendezVous.update({ where: { id: rdvId }, data: { resultat } });
   if (resultat === "ANNULE" && rdv.commercialId) { const { deleteAgendaEvent } = await import("@/lib/agenda"); await deleteAgendaEvent(rdv.commercialId, `rdv-client:${rdv.id}`).catch(() => null); }
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
 }
 
 // ─── Rattachement manuel (8.1, 8.2) ─────────────────
@@ -260,7 +266,7 @@ export async function rattacherEmailAction(clientId: string, _prev: ActionState,
   if (estExterne(me)) return { error: "Réservé à l’équipe interne." };
   const { rattacherMessageGmail } = await import("@/lib/gmail");
   const r = await rattacherMessageGmail(clientId, String(formData.get("ref") ?? ""), me.id);
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   return r.ok ? {} : { error: r.error };
 }
 export async function rattacherAppelAction(clientId: string, echangeId: string) {
@@ -269,7 +275,7 @@ export async function rattacherAppelAction(clientId: string, echangeId: string) 
   if (estExterne(me)) return;
   const { rattacherAppel } = await import("@/lib/aircall");
   await rattacherAppel(echangeId, clientId);
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
 }
 /** Synchronisation manuelle des emails de la fiche (bouton, jamais au chargement : 00.8). */
 export async function synchroniserEmailsAction(clientId: string): Promise<{ added?: number; error?: string }> {
@@ -277,7 +283,7 @@ export async function synchroniserEmailsAction(clientId: string): Promise<{ adde
   await requireClientAcces(me, clientId);
   const { syncClientEmails } = await import("@/lib/gmail");
   const r = await syncClientEmails(clientId);
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   return r;
 }
 
@@ -297,7 +303,7 @@ export async function genererSyntheseClient(clientId: string): Promise<{ ok?: bo
     faits, 450, me.id);
   if (!texte) return { error: "Synthèse indisponible (IA coupée ou plafond atteint)." };
   await prisma.setting.upsert({ where: { key: `synthese_client:${clientId}` }, create: { key: `synthese_client:${clientId}`, value: JSON.stringify({ texte, at: new Date().toISOString(), par: teamName(me) }) }, update: { value: JSON.stringify({ texte, at: new Date().toISOString(), par: teamName(me) }) } });
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   return { ok: true };
 }
 
@@ -323,7 +329,7 @@ export async function addMember(clientId: string, _prev: ActionState, formData: 
   try { await ficheUtilisateur(userId, email, { firstName: firstName || null, role: "CLIENT" }); }
   catch (e) { return { error: e instanceof Error ? e.message : "Impossible d’enregistrer le compte" }; }
   await prisma.clientMembership.upsert({ where: { clientId_userId: { clientId, userId } }, create: { clientId, userId, role: "MEMBER" }, update: {} });
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   return {};
 }
 
@@ -348,7 +354,7 @@ export async function createSite(clientId: string, _prev: ActionState, formData:
       },
     },
   });
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   redirect(`/admin/sites/${site.id}`);
 }
 
@@ -369,7 +375,7 @@ export async function createSubscription(clientId: string, _prev: ActionState, f
       commitmentEndsAt: d.commitmentEndsAt ? new Date(d.commitmentEndsAt) : null,
     },
   });
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   return {};
 }
 
@@ -377,7 +383,7 @@ export async function cancelSubscription(clientId: string, subId: string) {
   const me = await requireTeam();
   if (!can(me, "finance")) return;
   await prisma.subscription.update({ where: { id: subId }, data: { status: "RESILIE", cancelledAt: new Date() } });
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
 }
 
 /**
@@ -412,7 +418,7 @@ export async function sendInvitation(clientId: string, userId: string) {
   const [client, user] = await Promise.all([prisma.client.findUnique({ where: { id: clientId } }), prisma.user.findUnique({ where: { id: userId } })]);
   if (!client || !user) return;
   await sendInvitationEmail({ email: user.email, firstName: user.firstName, clientName: client.name, clientId, inviterId: admin.id });
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
 }
 
 /**
@@ -449,7 +455,7 @@ export async function activateOffer(clientId: string, offerId: string, _prev: Ac
       href: offer.module !== "NONE" && siteId ? `/sites/${siteId}/avis` : "/compte",
     });
   }
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   revalidatePath("/admin/offres");
   revalidatePath("/offres");
   revalidatePath("/compte");
@@ -484,7 +490,7 @@ export async function updateClientSuivi(clientId: string, _prev: ActionState, fo
     await prisma.prospect.updateMany({ where: { clientId }, data: { commercialId: d.commercialId || null } });
     await prisma.contrat.updateMany({ where: { clientId, statut: "SIGNE" }, data: { commercialId: d.commercialId || null } });
   }
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   revalidatePath("/admin/clients");
   return {};
 }
@@ -507,7 +513,7 @@ export async function logClientEchange(clientId: string, _prev: ActionState, for
   const { logActivite } = await import("@/lib/activite");
   const nomClient = (await prisma.client.findUnique({ where: { id: clientId }, select: { name: true } }))?.name ?? "client";
   await logActivite({ kind: "compte_rendu", texte: `Compte rendu ajouté pour ${nomClient}`, href: `/admin/clients/${clientId}`, userId: me.id, clientId });
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   if (client.crmProspect) revalidatePath(`/crm/prospects/${client.crmProspect.id}`);
   return {};
 }
@@ -594,7 +600,7 @@ export async function demanderAvisAction(clientId: string): Promise<{ ok?: strin
   await requireClientAcces(me, clientId);
   const { demanderAvis } = await import("@/lib/mails-etape");
   const r = await demanderAvis(clientId, me.id);
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   return r;
 }
 
@@ -613,6 +619,6 @@ export async function enregistrerLienDrive(clientId: string, _prev: ActionState,
     if (!ok) return { error: "Collez le lien complet du dossier (il commence par https://)." };
     await prisma.setting.upsert({ where: { key }, create: { key, value: url }, update: { value: url } });
   }
-  revalidatePath(`/admin/clients/${clientId}`);
+  rafraichirClient();
   return {};
 }

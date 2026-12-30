@@ -52,7 +52,7 @@ export function InfosForm({ client }: { client: ClientInfo }) {
   const [state, action] = useActionState<ActionState, FormData>(async (prev, fd) => { const r = await updateClient(client.id, prev, fd); if (!r.error) setOpen(false); return r; }, {});
   if (!open) return <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-1 text-sm text-text hover:text-title"><PencilIcon size={14} /> Modifier</button>;
   return (
-    <form action={action} className="w-full space-y-3 rounded-card border border-border bg-surface p-4 text-left sm:w-[28rem]">
+    <form action={action} className="w-full space-y-3 rounded-card border border-border bg-surface p-4 text-left">
       <Field label="Nom"><Input name="name" defaultValue={client.name} required /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Activité / secteur"><Input name="secteur" defaultValue={client.secteur ?? ""} placeholder="Boulangerie, plombier…" /></Field>
@@ -74,7 +74,7 @@ export function LegalForm({ client }: { client: ClientLegal }) {
   const [state, action] = useActionState<ActionState, FormData>(async (prev, fd) => { const r = await updateClientLegal(client.id, prev, fd); if (!r.error) setOpen(false); return r; }, {});
   if (!open) return <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-1 text-sm text-text hover:text-title"><PencilIcon size={14} /> Modifier</button>;
   return (
-    <form action={action} className="w-full space-y-3 rounded-card border border-border bg-surface p-4 text-left sm:w-[32rem]">
+    <form action={action} className="w-full space-y-3 rounded-card border border-border bg-surface p-4 text-left">
       <div className="grid grid-cols-2 gap-3">
         <Field label="SIRET" hint="14 chiffres"><Input name="siret" defaultValue={client.siret ?? ""} inputMode="numeric" placeholder="123 456 789 00012" /></Field>
         <Field label="Forme juridique"><Input name="formeJuridique" defaultValue={client.formeJuridique ?? ""} placeholder="SASU, SARL, EI, micro-entreprise…" /></Field>

@@ -16,18 +16,21 @@ import type { Ctx } from "./ctx";
 export async function CompteOnglet({ clientId }: Ctx) {
   const [{ etat, comptes }, client] = await Promise.all([
     etatEspaceClient(clientId),
-    prisma.client.findUniqueOrThrow({ where: { id: clientId }, select: { contacts: { orderBy: [{ principal: "desc" }, { createdAt: "asc" }] }, crmProspect: { select: { contacts: { orderBy: [{ principal: "desc" }, { createdAt: "asc" }] } } } } }),
+    prisma.client.findUniqueOrThrow({ where: { id: clientId }, select: { email: true, contacts: { orderBy: [{ principal: "desc" }, { createdAt: "asc" }] }, crmProspect: { select: { contacts: { orderBy: [{ principal: "desc" }, { createdAt: "asc" }] } } } } }),
   ]);
   const dejaUnCompte = new Set(comptes.map((c) => c.email.toLowerCase()));
   const contacts = dedupe([...client.contacts, ...(client.crmProspect?.contacts ?? [])]).filter((c) => c.email && !dejaUnCompte.has(c.email.toLowerCase())).map((c) => ({ email: c.email!, prenom: c.prenom }));
+  const tous = dedupe([...client.contacts, ...(client.crmProspect?.contacts ?? [])]);
+  const principal = tous.find((c) => c.principal && c.email) ?? tous.find((c) => c.email) ?? null;
+  const defaut = { email: principal?.email ?? client.email ?? null, prenom: principal?.prenom ?? null };
   const TON = { red: "pink", orange: "yellow", green: "green" } as const;
   return (
     <div className="max-w-3xl space-y-4">
       <SectionTitle icon={KeyRoundIcon} action={<Badge tone={TON[ETAT_ESPACE[etat].ton]}>{ETAT_ESPACE[etat].label}</Badge>}>Compte de l’espace client</SectionTitle>
       {comptes.length === 0 ? (
         <>
-          <p className="rounded-card border border-pink/40 bg-surface px-4 py-3 text-sm text-pink">Ce client n’a pas encore de compte : personne ne peut se connecter à son espace. Créez-le ci-dessous : le mail « Espace client » part tout de suite, avec ses identifiants (si vous choisissez un mot de passe) ou un lien pour qu’il choisisse le sien.</p>
-          <AccesForm clientId={clientId} contacts={contacts} />
+          <p className="rounded-card border border-pink/40 bg-surface px-4 py-3 text-sm text-pink">Ce client n’a pas encore de compte : personne ne peut se connecter à son espace. E-mail et prénom sont repris de la fiche et un mot de passe temporaire est proposé : vérifiez, puis cliquez sur « Créer son espace et envoyer le mail ».</p>
+          <AccesForm clientId={clientId} contacts={contacts} defaut={defaut} />
         </>
       ) : (
         <>

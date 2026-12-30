@@ -249,6 +249,14 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
 .acco-espace[data-ton="orange"] i { background: #f59e0b; } .acco-espace[data-ton="orange"] { border-color: #f6dfb5; background: #fffcf5; color: #8a5a00; }
 .acco-espace[data-ton="green"] i { background: #22c55e; }
 .acco-espace small { font-weight: 600; opacity: .8; font-size: 11px; }
+/* Carte Contacts : nom, téléphone, e-mail du client renseignés ou à compléter */
+.acco-infos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid #d6ecdf; background: #f3fbf6; border-radius: 10px; font-size: 11px; font-weight: 700; }
+.acco-infos span { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 99px; background: #fff; }
+.acco-infos .ok { color: #256a36; } .acco-infos .manque { color: #b73035; }
+.acco-infos em { margin-left: auto; font-style: normal; color: #256a36; }
+.acco-infos.incomplet { border-color: #f3c9c9; background: #fffafa; } .acco-infos.incomplet em { color: #b73035; }
+.acco-infos:hover { border-color: #1b1b1e; }
+.acco-manque { color: #b73035; font-weight: 700; } .acco-manque:hover { text-decoration: underline; }
 .acco-gear { position: absolute; right: 20px; top: 20px; display: grid; place-items: center; height: 39px; width: 39px; background: #fff; border: 1px solid #dfe1e6; border-radius: 11px; z-index: 3; box-shadow: 0 4px 12px #09111c14; color: #181a20; }
 .acco-gear:hover { background: #f3f5ff; }
 .acco-client-columns { display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(340px, .96fr); gap: 22px; align-items: start; }
@@ -260,7 +268,9 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
 .acco-client-card.tasks { border-color: #f0d7d7; }
 .acco-client-card.history { border-color: #d6ecdf; }
 .acco-client-card.alerts { border-color: #f3c9c9; background: #fffafa; }
-.acco-card-head { height: 54px; padding: 11px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #edf0f4; }
+.acco-card-head { min-height: 54px; padding: 11px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-bottom: 1px solid #edf0f4; }
+/* Un formulaire ouvert dans l'en-tête d'une carte (« Modifier ») passe sous le titre, sur toute la largeur, au lieu de déborder. */
+.acco-card-head > .acco-head-action:has(form) { flex-basis: 100%; margin-left: 0; padding-bottom: 6px; }
 .acco-title-icon { color: #2458f5; display: grid; place-items: center; flex-shrink: 0; }
 .exchange .acco-title-icon { color: #d39b00; }
 .tasks .acco-title-icon, .alerts .acco-title-icon { color: #ef4444; }
@@ -370,7 +380,7 @@ input[data-vide]:not(:focus)::-webkit-datetime-edit {
   .acco-espace small { display: none; }
   .acco-client-left { gap: 12px; }
   .acco-client-card { border-radius: 13px; }
-  .acco-card-head { height: 48px; }
+  .acco-card-head { min-height: 48px; }
   .acco-card-head h2 { font-size: 16px; }
   .acco-card-body { padding: 12px 14px 14px; }
   .acco-quicktask { flex-wrap: wrap; }
