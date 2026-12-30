@@ -1,4 +1,4 @@
-import { KeyRoundIcon } from "lucide-react";
+import { CheckIcon, KeyRoundIcon, XIcon } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { SectionTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -40,12 +40,19 @@ export async function CompteOnglet({ clientId }: Ctx) {
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-medium text-title"><span className="truncate">{c.nom || c.email}</span><Badge tone={TON[ETAT_ESPACE[c.etat].ton]}>{ETAT_ESPACE[c.etat].court}</Badge></p>
                   <p className="truncate text-xs text-text">Identifiant : <span className="text-text-strong">{c.email}</span> · {c.principal ? "compte principal" : "membre"} · créé le {fmtDate(c.creeLe)}</p>
+                  {/* Résultat du dernier envoi du mail d'accès, bien visible : parti (accepté par Resend) ou échec avec la raison. */}
+                  {c.echecEnvoi && c.derniereTentative ? (
+                    <p className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-pink/40 bg-pink/10 px-2.5 py-1 text-xs font-semibold text-pink"><XIcon size={12} strokeWidth={3} aria-hidden /> Mail non parti le {fmtDayTime(c.derniereTentative)} : {c.echecEnvoi}</p>
+                  ) : c.mailEnvoyeLe ? (
+                    <p className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-green/40 bg-green/10 px-2.5 py-1 text-xs font-semibold text-green"><CheckIcon size={12} strokeWidth={3} aria-hidden /> Mail d’accès parti le {fmtDayTime(c.mailEnvoyeLe)}</p>
+                  ) : (
+                    <p className="mt-1 text-xs text-text">{c.derniereTentative ? `Mail d’accès tenté le ${fmtDate(c.derniereTentative)} (envoi non confirmé)` : "Aucun mail d’accès envoyé"}</p>
+                  )}
                   <p className="truncate text-xs text-text">
-                    {c.mailEnvoyeLe ? `Mail d’accès envoyé le ${fmtDayTime(c.mailEnvoyeLe)}` : c.derniereTentative && !c.echecEnvoi ? `Mail d’accès tenté le ${fmtDate(c.derniereTentative)} (envoi non confirmé)` : "Aucun mail d’accès envoyé"}
-                    {" · "}{c.derniereConnexion ? `dernière connexion ${fmtDayTime(c.derniereConnexion)}${c.connexions ? ` (${c.connexions} sur 6 mois)` : ""}` : "jamais connecté"}
+                    {c.derniereConnexion ? `dernière connexion ${fmtDayTime(c.derniereConnexion)}${c.connexions ? ` (${c.connexions} sur 6 mois)` : ""}` : "jamais connecté"}
                     {c.etat === "PROVISOIRE" ? " · utilise encore le mot de passe provisoire" : c.etat === "ACTIF" ? " · a choisi son mot de passe" : ""}
                   </p>
-                  {c.echecEnvoi && c.derniereTentative && <p className="text-xs text-pink">Dernière tentative le {fmtDayTime(c.derniereTentative)} : échec ({c.echecEnvoi}). Renvoyez le mail.</p>}
+                  {c.echecEnvoi && c.mailEnvoyeLe && <p className="text-xs text-text">Un envoi précédent était parti le {fmtDayTime(c.mailEnvoyeLe)}.</p>}
                 </div>
                 <RenvoyerLienButton clientId={clientId} userId={c.userId} dejaEnvoye={!!c.mailEnvoyeLe} />
               </li>
