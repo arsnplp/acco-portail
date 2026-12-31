@@ -7,6 +7,7 @@ const ERRORS: Record<string, string> = {
   "lien-invalide": "Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau.",
   "aucun-compte": "Votre compte n’est rattaché à aucune entreprise. Contactez l’équipe Acco.",
   "mdp-change": "Mot de passe changé. Connectez-vous.",
+  "compte-pret": "Votre espace est prêt : connectez-vous avec votre adresse e-mail et le mot de passe que vous avez choisi.",
 };
 
 export default async function ConnexionPage({ searchParams }: { searchParams: Promise<{ erreur?: string; suite?: string; info?: string }> }) {

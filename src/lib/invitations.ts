@@ -38,11 +38,11 @@ export type EnvoiAcces = { sent: true } | { sent: false; error: string };
  * Trace une tentative d'envoi (createdAt = date de la tentative), envoie, puis note le résultat :
  * `envoyeAt` seulement si Resend accepte le mail, sinon `erreurEnvoi`. Ne lève jamais d'exception.
  */
-async function envoyerEtTracer(opts: { email: string; clientId: string; inviterId?: string | null }, mail: () => Promise<{ subject: string; html: string; text?: string }>): Promise<EnvoiAcces> {
-  const inv = await prisma.invitation.create({ data: { clientId: opts.clientId, email: opts.email, invitedBy: opts.inviterId ?? null, expiresAt: new Date(Date.now() + 7 * 86400_000) } });
+async function envoyerEtTracer(opts: { email: string; clientId: string; inviterId?: string | null }, mail: (token: string) => Promise<{ subject: string; html: string; text?: string }>): Promise<EnvoiAcces> {
+  const inv = await prisma.invitation.create({ data: { clientId: opts.clientId, email: opts.email, invitedBy: opts.inviterId ?? null, expiresAt: new Date(Date.now() + 365 * 86400_000) } }); // le bouton reste valable tant que le mot de passe n’est pas choisi ; la ligne est effacée (RGPD) 30 jours après cette date si elle n’a jamais servi
   let r: EnvoiAcces, resendId: string | null = null;
   try {
-    const m = await mail();
+    const m = await mail(inv.token);
     const res = await sendEmail({ to: opts.email, subject: m.subject, html: m.html, text: m.text });
     if (res.sent) resendId = ("id" in res && res.id) || null;
     r = res.sent ? { sent: true } : { sent: false, error: ("error" in res && res.error) || "clé Resend absente : aucun mail ne peut partir" };
@@ -92,7 +92,7 @@ export function mailAcces(v: { email: string; prenom?: string | null; motDePasse
     : rendreMailEtape("espace_client", {
         prenom: v.prenom,
         lien: v.lien ?? appUrl("/connexion"),
-        note: `Ce bouton est valable 1 heure : il vous connecte à l’espace de ${v.clientName ?? "votre entreprise"} et vous demande de choisir votre mot de passe. Lien expiré ? Rendez-vous sur ${appUrl("/mot-de-passe-oublie")}`,
+        note: `Ce bouton vous connecte à l’espace de ${v.clientName ?? "votre entreprise"} et vous demande de choisir votre mot de passe. Il reste valable jusqu’à ce que vous l’ayez choisi ; ensuite, connectez-vous sur ${appUrl("/connexion")} avec votre adresse e-mail et ce mot de passe.`,
       });
 }
 
@@ -101,15 +101,13 @@ export async function sendIdentifiantsEmail(opts: { email: string; firstName?: s
   return envoyerEtTracer(opts, async () => mailAcces({ email: opts.email, prenom: opts.firstName, motDePasse: opts.motDePasse }));
 }
 
+/** Adresse du bouton d'un mail d'accès : elle mène à /auth/invitation, qui crée la connexion au moment du clic. */
+export const lienInvitation = (token: string) => appUrl(`/auth/invitation/${token}`);
+
 /**
- * Envoie l'email d'invitation avec un lien de connexion direct (valable 1 h)
- * et le lien de secours vers la page de connexion.
+ * Envoie l'email d'invitation. Le bouton ne contient pas de lien Supabase (valable 1 h au plus) : il mène à
+ * /auth/invitation/<jeton>, qui connecte la personne au moment du clic tant qu'elle n'a pas choisi son mot de passe.
  */
 export async function sendInvitationEmail(opts: { email: string; firstName?: string | null; clientName: string; invitedBy?: string | null; clientId: string; inviterId?: string | null }): Promise<EnvoiAcces> {
-  return envoyerEtTracer(opts, async () => {
-    const { data, error } = await createSupabaseAdmin().auth.admin.generateLink({ type: "magiclink", email: opts.email });
-    if (error) throw new Error(`lien de connexion impossible à créer (${error.message})`);
-    const direct = data?.properties?.hashed_token ? appUrl(`/auth/callback?token_hash=${data.properties.hashed_token}&type=magiclink`) : appUrl("/connexion");
-    return mailAcces({ email: opts.email, prenom: opts.firstName, clientName: opts.clientName, lien: direct });
-  });
+  return envoyerEtTracer(opts, async (token) => mailAcces({ email: opts.email, prenom: opts.firstName, clientName: opts.clientName, lien: lienInvitation(token) }));
 }

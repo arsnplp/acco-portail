@@ -4,12 +4,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  * Mails d'accès à l'espace client : « envoyé » seulement si Resend accepte le mail.
  * Tout est simulé (base, Resend, Supabase) : aucun mail ne part, rien n'est écrit dans la vraie base.
  */
-type Inv = { id: string; clientId: string; email: string; createdAt: Date; envoyeAt: Date | null; erreurEnvoi: string | null; resendId?: string | null; livraison?: string | null; livraisonAt?: Date | null };
+type Inv = { id: string; token?: string; clientId: string; email: string; createdAt: Date; envoyeAt: Date | null; erreurEnvoi: string | null; resendId?: string | null; livraison?: string | null; livraisonAt?: Date | null };
 const etat = vi.hoisted(() => ({
   invitations: [] as Inv[],
   activites: [] as string[],
   envoi: { sent: true } as { sent: boolean; error?: string } | "exception",
   mails: [] as string[],
+  html: "",
   lienErreur: null as string | null,
   statuts: {} as Record<string, string>,
   demandes: [] as string[],
@@ -18,7 +19,7 @@ const etat = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     invitation: {
-      create: async ({ data }: { data: { clientId: string; email: string } }) => { const i: Inv = { id: `inv${etat.invitations.length + 1}`, clientId: data.clientId, email: data.email, createdAt: new Date(), envoyeAt: null, erreurEnvoi: null }; etat.invitations.push(i); return i; },
+      create: async ({ data }: { data: { clientId: string; email: string } }) => { const i: Inv = { id: `inv${etat.invitations.length + 1}`, token: `jeton${etat.invitations.length + 1}`, clientId: data.clientId, email: data.email, createdAt: new Date(), envoyeAt: null, erreurEnvoi: null }; etat.invitations.push(i); return i; },
       update: async ({ where, data }: { where: { id: string }; data: Partial<Inv> }) => Object.assign(etat.invitations.find((i) => i.id === where.id)!, data),
       findMany: async ({ where }: { where: { clientId: string } }) => etat.invitations.filter((i) => i.clientId === where.clientId && i.resendId),
     },
@@ -29,7 +30,8 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/email", () => ({
   EXPEDITEUR: "Acco <contact@acco-lab.fr>",
   appUrl: (p: string) => `https://app.test${p}`,
-  sendEmail: async ({ to }: { to: string }) => {
+  sendEmail: async ({ to, html }: { to: string; html: string }) => {
+    etat.html = html;
     if (etat.envoi === "exception") throw new Error("Resend injoignable");
     if (etat.envoi.sent) { etat.mails.push(to); return { sent: true, id: `re_${etat.mails.length}` }; }
     return etat.envoi;
@@ -91,12 +93,13 @@ describe("mail avec lien de connexion", () => {
     expect(etat.invitations[0]).toMatchObject({ envoyeAt: null, erreurEnvoi: "Resend injoignable" });
   });
 
-  it("lien de connexion impossible à créer : aucun mail, échec tracé", async () => {
-    etat.lienErreur = "User not found";
+  it("le bouton mène à l'invitation de l'app (pas à un lien Supabase qui expire en 1 h)", async () => {
+    etat.lienErreur = "ne doit pas servir";
     const r = await sendInvitationEmail(lien);
-    expect(r.sent).toBe(false);
-    expect(etat.mails).toEqual([]);
-    expect(etat.invitations[0].erreurEnvoi).toMatch(/User not found/);
+    expect(r).toEqual({ sent: true });
+    expect(etat.html).toContain("https://app.test/auth/invitation/jeton1");
+    expect(etat.html).not.toContain("token_hash");
+    expect(etat.html).not.toMatch(/valable 1 heure/);
   });
 
   it("envoi accepté : date d'envoi enregistrée", async () => {
